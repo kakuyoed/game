@@ -590,7 +590,7 @@
         rockets = shots;
       }
       if (R.auto(w)) rockets.forEach(q => { q.late = true; });
-      if (ult) { sound.ult(l.weapon === 'doom'); if (o.ult) o.ult(l.weapon, l.team, ult); }
+      if (ult) { sound.ult(); if (o.ult) o.ult(l.weapon, l.team, ult); }
       let over = false;
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
       setTimeout(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
@@ -633,7 +633,8 @@
     this.jet = d => { if (!this.on || !ac || ac.state !== 'running') return; const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), v = b.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1500, t + d * .45); f.frequency.linearRampToValueAtTime(180, t + d); g.gain.setValueAtTime(.01, t); g.gain.linearRampToValueAtTime(.65, t + d * .48); g.gain.linearRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(out); s.start(); };
     this.thud = () => { noise(.09, 1400, 200, .2); tone(120, .1, .16, 0, 'sine'); }; this.swish = () => noise(.5, 900, 5200, .13);
     this.roar = d => { noise(d, 180, 1500, .3); };
-    this.ult = dark => { const q = dark ? [98, 92.5, 73.4] : [147, 196, 294]; q.forEach((f, i) => { tone(f, 1.1, .3, i * .22, 'sawtooth'); tone(f / 2, 1.2, .3, i * .22, 'sine'); }); noise(1.4, 120, 2600, .28); };
+    // Còi báo động: hú lên xuống khớp với nhịp chớp đỏ, kèm tiếng trầm rền
+    this.ult = () => { if (!this.on || !ac || ac.state !== 'running') return; const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.26, t + .06); g.gain.setValueAtTime(.26, t + 1.25); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); f.connect(g).connect(out); for (const det of [0, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(420, t); for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(760, t + i * .5 + .25); o.frequency.linearRampToValueAtTime(420, t + i * .5 + .5); } o.connect(f); o.start(t); o.stop(t + 1.5); } tone(48, 1.5, .5, 0, 'sine'); };
     this.chop = () => noise(.07, 420, 120, .16);
     this.good = () => [523, 659, 784].forEach((f, i) => tone(f, .3, .2, i * .1)); this.bad = () => [220, 165].forEach((f, i) => tone(f, .35, .2, i * .16)); this.win = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .45, .22, i * .15)); this.tick = () => tone(880, .06, .1);
   };

@@ -149,13 +149,12 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}#fans{display:grid;gap
 @keyframes flag{from{transform:skewY(-7deg) scaleX(1)}to{transform:skewY(8deg) scaleX(.88)}}
 @media (prefers-reduced-motion:reduce){.sky i,.wave,.boat,.flag{animation:none}}
 
-/* Giới thiệu siêu phẩm */
-.ult{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none;display:grid;place-items:center;animation:ultbg var(--ms) both}
-.ult>div{position:relative;overflow:hidden;width:112%;display:flex;align-items:center;justify-content:center;gap:clamp(14px,2.4vw,48px);padding:clamp(10px,1.5vw,30px) 0;color:#fff;background:linear-gradient(90deg,transparent,var(--t) 22%,var(--t) 78%,transparent);border-block:4px solid var(--hot);rotate:-4deg;animation:ult var(--ms) cubic-bezier(.2,.9,.3,1) both}
-.ult.doom>div{background:linear-gradient(90deg,transparent,#2a0606 20%,#8f1206 50%,#2a0606 80%,transparent);border-color:#ff6a1a}
-.ult i{position:absolute;inset:0;background:linear-gradient(100deg,transparent 42%,#fff8 50%,transparent 58%);animation:sweep var(--ms) .15s ease-out both}
-.ult svg{width:clamp(56px,7.5vw,150px);color:var(--hot);filter:drop-shadow(0 3px 0 #0007)}.ult p{display:grid;margin:0}.ult small{font-size:clamp(16px,1.5vw,30px);font-weight:600}
-.ult b{font:800 clamp(38px,6.4vw,130px)/1 var(--head);text-shadow:0 4px 0 #0007;white-space:nowrap}
-@keyframes ultbg{0%,100%{background:#05081400}18%,78%{background:#050814a6}}
-@keyframes ult{0%{transform:translateX(-105%)}20%{transform:translateX(-1.5%)}80%{transform:translateX(1.5%)}100%{transform:translateX(105%)}}
-@keyframes sweep{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+/* Báo động siêu phẩm: chớp 2 lần mỗi giây, đủ gắt mà không gây khó chịu cho người nhạy với ánh sáng */
+.ult{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none;display:grid;place-items:center;text-align:center;animation:ultin var(--ms) both}
+.ult::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#0c0000c7 0,#4a0000bf 50%,#d90a0aeb 100%);animation:alarm .5s ease-in-out infinite}
+.ult p{position:relative;margin:0;display:grid;gap:.1em;animation:ultname var(--ms) cubic-bezier(.15,.9,.25,1) both}
+.ult small{font:700 clamp(18px,1.9vw,38px)/1.2 var(--head);color:var(--hot);text-shadow:0 0 .4em #000,0 0 .15em #000}
+.ult b{font:800 clamp(44px,7.2vw,150px)/1 var(--head);color:#fff;text-shadow:0 0 .35em #ff1a0a,0 0 .08em #ff1a0a}
+@keyframes ultin{0%,100%{opacity:0}10%,84%{opacity:1}}
+@keyframes alarm{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes ultname{0%{transform:scale(1.5);opacity:0}16%{transform:scale(1);opacity:1}100%{transform:scale(1.05)}}

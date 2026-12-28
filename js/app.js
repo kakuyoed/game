@@ -36,10 +36,10 @@
     const a = e.animate([{ ...at(p.x, p.y, .1), easing: 'cubic-bezier(.2,1.6,.4,1)' }, { ...at(X, Y, 1), offset: .15 }, { ...at(X, Y, 1), offset: .64, easing: 'cubic-bezier(.6,-.15,.7,.6)' }, at(x2, y2, .12, .9)], { duration: 2500, fill: 'forwards' });
     a.onfinish = () => { e.remove(); const q = kit(); if (q) q.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', filter: 'brightness(1.6)' }, { transform: 'scale(1)' }], 450); };
   }
-  // Màn giới thiệu siêu phẩm: dải màu của đội quét ngang bản đồ kèm tên kỹ năng
+  // Báo động trước siêu phẩm: viền bản đồ chớp đỏ, tên vũ khí hiện giữa màn hình
   function ult(id, t, ms) {
-    const e = document.createElement('div'); e.className = 'ult ' + t + (id === 'doom' ? ' doom' : ''); e.setAttribute('role', 'status');
-    e.innerHTML = `<div><i></i>${icon(id)}<p><small>${T(t)} tung siêu phẩm</small><b>${W[id].name}</b></p></div>`; $('world').parentElement.append(e); e.style.setProperty('--ms', ms + 'ms'); setTimeout(() => e.remove(), ms);
+    const e = document.createElement('div'); e.className = 'ult'; e.setAttribute('role', 'status'); e.style.setProperty('--ms', ms + 'ms');
+    e.innerHTML = `<p><small>Nguy hiểm</small><b>${W[id].name}</b></p>`; $('world').parentElement.append(e); setTimeout(() => e.remove(), ms);
   }
   const turns = s => s.cfg.turns > 0 ? '/' + s.cfg.turns : '';
   const opts = () => ({
