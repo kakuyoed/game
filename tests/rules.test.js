@@ -59,11 +59,11 @@ test('bắn thường chỉ một ô, bấm ô khác thì đổi mục tiêu, d�
   let { s, c } = start(); s = toAttack(s, c); assert.equal(s.attack.weapon, 'shot');
   s = shoot(s, c, [[2, 8], [3, 9]]); assert.deepEqual(s.last.cells, [[3, 9]]); assert.equal(s.inv.a.shot, -1);
 });
-test('mỗi đội có 30 ô kỹ năng rải cả trong nhà lẫn đất trống, đủ 12 loại, không trùng ô có người', () => {
+test('mỗi đội có 25 ô kỹ năng rải cả trong nhà lẫn đất trống, đủ 12 loại, không trùng ô có người', () => {
   let inHouse = 0, all = 0;
   for (let i = 0; i < 300; i++) { const { s } = start({ randomMap: i % 3 === 0 }, i);
-    for (const t of ['a', 'b']) { const h = s.loot.filter(o => o.team === t); assert.equal(h.length, 30); assert.equal(new Set(h.map(o => M.key(o.cell))).size, 30); assert.deepEqual([...new Set(h.map(o => o.item))].sort(), CTC.SKILLS.slice().sort());
-      assert.ok(h.every(o => M.teamAt(s.cfg, o.cell) === t && !s.units.some(u => M.key(u.cell) === M.key(o.cell)))); all += 30; inHouse += h.filter(o => M.at(s, o.cell)).length; }
+    for (const t of ['a', 'b']) { const h = s.loot.filter(o => o.team === t); assert.equal(h.length, 25); assert.equal(new Set(h.map(o => M.key(o.cell))).size, 25); assert.deepEqual([...new Set(h.map(o => o.item))].sort(), CTC.SKILLS.slice().sort());
+      assert.ok(h.every(o => M.teamAt(s.cfg, o.cell) === t && !s.units.some(u => M.key(u.cell) === M.key(o.cell)))); all += 25; inHouse += h.filter(o => M.at(s, o.cell)).length; }
     assert.equal(R.publicView(s).loot.length, 0); assert.ok(!JSON.stringify(R.publicView(s)).includes('"item"')); }
   assert.ok(inHouse / all > .2 && inHouse / all < .45);
 });

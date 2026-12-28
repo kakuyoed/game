@@ -18,7 +18,7 @@
     p33:    { name: 'Búa trời', note: '1 vùng 3×3 tự chọn', type: 'area', w: 3, h: 3, art: 'heavy' },
     m33:    { name: 'Địa chấn', note: '4 vùng 3×3 ngẫu nhiên', type: 'scatter', n: 4, w: 3, h: 3, art: 'heavy' },
     p66:    { name: 'San phẳng', note: '1 vùng 6×6 tự chọn', type: 'area', w: 6, h: 6, art: 'mega' },   // máy bay ném bom thả
-    rain:   { name: 'Mưa bom', note: '16 ô ngẫu nhiên', type: 'rain', n: 16, art: 'bomb' },
+    rain:   { name: 'Trực thăng oanh tạc', note: '16 ô ngẫu nhiên', type: 'rain', n: 16, art: 'bomb' },
     arrow:  { name: 'Bom rải thảm', note: '32 ô ngẫu nhiên', type: 'random', n: 32, art: 'bomb' },   // 32 quả bom, mỗi quả một ô ngẫu nhiên
     doom:   { name: 'Kết thúc mọi thứ', note: '12 vùng 2×2 ngẫu nhiên', type: 'scatter', n: 12, w: 2, h: 2, art: 'meteor' },   // 12 thiên thạch
     cannon: { name: 'Thảm họa hạt nhân', note: '4 vùng 3×3 tự chọn', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
@@ -46,7 +46,7 @@
     turns: 30,             // số câu hỏi tối đa của một trận, hết thì so số quân còn sống | 0: không giới hạn
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
-    skillCells: 30,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất một
+    skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất một
     skillWeights: { r4: 0, r6: 4, r8: 10, s4: 2, s6: 8, s8: 12, p33: 10, m33: 14, p66: 12, rain: 12, arrow: 10, doom: 8 },   // cho các suất còn lại
     start: { shot: -1, r4: 1, r6: 1, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, arrow: 0, doom: 0, cannon: 0 },   // -1: vô hạn
   };
