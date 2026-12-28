@@ -13,9 +13,9 @@
   CTC.glyph = id => {
     const w = CTC.WEAPONS[id], st = 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round"';
     if (id === 'shot') return ci(12, 12, 3, 'currentColor') + ci(12, 12, 7, 'none', st) + pa('M12 2v5M12 17v5M2 12h5M17 12h5', 'none', st);
+    if (w.art === 'arrow') return pa('M4 3v11M9 6v11M15 3v11M20 6v11', 'none', st) + pa('M1.6 12.5h4.8L4 17.5zM6.6 15.5h4.800L9 20.5zM12.6 12.5h4.8L15 17.5zM17.6 15.5h4.8L20 20.5z', 'currentColor') + pa('M1.5 22.5h21', 'none', st);
     if (w.type === 'random') return rc(1.8, 4, 20.4, 16, 'none', 'rx="4" ' + st) + dots(w.n, w.n > 6 ? 1.6 : 1.9);
     if (w.type === 'target') return pa('M2 7V3h4M18 3h4v4M22 17v4h-4M6 21H2v-4', 'none', st) + dots(w.n, w.n > 6 ? 1.7 : 2.1);
-    if (w.art === 'arrow') return pa('M4 3v11M9 6v11M15 3v11M20 6v11', 'none', st) + pa('M1.6 12.5h4.8L4 17.5zM6.6 15.5h4.800L9 20.5zM12.6 12.5h4.8L15 17.5zM17.6 15.5h4.8L20 20.5z', 'currentColor') + pa('M1.5 22.5h21', 'none', st);
     if (w.art === 'meteor') return ci(8.5, 15.5, 5.6, 'currentColor') + pa('M12 9L19 2M15.5 12L22 5.5M8 8L12.5 3.5', 'none', st) + ci(7, 14.5, 1.4, '#fff') + ci(10.3, 17.2, 1, '#fff');
     if (w.type === 'scatter') return rc(1.6, 1.6, 20.8, 20.8, 'none', 'rx="4" ' + st) + [[4.6, 5], [13, 4.2], [5.4, 13.4], [13.6, 12.8]].map(([x, y]) => [0, 1, 2, 3].map(i => rc(x + (i % 2) * 3.2, y + (i >> 1) * 3.2, 2.7, 2.7, 'currentColor')).join('')).join('');
     if (w.type === 'rain') return pa('M3 4h18M12 4v3', 'none', st) + pa('M6 10a5 3.4 0 0 1 5-3.2h3a4.5 4.5 0 0 1 4.4 5H9L6 10zM6 11L1.5 8.5v4z', 'currentColor') + pa('M8 16v5M13 15v5M18 16v5', 'none', st);
@@ -199,6 +199,13 @@
     const glow = (x, y, r, a) => { if (a <= .01) return; cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = Math.min(1, a); cx.drawImage(lamp, x - r, y - r, r * 2, r * 2); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; };
     const chunks = (x, y, n, v, tint) => add(n, () => { const a = rnd(0, 6.3), s = rnd(v * .35, v); return { t: 'chunk', x, y, h: rnd(0, 6), vh: rnd(45, 105), vx: Math.cos(a) * s, vy: Math.sin(a) * s * .75, r: rnd(1.6, 3.6), rot: rnd(0, 6), spin: rnd(-12, 12), hot: Math.random() < .55, life: 3, c: tint || ['#4a3b32', '#7d6a55', '#c9bda6', '#2b2420'][Math.floor(rnd(0, 4))] }; });
     /* Khối lửa, khói, bụi cho lớp WebGL. x,y: tâm; r: bán kính lúc nở hết; heat: độ nóng; k: 1 lửa, 3 bụi */
+    // Bơm khói vào mô phỏng: amt = [muội, nhiệt, bụi, hơi trắng]; push: đẩy theo hướng và giãn nở
+    let dyes = [], pushes = [];
+    const dye = (x, y, r, amt) => { if (fx) dyes.push([x, y, r, r, 0, 0, 0, rnd(0, 50), ...amt]); }, push = (x, y, r, vx, vy, out = 0) => { if (fx) pushes.push([x, y, r, r, 0, 0, 0, 0, vx, vy, out, 0]); };
+    const pour = p => {   // hạt khói kiểu cũ biến thành khói thật
+      const a = (p.a || .55) * .5, r = p.r * 2; if (p.t === 'hot') dye(p.x, p.y, r, [.12, .16, 0, 0]); else dye(p.x, p.y, r, p.c === SOOT ? [a, 0, 0, 0] : p.c === ASH ? [a * .5, 0, 0, a * .4] : p.c === DUST ? [0, 0, a, 0] : [0, 0, 0, a * .8]);
+      push(p.x, p.y, r * 1.2, p.vx * .8, p.vy * .8);
+    };
     const puffs = (n, f) => { if (fx) for (let i = 0; i < n; i++) gas.push({ k: 1, vx: 0, vy: -6, heat: 1.15, al: 1, age: 0, life: 1.5, seed: rnd(0, 50), rot: rnd(0, 6.3), spin: rnd(-.25, .25), ...f(i) }); };
     // Chụp bản đồ thành ảnh để lớp WebGL bẻ cong và chiếu sáng
     function snap(now) {
@@ -210,32 +217,37 @@
     }
     function shine(now, dt) {   // gom mọi nguồn lửa, sáng, sóng nổ rồi giao cho lớp WebGL vẽ
       if (!fx) return; if (!fx.on) { fx = null; return; }
-      const quads = [], lights = [], shocks = [], wait = new Set(falls.map(f => f.b.id)), step = Math.max(1, Math.ceil(burn.length / 150));
+      const under = [], quads = [], lights = [], shocks = [], wait = new Set(falls.map(f => f.b.id)), step = Math.max(1, Math.ceil(burn.length / 150));
       burn.forEach(([x, y, hot, id], i) => {
         if (!hot || i % step || (id && wait.has(id))) return; const s = x * 7.3 + y * 3.1, b = .9 + .1 * Math.sin(now / 90 + s);
         const v = (s * 7.77) % 1; for (const [dx, dy, z] of [[-3.5 + v * 3, 1, .8 + v * .35], [3 - v * 2, 4, 1.3 - v * .3]]) quads.push([x + dx, y + dy - 13 * z, 11 * z, 17 * z * b, 0, 0, 0, (s + dx * 9) % 50, .95 * Math.min(1, hot + .15), .95, 0, 0]);
+        dye(x + rnd(-4, 4), y - 12, 11, [dt * 1.1 * hot, dt * .4, 0, 0]);
         if (i % Math.max(1, Math.ceil(burn.length / 14)) === 0) lights.push([x, y - 3, 46, (.24 + dusk * .7) * b]);
       });
-      for (const g of gas) { g.age += dt; if (g.age < 0) continue; const u = g.age / g.life; if (u >= 1) continue; g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 1 - 1.5 * dt; g.vy *= 1 - .9 * dt; g.rot += g.spin * dt; quads.push([g.x, g.y, g.r, g.r, g.rot, g.k, u, g.seed, g.k === 3 ? 0 : g.heat, g.al, 0, 0]); }
+      for (const g of gas) { g.age += dt; if (g.age < 0) continue; const u = g.age / g.life; if (u >= 1) continue;
+        if (!g.born) { g.born = true; if (g.k === 3) { dye(g.x, g.y, g.r * .95, [0, 0, .75 * g.al, 0]); push(g.x, g.y, g.r, g.vx, g.vy, 2); g.age = g.life; continue; } if (g.k === 1) { dye(g.x, g.y, g.r, [.15, .2 * g.heat, 0, 0]); push(g.x, g.y, g.r * 1.3, g.vx * 1.2, g.vy, 5); } }
+        if (g.k === 1 && u > .3 && u < .8) dye(g.x, g.y, g.r * .9, [dt * 1.1, dt * .35 * (1 - u), 0, 0]);
+        if (g.k === 4) { under.push([g.x, g.y, g.r, g.r * .85, g.rot, 4, u, g.seed, g.heat, g.al, 0, 0]); continue; } g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 1 - 1.5 * dt; g.vy *= 1 - .9 * dt; g.rot += g.spin * dt; quads.push([g.x, g.y, g.r, g.r, g.rot, g.k, u, g.seed, g.k === 3 ? 0 : g.heat, g.al, 0, 0]); }
       gas = gas.filter(g => g.age < g.life);
-      for (const q of rockets) if (q.now && !q.done) { const [x, y, a, z] = q.now, A = ART[q.art]; if (!A.tail) continue; const len = A.tail * z, back = len + (q.art === 'arrow' ? -A.L * .5 : q.art === 'meteor' ? -A.L * .1 : A.L * .55) * z, X = x - Math.cos(a) * back, Y = y - Math.sin(a) * back; quads.push([X, Y, len, A.w * (A.hug || 1.9) * z, a, 2, 0, q.seed, A.heat || 1.1, A.al || 1, 0, 0]); lights.push([x, y, q.art === 'meteor' ? 95 : q.big ? 80 : q.art === 'arrow' ? 22 : 48, q.art === 'arrow' ? .5 : 1.1]); }
+      for (const q of rockets) if (q.now && !q.done) { const [x, y, a, z] = q.now, A = ART[q.art], v = q.art === 'meteor' ? 130 : q.art === 'arrow' ? 26 : 60; push(x, y, A.w * z * 2.2, Math.cos(a) * v * dt * 9, Math.sin(a) * v * dt * 9); if (q.art === 'meteor') dye(x - Math.cos(a) * 22, y - Math.sin(a) * 22, 14 * z, [dt * 5, dt * 4, 0, 0]); if (!A.tail) continue; const len = A.tail * z, back = len + (q.art === 'arrow' ? -A.L * .5 : q.art === 'meteor' ? -A.L * .1 : A.L * .55) * z, X = x - Math.cos(a) * back, Y = y - Math.sin(a) * back; quads.push([X, Y, len, A.w * (A.hug || 1.9) * z, a, 2, 0, q.seed, A.heat || 1.1, A.al || 1, 0, 0]); lights.push([x, y, q.art === 'meteor' ? 95 : q.big ? 80 : q.art === 'arrow' ? 22 : 48, q.art === 'arrow' ? .5 : 1.1]); }
       for (const p of parts) if (p.age >= 0 && p.age < p.life) { const u = p.age / p.life;
         if (p.t === 'light') lights.push([p.x, p.y, p.r * 1.15, 1.5 * (1 - u) * (1 - u) * rnd(.9, 1)]);
         else if (p.t === 'wave' && p.r > 34) shocks.push([p.x, p.y, p.r * 1.35 * (1 - Math.pow(1 - u, 2.2)) + 2, Math.pow(1 - u, 1.4) * Math.min(1.15, .3 + p.r / 150)]); }
-      fx.draw({ src: cv, view: [-PX, -PY, W + PX, H + PY], land: [W, H], river: (S ? S.cfg.depth : 6) * C, time: now / 1000 % 1000, dusk: [.035 + hell * .2, .05 - hell * .03, .15 - hell * .12, dusk], quads, lights, shocks });
+      fx.draw({ src: cv, view: [-PX, -PY, W + PX, H + PY], land: [W, H], river: (S ? S.cfg.depth : 6) * C, time: now / 1000 % 1000, dt, steps: Math.round(8 + 12 * Q), push: pushes, dye: dyes, dusk: [.035 + hell * .2, .05 - hell * .03, .15 - hell * .12, dusk], quads: under.concat(quads), lights, shocks }); dyes = []; pushes = [];
     }
     function fires(dt) {   // cháy âm ỉ trên các ô đã trúng
       if (calm || !burn.length) return; const k = Math.min(1, 34 / burn.length);
       const wait = new Set(falls.map(f => f.b.id));   // nhà đang đổ thì chưa cháy trên nền
       for (const [x, y, hot, id] of burn) { if (id && wait.has(id)) continue;
         if (!fx && hot && Math.random() < dt * 17 * k * hot) parts.push(blob({ t: 'flame', x: x + rnd(-5, 5), y: y + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(-22, -12), r: rnd(3.4, 5.8), life: rnd(.45, .85), age: 0 }));
-        if (Math.random() < dt * (hot ? 2.6 : 1.5) * k) parts.push(blob({ t: 'smoke', x: x + rnd(-4, 4), y: y - (hot ? 9 : 2), vx: rnd(2, 7), vy: rnd(-19, -11), wind: 6, r: rnd(3.5, 6), life: rnd(1.7, 2.9), age: 0, c: hot ? SOOT : ASH, a: hot ? .42 : .3 }));
+        if (Math.random() < dt * (fx && hot ? 0 : hot ? 2.6 : 1.5) * k) parts.push(blob({ t: 'smoke', x: x + rnd(-4, 4), y: y - (hot ? 9 : 2), vx: rnd(2, 7), vy: rnd(-19, -11), wind: 6, r: rnd(3.5, 6), life: rnd(1.7, 2.9), age: 0, c: hot ? SOOT : ASH, a: hot ? .42 : .3 }));
         if (hot && Math.random() < dt * .9 * k) parts.push({ t: 'spark', x: x + rnd(-4, 4), y: y - 6, vx: rnd(-7, 12), vy: rnd(-44, -24), r: .8, life: rnd(.7, 1.6), age: 0 });
         if (hot && Math.random() < dt * .10 * k) { add(5, () => ({ t: 'spark', x: x + rnd(-3, 3), y: y - 4, ...spray(8, 34, 34), g: 40, r: .9, life: rnd(.5, 1.1) })); }
       }
     }
     function boom(x, y, big, hit, soft, quiet) {
       const k = big ? 1.3 : 1, n = soft ? .55 : 1, g = fx ? .4 : 1;
+      if (hit && !soft) puffs(1, () => ({ k: 4, x, y: y + 2, vy: 0, r: 17, life: 4, heat: 1.1, spin: 0 }));
       if (hit) puffs(soft ? 1 : 3, i => ({ x: x + rnd(-5, 5) * i, y: y - i * 5 + rnd(-3, 3), vx: rnd(-7, 7), vy: rnd(-20, -8), r: soft ? rnd(20, 27) : [34, 25, 28][i], life: rnd(1.3, 1.9) + i * .3, age: -i * .07 }));
       else puffs(soft ? 1 : 2, i => ({ k: 3, x: x + rnd(-4, 4), y: y - i * 6, vy: -9, r: rnd(18, 25), life: rnd(1, 1.5), age: -i * .05, al: .9 }));
       shake = Math.max(shake, calm ? 0 : big ? 5 : hit ? 3 : 1.4);
@@ -252,6 +264,7 @@
     }
     function fireball([x, y]) {   // tên lửa hạng nặng
       shake = calm ? 0 : 10; punch = .022; const g = fx ? .35 : 1;
+      puffs(1, () => ({ k: 4, x, y, vy: 0, r: 46, life: 6, heat: 1.3, spin: 0 }));
       puffs(9, i => { const a = i * .7 + rnd(-.3, .3), v = i ? rnd(18, 46) : 0; return { x: x + Math.cos(a) * v * .35, y: y + Math.sin(a) * v * .3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - 12, r: i ? rnd(30, 44) : 62, life: rnd(1.7, 2.8), age: -(i ? .03 + i * .02 : 0), heat: 1.3 }; });
       puffs(10, i => { const a = i * .628; return { k: 3, x: x + Math.cos(a) * 24, y: y + Math.sin(a) * 18, vx: Math.cos(a) * 85, vy: Math.sin(a) * 60, r: rnd(24, 34), life: rnd(1.1, 1.7), al: .7 }; });
       parts.push({ t: 'flash', x, y, r: 105, life: .35, age: 0 }, { t: 'light', x, y, r: 210, life: 1.6, age: 0 }, { t: 'ring', x, y, r: 105, life: .6, age: 0, c: '#fff2b8' }, { t: 'wave', x, y, r: 105, life: 1.2, age: 0 });
@@ -262,6 +275,7 @@
     }
     function mushroom([x, y], z = 1) {   // bom nguyên tử: chớp trắng, sóng xung kích, cột lửa rồi mũ nấm cuộn ra. z: cỡ
       const up = Math.max(26, Math.min(66 * z, y - 30 * z)); shake = calm ? 0 : 13 * z; punch = .04 * z; const g = fx ? .3 : 1;
+      puffs(1, () => ({ k: 4, x, y, vy: 0, r: 82 * z, life: 8, heat: 1.5, spin: 0 }));
       puffs(16, i => { const a = i / 16 * 6.283; return { k: 3, x: x + Math.cos(a) * 20 * z, y: y + Math.sin(a) * 14 * z, vx: Math.cos(a) * 150 * z, vy: Math.sin(a) * 100 * z, r: rnd(34, 50) * z, life: rnd(1.6, 2.5) * z, al: .75 }; });
       puffs(6, i => ({ x: x + rnd(-14, 14) * z, y: y + rnd(-8, 8) * z, vy: -14, r: (i ? rnd(44, 60) : 88) * z, life: rnd(1.8, 2.6) * z, heat: 1.5, age: -i * .04 }));
       puffs(9, i => ({ x: x + rnd(-4, 4) * z, y: y - up * i / 9, vy: -up * .34, r: rnd(19, 25) * z, life: rnd(2.6, 3.4) * z, heat: 1.35, age: -.12 - i * .05 }));
@@ -280,6 +294,7 @@
     }
     function impact([x, y]) {   // thiên thạch cắm xuống: cầu lửa, vành bụi, đá nóng văng tung tóe
       shake = calm ? 0 : 9; punch = Math.max(punch, .016); parts.push({ t: 'flash', x, y, r: 80, life: .28, age: 0 }, { t: 'light', x, y, r: 170, life: 1.3, age: 0 }, { t: 'ring', x, y, r: 78, life: .5, age: 0, c: '#ffd98a' }, { t: 'wave', x, y, r: 84, life: 1, age: 0 });
+      puffs(1, () => ({ k: 4, x, y, vy: 0, r: 36, life: 6, heat: 1.4, spin: 0 }));
       puffs(6, i => { const a = i * 1.05, v = i ? rnd(16, 40) : 0; return { x: x + Math.cos(a) * v * .3, y: y + Math.sin(a) * v * .3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 16, r: i ? rnd(24, 36) : 52, life: rnd(1.5, 2.4), heat: 1.4, age: -i * .025 }; });
       puffs(8, i => { const a = i * .785; return { k: 3, x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 13, vx: Math.cos(a) * 70, vy: Math.sin(a) * 48, r: rnd(20, 28), life: rnd(.9, 1.5), al: .7 }; });
       if (!fx) add(22, () => blob({ t: 'hot', x, y, ...spray(10, 80, 18), wind: 8, r: rnd(8, 15), life: rnd(1.1, 2.1), c: SOOT }));
@@ -422,10 +437,11 @@
       path('M-88-3Q-60-8.5-20-9H42Q66-8 74 0Q66 8 42 9H-20Q-60 8.5-88 3z', f(grad(9, ['#eef2f6', '#a9b5c3', '#5c6878'])), k);
       if (flat) return; path('M-92-1.5H-60V1.5H-92z', c[0], k); path('M54-6Q64-5 67 0Q64 5 54 6Q57 0 54-6z', grad(6, ['#dff6ff', '#5fb3d9', '#1f5877']), k); path('M-24-65l-9-14h-8l8 14zM-24 65l-9 14h-8l8-14z', c[0], k); path('M26-9h5V9h-5z', c[0]); path('M-14-4.5H20V4.5H-14z', 'rgba(20,24,31,.35)', k);
     }
-    function plane(now) {
+    function plane(now, dt) {
       const h = heli, t = (now - h.t0) / h.dur; if (t > 1) { heli = null; return; } if (t < 0) return;
       const jet = h.kind === 'jet', x = h.x0 + (h.x1 - h.x0) * t, y = h.y + (jet ? 0 : Math.sin(now / 420) * 3), z = jet ? 1.15 : 1.3, tilt = jet ? 0 : .06 + Math.sin(now / 600) * .02, d = jet ? [34, 58] : [16, 32];
       if (!jet && now - h.snd > 85) { h.snd = now; sound.chop(); }
+      if (jet) push(x, y, 40, 900 * dt, 0); else push(x + 6, y + 12, 52, 60 * dt, 90 * dt, 26 * dt);
       const body = jet ? jetBody : chopperBody, pt = (a, b) => [x + (a * Math.cos(tilt) - b * Math.sin(tilt)) * z, y + (a * Math.sin(tilt) + b * Math.cos(tilt)) * z];
       cx.save(); cx.translate(x + d[0], y + d[1]); cx.rotate(tilt); cx.scale(z * .92, z * .92); cx.globalAlpha = jet ? .26 : .3; body(h.c, '#050b16'); if (!jet) { cx.globalAlpha = .12; cx.beginPath(); cx.arc(2, 0, 46, 0, 6.3); cx.fill(); } cx.restore();
       if (jet) { for (const [a, b] of [[2, 30], [2, -30], [-12, 54], [-12, -54]]) { const p = pt(a, b); glow(p[0] - 5, p[1], 15 + rnd(0, 4), .9); if (Math.random() < .75) parts.push(blob({ t: 'smoke', x: p[0] - 14, y: p[1], vx: rnd(-9, -2), vy: rnd(-2, 2), r: rnd(3, 5), life: rnd(1, 2), age: 0, c: '238,242,248', a: .5 })); } }
@@ -454,11 +470,8 @@
       if (dusk > .01) { cx.fillStyle = `rgba(${Math.round(9 + hell * 51)},${Math.round(13 - hell * 8)},${Math.round(38 - hell * 30)},${dusk.toFixed(3)})`; cx.fillRect(0, 0, W, H); }   // trời sập tối khi giao tranh
       for (const p of parts) if (p.age >= 0) { const u = p.age / p.life; if (p.t === 'light') glow(p.x, p.y, p.r * (.75 + .25 * u), (1 - u) * (1 - u) * (.45 + dusk) * rnd(.88, 1) * (fx ? .45 : 1)); else if (p.t === 'wave' && u < 1) { const r = p.r * (1 - Math.pow(1 - u, 2.4)), g = cx.createRadialGradient(p.x, p.y, r * .55, p.x, p.y, r); g.addColorStop(0, `rgba(${DUST},0)`); g.addColorStop(.75, `rgba(${DUST},${.5 * (1 - u)})`); g.addColorStop(.93, `rgba(255,240,214,${.6 * (1 - u)})`); g.addColorStop(1, `rgba(${DUST},0)`); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.3); cx.fill(); } }
       for (const [x, y, hot] of burn) if (hot) glow(x, y - 4, 27 + rnd(-2, 2), (.26 + dusk * .6 + rnd(-.05, .05)) * (fx ? .4 : 1));
-      if (busy && busy.row !== undefined && rockets.length) {   // vạch báo hàng sắp trúng mưa tên
-        const y = busy.row * C, a = .16 + .1 * Math.sin(now / 80); cx.fillStyle = `rgba(255,45,31,${a})`; cx.fillRect(0, y, W, C); cx.strokeStyle = '#ff2d1f'; cx.lineWidth = 1.8; cx.setLineDash([9, 6]); cx.lineDashOffset = -now / 22; cx.strokeRect(1, y + 1, W - 2, C - 2); cx.setLineDash([]);
-      }
       for (const q of rockets) {   // tâm ngắm trên ô sắp trúng
-        if (q.art === 'arrow') continue;
+        if (q.art === 'arrow') { if (q.cells.length && now > q.t0) { cx.strokeStyle = 'rgba(255,45,31,.85)'; cx.lineWidth = 1.4; cx.strokeRect(q.e[0] - 8.5, q.e[1] - 8.5, 17, 17); } continue; }
         if (q.late && now < q.t0 - 200) continue;
         const p = .5 + .5 * Math.sin(now / 90), r = (q.art === 'mega' ? 54 : q.art === 'meteor' ? 18 : q.big ? 26 : 8.5) + p * 2;
         cx.strokeStyle = '#fff'; cx.lineWidth = 3.4; const x = q.e[0], y = q.e[1];
@@ -471,7 +484,7 @@
       cx.lineCap = 'round';
       for (const q of rockets) {
         const t = (now - q.t0) / q.dur; if (t < 0) continue;
-        if (!q.fired) { q.fired = true; if (q.art === 'arrow') { if (q.cells.length && q.cells[0][0] % 4 === 0) sound.swish(); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
+        if (!q.fired) { q.fired = true; if (q.art === 'arrow') { if (q.cells.length && Math.random() < .3) sound.swish(); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
         if (t >= 1) { q.done = true; land1(q); continue; }
         const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), A = ART[q.art], sky = q.art === 'arrow' || q.art === 'meteor', fall = q.art === 'bomb' || q.art === 'mega', z = sky ? 1.9 - e * .9 : fall ? (q.art === 'mega' ? 2 - e * 1.15 : 1.9 - e * 1.05) : 1 + up * .55;
         if (A.fl) glow(x, y, (q.big ? 52 : 30) * z, .35 + dusk * .7);
@@ -493,6 +506,7 @@
       for (const p of parts) {
         p.age += dt; const u = p.age / p.life; if (u >= 1 || u < 0) continue;
         p.vy = (p.vy || 0) + (p.g || 0) * dt; p.x += (p.vx || 0) * dt; p.y += p.vy * dt; if (p.t === 'smoke' || p.t === 'hot' || p.t === 'core') { p.vx += (p.wind || 0) * dt; p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.4 * dt; p.rot += (p.curl || p.spin) * dt; }
+        if (fx && (p.t === 'smoke' || p.t === 'hot')) { pour(p); p.age = p.life; continue; }
         cx.globalAlpha = 1;
         if (p.t === 'flash') { const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(255,255,240,${1 - u})`); g.addColorStop(1, 'rgba(255,170,40,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.3); cx.fill(); }
         else if (p.t === 'ring') { cx.globalAlpha = 1 - u; cx.strokeStyle = p.c; cx.lineWidth = 4 * (1 - u) + .5; cx.beginPath(); cx.arc(p.x, p.y, p.r * Math.sqrt(u), 0, 6.3); cx.stroke(); }
@@ -517,7 +531,7 @@
         else if (p.t === 'stuck') { const L = 13, w = Math.sin(p.age * 60) * .22 * Math.max(0, 1 - p.age * 3), a = p.a + w; cx.globalAlpha = Math.min(1, (1 - u) * 3); const tx = p.x - Math.cos(a) * L, ty = p.y - Math.sin(a) * L; for (const [c, z] of [['#14181f', 2.4], ['#d9a866', 1.2]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(tx, ty); cx.stroke(); } cx.strokeStyle = p.c; cx.lineWidth = 2.8; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + Math.cos(a) * 3.5, ty + Math.sin(a) * 3.5); cx.stroke(); }
       }
       shine(now, dt); cx = sky2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, tv.width, tv.height); cx.setTransform(k, 0, 0, k, PX * k, PY * k); cx.lineCap = 'round';
-      cx.globalAlpha = 1; if (heli) plane(now);
+      cx.globalAlpha = 1; if (heli) plane(now, dt);
       for (const p of parts) if (p.t === 'text' && p.age >= 0 && p.age < p.life) { const u = p.age / p.life; cx.globalAlpha = Math.min(1, 2.4 * (1 - u)); const z = p.z * (1 + .5 * Math.max(0, 1 - p.age * 7)); cx.font = `800 ${z}px "Saira Condensed","Arial Narrow",sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.strokeStyle = '#14181f'; cx.strokeText(p.s, p.x, p.y); cx.fillStyle = p.c; cx.fillText(p.s, p.x, p.y); }
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
@@ -528,7 +542,7 @@
 
     this.busy = () => !!busy;
     this.falling = () => falls.length;
-    this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; gas = []; burn = []; falls = []; };
+    this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; gas = []; if (fx && fx.wipe) fx.wipe(); burn = []; falls = []; };
     this.update = (s, o) => {
       S = s; opt = o || opt;
       const key = s.seed + '|' + s.cfg.cols + '|' + s.cfg.depth + '|' + s.cfg.randomMap;
@@ -545,7 +559,7 @@
     const ULT = ['rain', 'p66', 'arrow', 'doom', 'cannon'];   // siêu phẩm: có màn giới thiệu trước khi bắn
     this.play = (s, o, done) => {
       if (busy) busy.end();
-      const S0 = s, l = s.last, w = CTC.WEAPONS[l.weapon], ult = ULT.includes(l.weapon) && !calm ? 1500 : 0, big = !!w.w, rain = w.type === 'rain', job = busy = {};
+      const l = s.last, w = CTC.WEAPONS[l.weapon], ult = ULT.includes(l.weapon) && !calm ? 1500 : 0, big = !!w.w, rain = w.type === 'rain', job = busy = {};
       pend = new Map(l.cells.map(c => [M.key(c), l.hits.some(h => M.key(h) === M.key(c)) ? 1 : 0]));
       const col = l.team === 'a' ? ['#1f5fe0', '#123f9e'] : ['#e02f2f', '#941616'], mid = c => [c[0] * C + 10, c[1] * C + 10];
       const groups = l.groups, gap = w.art === 'meteor' ? 430 : w.w && w.n ? 1150 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150 + ult; let last = 0;
@@ -569,9 +583,9 @@
         job.hell = true; const s = l.team === 'a' ? 1 : -1;
         rockets.forEach((q, i) => { const e = q.e; Object.assign(q, { pad: false, dur: 1500, t0: t0 + 500 + i * gap + rnd(-90, 90), s: [e[0] + 210 * s, e[1] - 300], m: [e[0] + 105 * s, e[1] - 150] }); last = Math.max(last, 500 + i * gap + 90 + 1500 + 700); });
       }
-      if (w.art === 'arrow') {   // quét từ đầu này sang đầu kia, mỗi ô một mũi trúng đích và vài mũi cắm quanh
-        job.row = l.cells[0][1]; const back = l.team === 'b', shots = [], n = S0.cfg.cols; last = 0;
-        l.cells.forEach(c => { for (let i = 0; i < (calm ? 1 : 4); i++) { const x = c[0] * C + 10 + (i ? rnd(-9, 9) : 0), y = c[1] * C + 10 + (i ? rnd(-8, 8) : 0), t = 700 + (back ? n - 1 - c[0] : c[0]) * 62 + (i ? rnd(-170, 170) : 0), k2 = back ? 1 : -1;
+      if (w.art === 'arrow') {   // trút xuống khắp đất địch, mỗi ô trúng một mũi chính và vài mũi cắm quanh
+        const back = l.team === 'b', shots = []; last = 0;
+        l.cells.forEach((c, j) => { const at0 = 500 + Math.pow(j / l.cells.length, .8) * 2700; for (let i = 0; i < (calm ? 1 : 4); i++) { const x = c[0] * C + 10 + (i ? rnd(-9, 9) : 0), y = c[1] * C + 10 + (i ? rnd(-8, 8) : 0), t = Math.max(0, at0 + (i ? rnd(-260, 260) : 0)), k2 = back ? 1 : -1;
           shots.push({ seed: rnd(0, 50), pad: false, s: [x + 130 * k2, y - 250], m: [x + 45 * k2, y - 175], e: [x, y], cells: i ? [] : [c], big: false, art: 'arrow', c: col, t0: t0 + t, dur: 950, job }); last = Math.max(last, t + 950); } });
         rockets = shots;
       }

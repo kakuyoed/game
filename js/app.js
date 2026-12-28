@@ -25,11 +25,13 @@
   const hello = () => { link.send({ hello: 1 }); if (window.opener) try { window.opener.postMessage({ tag: 'cong-thanh-chien', body: { hello: 1 } }, '*'); } catch (e) { /* cửa sổ MC đã đóng */ } };
   const dot = () => { $('dot').className = Date.now() - projAt < 5000 ? 'on' : ''; };
   // Kỹ năng vừa nhặt: thẻ bật lên từ ô trúng đạn, rồi bay vào túi của đội nhận và biến mất
-  function loot(item, c, t, row) {
-    const e = document.createElement('div'), p = board.spot(c), taken = [...document.querySelectorAll('.loot')].map(q => +q.dataset.slot), n = Array.from({ length: 40 }, (_, i) => i).find(i => !taken.includes(i)) || 0, kit = () => document.querySelector(`.team.${t} .kit`);
-    e.className = 'loot ' + t; e.dataset.slot = n; e.setAttribute('role', 'status'); e.innerHTML = `${icon(item)}<b>${W[item].name}</b><small>${T(t)} nhận được</small>`; document.body.append(e);
-    // bắn diện rộng thì các thẻ xếp thành hàng giữa màn hình, bắn lẻ thì thẻ nằm phía trên ô vừa trúng
-    const w = e.offsetWidth, h = e.offsetHeight, per = Math.max(1, 2 * Math.floor((innerWidth / (w + 14) - 1) / 2) + 1), m = n % per, line = Math.floor(n / per), wide = row || n > 0, side = (m % 2 ? 1 : -1) * Math.ceil(m / 2) * (w + 14), X = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, wide ? innerWidth / 2 + side : p.x)), Y = Math.max(h / 2 + 8, wide ? Math.min(innerHeight - h, innerHeight * .34 + line * (h + 12)) : p.y - h / 2 - 70 * innerWidth / 1500);
+  function loot(item, c, t) {
+    const e = document.createElement('div'), p = board.spot(c), kit = () => document.querySelector(`.team.${t} .kit`);
+    e.className = 'loot ' + t; e.setAttribute('role', 'status'); e.setAttribute('aria-label', T(t) + ' nhận được ' + W[item].name); e.innerHTML = `${icon(item)}<b>${W[item].name}</b>`; document.body.append(e);
+    // nhãn nhỏ nằm ngay trên ô vừa trúng; đụng nhãn khác thì nhích lên
+    const w = e.offsetWidth, h = e.offsetHeight, X = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, p.x)); let Y = Math.max(h / 2 + 6, p.y - h - 14 * innerWidth / 1500);
+    for (let i = 0; i < 12 && [...document.querySelectorAll('.loot')].some(q => q !== e && Math.abs(q.dataset.x - X) < (q.offsetWidth + w) / 2 && Math.abs(q.dataset.y - Y) < h + 3); i++) Y -= h + 4;
+    e.dataset.x = X; e.dataset.y = Y;
     const k = kit(), r = k ? k.getBoundingClientRect() : { left: innerWidth / 2, top: 0, width: 0, height: 0 }, at = (x, y, z, o = 1) => ({ transform: `translate(${x - w / 2}px,${y - h / 2}px) scale(${z})`, opacity: o }), x2 = r.left + r.width / 2, y2 = r.top + r.height / 2;
     const a = e.animate([{ ...at(p.x, p.y, .1), easing: 'cubic-bezier(.2,1.6,.4,1)' }, { ...at(X, Y, 1), offset: .15 }, { ...at(X, Y, 1), offset: .64, easing: 'cubic-bezier(.6,-.15,.7,.6)' }, at(x2, y2, .12, .9)], { duration: 2500, fill: 'forwards' });
     a.onfinish = () => { e.remove(); const q = kit(); if (q) q.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', filter: 'brightness(1.6)' }, { transform: 'scale(1)' }], 450); };

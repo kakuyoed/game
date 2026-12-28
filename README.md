@@ -11,7 +11,7 @@ Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là m�
 | File | Việc |
 |---|---|
 | `js/config.js` | Kỹ năng, tỷ lệ, loại nhà, sức chứa, luật mặc định |
-| `js/fx.js` | Lớp WebGL: lửa, khói, sóng xung kích, ánh sáng. Máy không hỗ trợ thì tự tắt |
+| `js/fx.js` | Lớp WebGL: khói lửa mô phỏng chất lỏng, cầu lửa 3D, sóng xung kích, ánh sáng. Máy không hỗ trợ thì tự tắt |
 | `js/map.js` | Tọa độ và bố trí công trình |
 | `js/rules.js` | Toàn bộ luật chơi, không dính giao diện |
 | `js/questions.js` | Câu hỏi mẫu, kiểm tra và nhập JSON |

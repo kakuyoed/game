@@ -18,7 +18,7 @@
     m33:    { name: 'Power 3×3 ngẫu nhiên', type: 'scatter', n: 4, w: 3, h: 3, art: 'heavy' },
     p66:    { name: 'Siêu bom 6×6',   type: 'area', w: 6, h: 6, art: 'mega' },   // máy bay ném bom thả
     rain:   { name: 'Mưa đạn',        type: 'rain', n: 16, art: 'bomb' },
-    arrow:  { name: 'Mưa tên 32×1',   type: 'scatter', n: 1, w: 32, h: 1, art: 'arrow' },   // quét trọn một hàng ngang bất kỳ
+    arrow:  { name: 'Mưa tên 32×1',   type: 'random', n: 32, art: 'arrow' },   // 32 mũi tên, mỗi mũi một ô ngẫu nhiên
     doom:   { name: 'Kết thúc mọi thứ', type: 'scatter', n: 12, w: 2, h: 2, art: 'meteor' },   // 12 thiên thạch
     cannon: { name: 'Pháo 3×3 bốn phát', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };

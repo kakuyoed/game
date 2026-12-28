@@ -155,16 +155,15 @@ test('nhập JSON: báo câu lỗi, tránh trùng id', () => {
   const r = Q.merge(bank, JSON.stringify([bank[0]])); assert.equal(r.length, bank.length + 1); assert.equal(new Set(r.map(q => q.id)).size, r.length);
   assert.ok(bank.every(q => new Set(q.answers).size === 4));
 });
-test('Mưa tên quét trọn một hàng ngẫu nhiên, Kết thúc mọi thứ rơi 12 vùng 2×2 không chồng nhau', () => {
-  let { s, c } = start(); s = toAttack(s, c); s.inv.a.arrow = s.inv.a.doom = 1; const rows = {};
+test('Mưa tên trúng 32 ô ngẫu nhiên khắp đất địch, Kết thúc mọi thứ rơi 12 vùng 2×2 không chồng nhau', () => {
+  let { s, c } = start(); s = toAttack(s, c); s.inv.a.arrow = s.inv.a.doom = 1; const seen = {};
   const ar = R.reduce(s, { type: 'weapon', id: 'arrow' }, c); assert.throws(() => R.reduce(ar, { type: 'aim', cell: [3, 8] }, c));
-  for (let i = 0; i < 600; i++) { const l = R.reduce(ar, { type: 'fire' }, c).last, y = l.cells[0][1]; assert.equal(l.cells.length, 32); assert.ok(y > 6 && l.cells.every((q, x) => q[0] === x && q[1] === y)); rows[y] = (rows[y] || 0) + 1; }
-  assert.equal(Object.keys(rows).length, 6); assert.ok(Object.values(rows).every(n => n > 60 && n < 145));
+  for (let i = 0; i < 600; i++) { const l = R.reduce(ar, { type: 'fire' }, c).last; assert.equal(new Set(l.cells.map(M.key)).size, 32); assert.ok(l.cells.every(q => M.teamAt(s.cfg, q) === 'b')); assert.ok(new Set(l.cells.map(q => q[1])).size > 1); l.cells.forEach(q => { seen[M.key(q)] = (seen[M.key(q)] || 0) + 1; }); }
+  assert.equal(Object.keys(seen).length, 192); assert.ok(Object.values(seen).every(n => n > 55 && n < 150));   // trung bình 100 lần mỗi ô
   const dm = R.reduce(s, { type: 'weapon', id: 'doom' }, c);
   for (let i = 0; i < 300; i++) { const l = R.reduce(dm, { type: 'fire' }, c).last; assert.equal(l.groups.length, 12); assert.ok(l.groups.every(g => g.length === 4)); assert.equal(new Set(l.cells.map(M.key)).size, 48); assert.ok(l.cells.every(q => M.teamAt(s.cfg, q) === 'b')); }
-  s.scars = M.cells({ x: 0, y: 7, w: 32, h: 5 }); s.buildings.forEach(b => { if (b.team === 'b' && b.y + b.h - 1 < 12) M.cells(b).forEach(q => { b.hit[M.key(q)] = 1; }); });   // hàng đã nát hết thì không chọn lại
-  const b2 = R.reduce(s, { type: 'weapon', id: 'arrow' }, c), free = M.cells({ x: 0, y: 7, w: 32, h: 6 }).filter(q => R.targetable(b2, q)).map(q => q[1]);
-  for (let i = 0; i < 40; i++) assert.ok(free.includes(R.reduce(b2, { type: 'fire' }, c).last.cells[0][1]));
+  s.scars = M.cells({ x: 0, y: 7, w: 32, h: 5 }); s.buildings.forEach(b => { if (b.team === 'b' && b.y + b.h - 1 < 12) M.cells(b).forEach(q => { b.hit[M.key(q)] = 1; }); });   // không phí mũi tên vào ô đã nát
+  const b2 = R.reduce(s, { type: 'weapon', id: 'arrow' }, c), l2 = R.reduce(b2, { type: 'fire' }, c).last; assert.ok(l2.cells.length && l2.cells.every(q => R.targetable(b2, q)));
 });
 test('hết 30 lượt thì dừng và so quân còn sống', () => {
   let { s, c } = start(); assert.equal(s.cfg.turns, 30);
