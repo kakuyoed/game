@@ -37,7 +37,7 @@ test('không đặt ra ngoài nhà, trùng ô, hay vào đất đối phương',
   assert.throws(() => R.reduce(p, { type: 'place', unit: 'au1', cell: [4, 1] }, c));
 });
 test('A sai thì tới B, B sai thì không ai bắn; không lặp câu hỏi', () => {
-  let { s, c } = start(); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.q.turn, 'a');
+  let { s, c } = start({ turns: 0 }); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.q.turn, 'a');
   const bad = (s.q.correctAnswer + 1) % 4;
   s = R.reduce(R.reduce(s, { type: 'pick', i: bad }, c), { type: 'answer' }, c);
   assert.equal(s.q.turn, 'b'); assert.throws(() => R.reduce(s, { type: 'pick', i: bad }, c));
@@ -59,11 +59,11 @@ test('bắn thường chỉ một ô, bấm ô khác thì đổi mục tiêu, d�
   let { s, c } = start(); s = toAttack(s, c); assert.equal(s.attack.weapon, 'shot');
   s = shoot(s, c, [[2, 8], [3, 9]]); assert.deepEqual(s.last.cells, [[3, 9]]); assert.equal(s.inv.a.shot, -1);
 });
-test('mỗi đội có 20 ô kỹ năng rải cả trong nhà lẫn đất trống, đủ 10 loại, không trùng ô có người', () => {
+test('mỗi đội có 30 ô kỹ năng rải cả trong nhà lẫn đất trống, đủ 12 loại, không trùng ô có người', () => {
   let inHouse = 0, all = 0;
   for (let i = 0; i < 300; i++) { const { s } = start({ randomMap: i % 3 === 0 }, i);
-    for (const t of ['a', 'b']) { const h = s.loot.filter(o => o.team === t); assert.equal(h.length, 20); assert.equal(new Set(h.map(o => M.key(o.cell))).size, 20); assert.deepEqual([...new Set(h.map(o => o.item))].sort(), CTC.SKILLS.slice().sort());
-      assert.ok(h.every(o => M.teamAt(s.cfg, o.cell) === t && !s.units.some(u => M.key(u.cell) === M.key(o.cell)))); all += 20; inHouse += h.filter(o => M.at(s, o.cell)).length; }
+    for (const t of ['a', 'b']) { const h = s.loot.filter(o => o.team === t); assert.equal(h.length, 30); assert.equal(new Set(h.map(o => M.key(o.cell))).size, 30); assert.deepEqual([...new Set(h.map(o => o.item))].sort(), CTC.SKILLS.slice().sort());
+      assert.ok(h.every(o => M.teamAt(s.cfg, o.cell) === t && !s.units.some(u => M.key(u.cell) === M.key(o.cell)))); all += 30; inHouse += h.filter(o => M.at(s, o.cell)).length; }
     assert.equal(R.publicView(s).loot.length, 0); assert.ok(!JSON.stringify(R.publicView(s)).includes('"item"')); }
   assert.ok(inHouse / all > .2 && inHouse / all < .45);
 });
@@ -154,4 +154,21 @@ test('nhập JSON: báo câu lỗi, tránh trùng id', () => {
   assert.throws(() => Q.merge(bank, '[{"question":"x","answers":["1"],"correctAnswer":0}]'), /Câu thứ 1/); assert.throws(() => Q.merge(bank, 'abc'));
   const r = Q.merge(bank, JSON.stringify([bank[0]])); assert.equal(r.length, bank.length + 1); assert.equal(new Set(r.map(q => q.id)).size, r.length);
   assert.ok(bank.every(q => new Set(q.answers).size === 4));
+});
+test('Mưa tên quét trọn một hàng ngẫu nhiên, Kết thúc mọi thứ rơi 12 vùng 2×2 không chồng nhau', () => {
+  let { s, c } = start(); s = toAttack(s, c); s.inv.a.arrow = s.inv.a.doom = 1; const rows = {};
+  const ar = R.reduce(s, { type: 'weapon', id: 'arrow' }, c); assert.throws(() => R.reduce(ar, { type: 'aim', cell: [3, 8] }, c));
+  for (let i = 0; i < 600; i++) { const l = R.reduce(ar, { type: 'fire' }, c).last, y = l.cells[0][1]; assert.equal(l.cells.length, 32); assert.ok(y > 6 && l.cells.every((q, x) => q[0] === x && q[1] === y)); rows[y] = (rows[y] || 0) + 1; }
+  assert.equal(Object.keys(rows).length, 6); assert.ok(Object.values(rows).every(n => n > 60 && n < 145));
+  const dm = R.reduce(s, { type: 'weapon', id: 'doom' }, c);
+  for (let i = 0; i < 300; i++) { const l = R.reduce(dm, { type: 'fire' }, c).last; assert.equal(l.groups.length, 12); assert.ok(l.groups.every(g => g.length === 4)); assert.equal(new Set(l.cells.map(M.key)).size, 48); assert.ok(l.cells.every(q => M.teamAt(s.cfg, q) === 'b')); }
+  s.scars = M.cells({ x: 0, y: 7, w: 32, h: 5 }); s.buildings.forEach(b => { if (b.team === 'b' && b.y + b.h - 1 < 12) M.cells(b).forEach(q => { b.hit[M.key(q)] = 1; }); });   // hàng đã nát hết thì không chọn lại
+  const b2 = R.reduce(s, { type: 'weapon', id: 'arrow' }, c), free = M.cells({ x: 0, y: 7, w: 32, h: 6 }).filter(q => R.targetable(b2, q)).map(q => q[1]);
+  for (let i = 0; i < 40; i++) assert.ok(free.includes(R.reduce(b2, { type: 'fire' }, c).last.cells[0][1]));
+});
+test('hết 30 lượt thì dừng và so quân còn sống', () => {
+  let { s, c } = start(); assert.equal(s.cfg.turns, 30);
+  for (let i = 0; i < 30; i++) { assert.ok(!R.lastTurn(s)); s = R.reduce(R.reduce(s, { type: 'ask' }, c), { type: 'skip' }, c); }
+  assert.ok(R.lastTurn(s)); s.units.find(u => u.team === 'b').alive = false; s = R.reduce(s, { type: 'ask' }, c);
+  assert.equal(s.phase, 'over'); assert.equal(s.winner, 'a'); assert.match(s.reason, /Hết 30 lượt/); assert.equal(s.qn, 30);
 });

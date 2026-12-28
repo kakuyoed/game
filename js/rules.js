@@ -50,11 +50,13 @@
   }
 
   /* ---------- Câu hỏi ---------- */
+  R.lastTurn = s => s.cfg.turns > 0 && s.qn >= s.cfg.turns;   // đã chơi đủ số lượt
   function ask(s, ctx) {
+    if (R.lastTurn(s)) return byScore(s, 'Hết ' + s.cfg.turns + ' lượt');
     const left = ctx.bank.filter(q => !s.used.includes(q.id));
     if (!left.length) {
       if (!s.used.length) no('Ngân hàng câu hỏi đang trống. Hãy thêm câu hỏi trước.');
-      return byScore(s);
+      return byScore(s, 'Hết câu hỏi');
     }
     const q = left[s.cfg.shuffle ? Math.floor(ctx.rng() * left.length) : 0];
     s.qn++; s.used.push(q.id);
@@ -150,10 +152,10 @@
     s.phase = 'over'; s.step = 'idle'; s.winner = winner; s.reason = reason; s.q = s.attack = null;
     log(s, winner, winner ? T(winner) + ' chiến thắng.' : 'Trận đấu hòa.');
   }
-  function byScore(s) {
+  function byScore(s, why) {
     const n = t => [R.alive(s, t).length, R.totalHp(s, t)], a = n('a'), b = n('b');
     const d = a[0] - b[0] || a[1] - b[1];
-    end(s, d > 0 ? 'a' : d < 0 ? 'b' : null, 'Hết câu hỏi. ' + (a[0] !== b[0] ? 'So số quân còn sống.' : 'Số quân bằng nhau, so máu công trình.'));
+    end(s, d > 0 ? 'a' : d < 0 ? 'b' : null, why + '. ' + (a[0] !== b[0] ? 'So số quân còn sống.' : 'Số quân bằng nhau, so máu công trình.'));
   }
 
   /* ---------- Kỹ năng ---------- */
@@ -186,7 +188,7 @@
 
   // Máy chọn n vùng: bốc ngẫu nhiên một ô bất kỳ làm tâm, tránh chồng lên vùng trước khi còn chỗ
   function autoSpots(s, w, rnd) {
-    const foe = other(s.attack.team), d = s.cfg.depth, all = mix(M.cells({ x: 0, y: foe === 'a' ? 0 : d + 1, w: s.cfg.cols, h: d }), rnd).map(c => R.area(s, w, c)), out = [], used = new Set();
+    const foe = other(s.attack.team), d = s.cfg.depth, all = mix(M.cells({ x: 0, y: foe === 'a' ? 0 : d + 1, w: s.cfg.cols, h: d }), rnd).map(c => R.area(s, w, c)).filter((z, i, q) => q.some(o => o.some(c => R.targetable(s, c))) ? z.some(c => R.targetable(s, c)) : true), out = [], used = new Set();
     for (const loose of [false, true]) for (const z of all) if (out.length < w.n && !out.includes(z) && (loose || !z.some(c => used.has(M.key(c))))) { out.push(z); z.forEach(c => used.add(M.key(c))); }
     return out;
   }

@@ -1,6 +1,6 @@
 # Công Thành Chiến
 
-Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng pháo, hạ hết 7 người của đối phương là thắng (đổi được trong Cài đặt).
+Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng pháo, hạ hết 7 người của đối phương là thắng. Hết 30 lượt mà chưa ai thắng thì so số quân còn sống (đổi được trong Cài đặt).
 
 ## Chạy
 
@@ -11,6 +11,7 @@ Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là m�
 | File | Việc |
 |---|---|
 | `js/config.js` | Kỹ năng, tỷ lệ, loại nhà, sức chứa, luật mặc định |
+| `js/fx.js` | Lớp WebGL: lửa, khói, sóng xung kích, ánh sáng. Máy không hỗ trợ thì tự tắt |
 | `js/map.js` | Tọa độ và bố trí công trình |
 | `js/rules.js` | Toàn bộ luật chơi, không dính giao diện |
 | `js/questions.js` | Câu hỏi mẫu, kiểm tra và nhập JSON |
