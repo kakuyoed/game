@@ -36,6 +36,10 @@
     RAW.push(['Toán học', `${a} − ${b} bằng bao nhiêu?`, a - b, a - b + 10, a - b - 10, a - b + 1]));
   [[96, 8], [144, 12], [81, 9], [125, 5], [84, 7], [132, 11], [72, 6], [150, 10], [91, 13], [64, 4]].forEach(([a, b]) =>
     RAW.push(['Toán học', `${a} : ${b} bằng bao nhiêu?`, a / b, a / b + 1, a / b - 1, a / b + 2]));
+  [[12, 7], [15, 6], [13, 8], [14, 9], [25, 4], [18, 5], [16, 7], [11, 11], [35, 3], [22, 6]].forEach(([a, b]) =>
+    RAW.push(['Toán học', `${a} × ${b} bằng bao nhiêu?`, a * b, a * b + 10, a * b - 6, a * b + 4]));
+  [[128, 47], [256, 65], [75, 86], [149, 51], [330, 95], [67, 58], [212, 189], [48, 77], [405, 116], [93, 39]].forEach(([a, b]) =>
+    RAW.push(['Toán học', `${a} + ${b} bằng bao nhiêu?`, a + b, a + b + 10, a + b - 10, a + b + 1]));
   Q.sample = () => RAW.map(([category, question, ...ans], i) => {
     const correctAnswer = (i * 7 + 1) % 4, answers = ans.slice(1).map(String);
     answers.splice(correctAnswer, 0, String(ans[0]));

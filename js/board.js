@@ -15,6 +15,7 @@
     if (id === 'shot') return ci(12, 12, 3, 'currentColor') + ci(12, 12, 7, 'none', st) + pa('M12 2v5M12 17v5M2 12h5M17 12h5', 'none', st);
     if (w.type === 'random') return rc(1.8, 4, 20.4, 16, 'none', 'rx="4" ' + st) + dots(w.n, w.n > 6 ? 1.6 : 1.9);
     if (w.type === 'target') return pa('M2 7V3h4M18 3h4v4M22 17v4h-4M6 21H2v-4', 'none', st) + dots(w.n, w.n > 6 ? 1.7 : 2.1);
+    if (w.type === 'scatter') return rc(1.6, 1.6, 20.8, 20.8, 'none', 'rx="4" ' + st) + [[4.6, 5], [13, 4.2], [5.4, 13.4], [13.6, 12.8]].map(([x, y]) => [0, 1, 2, 3].map(i => rc(x + (i % 2) * 3.2, y + (i >> 1) * 3.2, 2.7, 2.7, 'currentColor')).join('')).join('');
     if (w.type === 'rain') return pa('M3 4h18M12 4v3', 'none', st) + pa('M6 10a5 3.4 0 0 1 5-3.2h3a4.5 4.5 0 0 1 4.4 5H9L6 10zM6 11L1.5 8.5v4z', 'currentColor') + pa('M8 16v5M13 15v5M18 16v5', 'none', st);
     if (w.type === 'multi') return pa('M3 13L17 3l4 5.4L8.5 18z', 'currentColor') + ci(8, 17, 4.8, 'currentColor', 'stroke="#fff" stroke-width="1.2"');
     let q = ''; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) q += rc(2 + i * 6.9, 2 + j * 6.9, 5.9, 5.9, 'currentColor'); return q;
@@ -50,19 +51,30 @@
     for (const a of [X + 4, X + W - 5]) for (const c of [Y + 4, Y + H - 5]) s += ci(a + 1.8, c + 1.8, 5.6, SH, 'fill-opacity=".35"') + ci(a, c, 5.6, '#8b8371') + ci(a - .5, c - .5, 4.7, '#efe8d6') + pa(`M${a - .5} ${c - 4.2}l3.6 5.5h-7.2z`, `var(--${t})`) + pa(`M${a - .5} ${c - 4.2}l-3.6 5.5h3.6z`, `var(--${t}l)`);
     return s;
   }
+  const lump = (x, y, r, k, n = 9) => { let p = ''; for (let i = 0; i < n; i++) { const a = i / n * 6.283, d = k * (.72 + r() * .5); p += (i ? 'L' : 'M') + f1(x + Math.cos(a) * d) + ' ' + f1(y + Math.sin(a) * d); } return p + 'z'; };
+  // Xác nhà: nền cháy xém lởm chởm, chân tường còn sót, xà gỗ cháy, mảng mái và gạch vụn
   function ruin(b) {
-    const r = M.rng(b.x * 97 + b.y * 13 + 5), X = b.x * C, Y = b.y * C;
-    let s = rc(X - 1, Y - 1, b.w * C + 2, b.h * C + 2, '#1d1714', 'rx="9" fill-opacity=".35"') + rc(X + 1.5, Y + 1.5, b.w * C - 3, b.h * C - 3, '#2e2622', 'rx="6" fill-opacity=".9"');
-    for (const c of M.cells(b)) for (let i = 0; i < 7; i++) {
-      const x = c[0] * C + 3 + r() * 11, y = c[1] * C + 3 + r() * 11, z = 2.2 + r() * 2.8;
-      s += pa(`M${f1(x)} ${f1(y)}l${f1(z)} ${f1(-z / 3)} ${f1(z / 3)} ${f1(z * .8)} ${f1(-z)} ${f1(z / 4)}z`, ['#a49a88', '#6a5f54', '#c4b9a2', '#5a3d2c', '#3f342d'][Math.floor(r() * 5)]);
+    const r = M.rng(b.x * 97 + b.y * 13 + 5), rr = (a, z) => a + r() * (z - a), X = b.x * C, Y = b.y * C, W = b.w * C, H = b.h * C, t = b.team, cs = M.cells(b); let s = '';
+    const box = (x, y, w, h, a, f, e = '') => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${Math.round(a)})">${rc(-w / 2 + .9, -h / 2 + 1.1, w, h, '#0d0907', 'fill-opacity=".55"')}${rc(-w / 2, -h / 2, w, h, f)}${e}</g>`;
+    for (const c of cs) s += pa(lump(c[0] * C + 10, c[1] * C + 10, r, 13.5, 11), '#b79a72', 'fill-opacity=".55"');
+    for (const c of cs) s += pa(lump(c[0] * C + 10, c[1] * C + 10, r, 11.4, 11), '#3a2f28');
+    s += rc(X + 4, Y + 4, W - 8, H - 8, '#3a2f28', 'rx="3"'); for (const c of cs) s += pa(lump(c[0] * C + rr(7, 13), c[1] * C + rr(7, 13), r, rr(4, 7)), '#1f1815', 'fill-opacity=".8"');
+    const wall = (x, y, w, h) => rc(x + 1, y + 1.4, w, h, '#0d0907', 'fill-opacity=".5"') + rc(x, y, w, h, '#a4977f') + rc(x, y, w, Math.min(h, 1), '#d8ccb2');
+    for (let x = X + 3; x < X + W - 5; x += rr(5, 11)) { const l = Math.min(rr(3, 7), X + W - 3 - x); if (r() < .5) s += wall(x, Y + 2.2, l, 2.2); if (r() < .5) s += wall(x, Y + H - 4.4, l, 2.2); }
+    for (let y = Y + 3; y < Y + H - 5; y += rr(5, 11)) { const l = Math.min(rr(3, 7), Y + H - 3 - y); if (r() < .5) s += wall(X + 2.2, y, 2.2, l); if (r() < .5) s += wall(X + W - 4.4, y, 2.2, l); }
+    for (const c of cs) { const x = c[0] * C, y = c[1] * C;
+      for (let i = 0; i < 2; i++) s += box(x + rr(6, 14), y + rr(6, 14), rr(9, 15), 1.7, rr(0, 180), ['#4b3324', '#2a1d16', '#6b4a32'][Math.floor(r() * 3)]);
+      for (let i = 0; i < 3; i++) { const w = rr(3.4, 6.4), h = rr(2.6, 4.4); s += box(x + rr(4, 16), y + rr(4, 16), w, h, rr(0, 180), `var(--${t}${['d', 'd', 'm'][Math.floor(r() * 3)]})`, rc(-w / 2, -h / 2, w, h, '#1a120d', 'fill-opacity=".38"') + rc(-w / 6, -h / 2, .5, h, '#000', 'fill-opacity=".4"')); }
+      for (let i = 0; i < 9; i++) s += pa(lump(x + rr(2.5, 17.5), y + rr(2.5, 17.5), r, rr(.7, 1.9), 5), ['#a49a88', '#6a5f54', '#c4b9a2', '#5a3d2c', '#7d7263'][Math.floor(r() * 5)]);
     }
-    return !calm ? s : s + '<g class="smoke">' + [[8, 7, 5, .5], [13, 0, 6.5, .38], [19, -7, 8, .24]].map(q => ci(X + q[0], Y + q[1], q[2], '#f2ece4', `fill-opacity="${q[3]}"`)).join('') + '</g>';
+    return s;
   }
-  function hurt(c) {
-    const X = c[0] * C + 10, Y = c[1] * C + 10;
-    return ci(X, Y, 13, 'url(#glow)') + ci(X, Y + 1, 7.5, '#241c18', 'fill-opacity=".85"') + (!calm ? '' : ''
-      + pa(`M${X} ${Y + 6}c-6-1-5-6-2-8 0 2 1 2 1 2 0-3 1-5 3-7 0 3 4 5 4 9 0 3-3 4-6 4z`, '#ff6a13') + pa(`M${X} ${Y + 6}c-3-1-2-4 0-6 1 2 3 2 3 4s-1 2-3 2z`, '#ffe15a'));
+  function hurt(c) {   // lỗ thủng trên mái, viền gạch vỡ và vết nứt
+    const X = c[0] * C + 10, Y = c[1] * C + 10, r = M.rng(c[0] * 31 + c[1] * 7 + 3); let k = '', q = '';
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + r() * .9; k += `M${f1(X + Math.cos(a) * 5)} ${f1(Y + Math.sin(a) * 5)}L${f1(X + Math.cos(a + .25) * 7.6)} ${f1(Y + Math.sin(a + .25) * 7.6)}L${f1(X + Math.cos(a) * 9.6)} ${f1(Y + Math.sin(a) * 9.6)}`; }
+    for (let i = 0; i < 6; i++) q += pa(lump(X + r() * 15 - 7.5, Y + r() * 15 - 7.5, r, .7 + r(), 5), r() < .5 ? '#c4b9a2' : '#5a3d2c');
+    return ci(X, Y, 12, 'url(#glow)') + pa(k, 'none', 'stroke="#1a110c" stroke-width=".9"') + pa(lump(X, Y, r, 7.4, 12), '#7a6450') + pa(lump(X, Y + .4, r, 6, 12), '#17100c') + q
+      + (!calm ? '' : pa(`M${X} ${Y + 6}c-6-1-5-6-2-8 0 2 1 2 1 2 0-3 1-5 3-7 0 3 4 5 4 9 0 3-3 4-6 4z`, '#ff6a13') + pa(`M${X} ${Y + 6}c-3-1-2-4 0-6 1 2 3 2 3 4s-1 2-3 2z`, '#ffe15a'));
   }
   // Quân luôn vẽ đúng tâm ô, nhỏ hơn ô nên không lấn sang ô bên cạnh
   function token(u, dead) {
@@ -108,22 +120,21 @@
     function paint() {
       if (!S) return;
       let h = '', un = '';
-      const gone = new Set(), crates = new Set(S.drops.map(d => M.key(d.cell || R.skillCell(S.buildings.find(x => x.id === d.bid))))), bodies = new Set(S.units.filter(u => !u.alive && u.cell).map(u => M.key(u.cell)));
+      const gone = new Set(), bodies = new Set(S.units.filter(u => !u.alive && u.cell).map(u => M.key(u.cell)));
       burn = []; tags = [];
       for (const raw of S.buildings) {
         const b = shown(raw), max = R.maxHp(S, b), hp = R.hp(S, b);
         if (hp <= 0) {
           gone.add(b.id); h += ruin(b);
-          // nhà vừa sập còn cháy, nhà sập từ trước chỉ còn khói; không che xác lính và hộp kỹ năng
-          const hot = S.last && S.last.razed.includes(b.id); M.cells(b).forEach((c, i) => { const k = M.key(c); if (!crates.has(k) && !bodies.has(k) && (hot || i % 2 === 0)) burn.push([c[0] * C + 10, c[1] * C + 12, hot ? .8 : 0]); });
+          // nhà vừa sập còn cháy, nhà sập từ trước chỉ còn khói; không che xác lính
+          const hot = S.last && S.last.razed.includes(b.id); M.cells(b).forEach((c, i) => { const k = M.key(c); if (!bodies.has(k) && (hot || i % 2 === 0)) burn.push([c[0] * C + 10, c[1] * C + 12, hot ? .8 : 0, b.id]); });
           continue;
         }
         h += house(b);
         if (raw.skill && opt.skills && opt.skills()) h += crate(raw.skill, R.skillCell(raw)[0] * C + 3, R.skillCell(raw)[1] * C + 3, 14);
-        for (const k in b.hit) { const c = k.split(',').map(Number); h += hurt(c); if (!crates.has(k)) burn.push([c[0] * C + 10, c[1] * C + 14, 1]); }
+        for (const k in b.hit) { const c = k.split(',').map(Number); h += hurt(c); burn.push([c[0] * C + 10, c[1] * C + 14, 1]); }
         if (hp < max) { const x = b.x * C - 1, y = Math.max(-1, b.y * C - 6); tags.push([x, y, hp + '/' + max]); h += rc(x, y, 24, 11, '#14181f', 'rx="3"') + `<text x="${x + 12}" y="${y + 8.5}" class="hp">${hp}/${max}</text>`; }
       }
-      for (const d of S.drops) { const b = S.buildings.find(x => x.id === d.bid), c = d.cell || R.skillCell(b); if (!pend.has(M.key(c))) h += crate(d.item, c[0] * C + 2, c[1] * C + 2, 16); }
       set('build', h);
       set('scar', S.scars.filter(c => !pend.has(M.key(c))).map(c => { const x = c[0] * C + 10, y = c[1] * C + 10; return ci(x, y, 6.5, '#2b1d14', 'fill-opacity=".35"') + ci(x, y, 3.8, '#1a110c', 'fill-opacity=".5"'); }).join(''));
       for (const u of S.units) if (u.cell) {
@@ -144,7 +155,7 @@
         const w = CTC.WEAPONS[S.attack.weapon]; h = veil(S.attack.team) + lines(R.other(S.attack.team));
         const box = (c, n, o) => rc(c[0] * C + 1, c[1] * C + 1, 18, 18, '#ffd21f', `rx="2" fill-opacity="${o}" stroke="#ffe11f" stroke-width="2"`) + (n ? ci(c[0] * C + 10, c[1] * C + 10, 6.2, '#14181f') + `<text x="${c[0] * C + 10}" y="${c[1] * C + 13}" class="hp" style="fill:#ffe11f">${n}</text>` : '');
         const pick = new Set(S.attack.cells.map(M.key));
-        if (opt.hover && M.teamAt(S.cfg, opt.hover) === R.other(S.attack.team)) for (const c of w.w ? R.area(S, w, opt.hover) : w.type !== 'target' ? [] : R.targetable(S, opt.hover) ? [opt.hover] : []) if (!pick.has(M.key(c))) h += box(c, 0, .18);
+        if (opt.hover && M.teamAt(S.cfg, opt.hover) === R.other(S.attack.team)) for (const c of R.auto(w) ? [] : w.w ? R.area(S, w, opt.hover) : w.type !== 'target' ? [] : R.targetable(S, opt.hover) ? [opt.hover] : []) if (!pick.has(M.key(c))) h += box(c, 0, .18);
         if (w.type === 'multi') { [...new Map(S.attack.cells.map(c => [M.key(c), c])).values()].forEach(c => { h += box(c, 0, .4); }); S.attack.spots.forEach((z, i) => { const c = z[z.length >> 1]; h += ci(c[0] * C + 10, c[1] * C + 10, 9, '#14181f', 'stroke="#ffe11f" stroke-width="1.5"') + `<text x="${c[0] * C + 10}" y="${c[1] * C + 14}" class="hp" style="fill:#ffe11f;font-size:12px">${i + 1}</text>`; }); }
         else S.attack.cells.forEach((c, i) => { h += box(c, w.type === 'area' ? 0 : i + 1, .45); });
       }
@@ -152,7 +163,7 @@
     }
 
     /* ---------- Đạn, tên lửa, nổ ---------- */
-    let rockets = [], parts = [], burn = [], tags = [], heli = null, raf = 0, prev = 0, shake = 0;
+    let rockets = [], parts = [], burn = [], tags = [], falls = [], heli = null, raf = 0, prev = 0, shake = 0;
     const add = (n, f) => { for (let i = 0; i < (calm ? n / 3 : n); i++) parts.push({ age: 0, ...f(i) }); };
     const rnd = (a, b) => a + Math.random() * (b - a);
     function size() {
@@ -176,7 +187,8 @@
     const spray = (v0, v1, up) => { const a = rnd(0, 6.3), v = rnd(v0, v1); return { vx: Math.cos(a) * v, vy: Math.sin(a) * v - up }; };
     function fires(dt) {   // cháy âm ỉ trên các ô đã trúng
       if (calm || !burn.length) return; const k = Math.min(1, 34 / burn.length);
-      for (const [x, y, hot] of burn) {
+      const wait = new Set(falls.map(f => f.b.id));   // nhà đang đổ thì chưa cháy trên nền
+      for (const [x, y, hot, id] of burn) { if (id && wait.has(id)) continue;
         if (hot && Math.random() < dt * 17 * k * hot) parts.push(blob({ t: 'flame', x: x + rnd(-5, 5), y: y + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(-22, -12), r: rnd(3.4, 5.8), life: rnd(.45, .85), age: 0 }));
         if (Math.random() < dt * (hot ? 2.6 : 1.5) * k) parts.push(blob({ t: 'smoke', x: x + rnd(-4, 4), y: y - (hot ? 9 : 2), vx: rnd(2, 7), vy: rnd(-19, -11), wind: 6, r: rnd(3.5, 6), life: rnd(1.7, 2.9), age: 0, c: hot ? SOOT : ASH, a: hot ? .42 : .3 }));
         if (hot && Math.random() < dt * .9 * k) parts.push({ t: 'spark', x: x + rnd(-4, 4), y: y - 6, vx: rnd(-7, 12), vy: rnd(-44, -24), r: .8, life: rnd(.6, 1.2), age: 0 });
@@ -216,23 +228,62 @@
       const l = S.last; if (!l || !busy) return; const done = busy.cried = busy.cried || new Set(); let n = 0;
       for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (!u || !u.cell || done.has(id) || (u.bid !== bid && M.key(u.cell) !== k)) continue;
         if (S.cfg.death !== 'cell' && u.bid !== bid) continue;
-        done.add(id); const w = .22 + n++ * .26; sound.scream(u.type === 'leader', w);
+        done.add(id); const w = (bid ? .9 : .22) + n++ * .26; if (u.type === 'leader' && l.bonus && opt.loot) opt.loot(l.bonus, u.cell, l.team); sound.scream(u.type === 'leader', w);
         parts.push({ t: 'text', x: u.cell[0] * C + 10, y: Math.min(H - 4, u.cell[1] * C + 34), vy: -5, life: 1.5, age: -w, s: u.type === 'leader' ? 'Á á á á!' : 'Á á!', c: '#fff', z: u.type === 'leader' ? 20 : 14 }); }
     }
     function strike(c, big) {
       const k = M.key(c); if (!pend.has(k)) return; const hit = S.last && S.last.hits.some(x => M.key(x) === k), b = hit && M.at(S, c), was = b && R.hp(S, shown(b)) > 0;
       pend.delete(k); boom(c[0] * C + 10, c[1] * C + 10, big, hit, big);
       const g = S.last && (S.last.got || []).find(x => M.key(x.cell) === k);
-      if (g) { const x = c[0] * C + 10, y = c[1] * C + 10; sound.good(); parts.push({ t: 'ring', x, y, r: 60, life: .9, age: 0, c: '#ffd21f' }, { t: 'text', x: Math.max(60, Math.min(W - 60, x)), y: y + 26, vy: -7, life: 2.2, age: 0, s: 'Nhặt ' + CTC.WEAPONS[g.item].name + '!', c: '#ffe11f', z: 19 }); }
+      if (g) { sound.good(); parts.push({ t: 'ring', x: c[0] * C + 10, y: c[1] * C + 10, r: 60, life: .9, age: 0, c: '#ffd21f' }); if (opt.loot) opt.loot(g.item, c, S.last.team); }
       if (hit && b) cries(k, R.hp(S, shown(b)) <= 0 ? b.id : null);
       if (was && R.hp(S, shown(b)) <= 0) {
-        sound.boom(true); shake = calm ? 0 : 7;
-        const X = (b.x + b.w / 2) * C, Y = (b.y + b.h / 2) * C;
-        add(20, () => blob({ t: 'smoke', x: X + rnd(-b.w, b.w) * 9, y: Y + rnd(-b.h, b.h) * 9, vx: rnd(-26, 26), vy: rnd(-34, 4), r: rnd(8, 15), life: rnd(1.3, 2.5), c: '168,150,128', a: .7 }));
-        add(8 * b.w * b.h, () => blob({ t: 'hot', x: X + rnd(-b.w, b.w) * 8, y: Y + rnd(-b.h, b.h) * 8, vx: rnd(-12, 12), vy: rnd(-46, -14), wind: 8, r: rnd(6, 11), life: rnd(.9, 2), c: SOOT }));
-        parts.push({ t: 'text', x: X, y: Y - 4, vy: -11, life: 1.9, age: 0, s: 'Sập!', c: '#fff', z: 22 });
+        const X = (b.x + b.w / 2) * C, Y = (b.y + b.h / 2) * C; sound.collapse(b.w * b.h); shake = calm ? 0 : 5; fell(b, c);
+        parts.push({ t: 'text', x: X, y: Math.max(14, b.y * C - 7), vy: -5, life: 1.6, age: calm ? 0 : -.55, s: 'Sập!', c: '#fff', z: 22 });
       }
       paint();
+    }
+    /* Sập nhà: ảnh ngôi nhà rung và nứt, rồi vỡ thành từng mảng rơi xuống, bụi tràn ra chân tường */
+    const tiles = {}, SHAKE = .55, DROP = .95;
+    function tile(b) {
+      const key = b.team + b.kind; if (tiles[key]) return tiles[key];
+      const css = getComputedStyle(document.documentElement), z = { ...b, x: 0, y: 0 }, w = b.w * C + 14, h = b.h * C + 14, img = tiles[key] = new Image();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 ${w} ${h}" width="${w * 5}" height="${h * 5}">${DEFS}${house(z)}<g opacity=".5">${M.cells(z).map(hurt).join('')}</g></svg>`.replace(/var\((--\w+)\)/g, (_, n) => css.getPropertyValue(n).trim());
+      img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return img;
+    }
+    function fell(b, c) {
+      const img = tile(b); if (calm || !img.complete || !img.naturalWidth) return;
+      const w = b.w * C + 14, h = b.h * C + 14, nx = Math.max(3, Math.round(w / 8)), ny = Math.max(3, Math.round(h / 8)), P = [], shards = [], hx = (c[0] - b.x) * C + 16, hy = (c[1] - b.y) * C + 16;
+      for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) P.push([(x + (x && x < nx ? rnd(-.36, .36) : 0)) * w / nx, (y + (y && y < ny ? rnd(-.36, .36) : 0)) * h / ny]);
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+        const i = y * (nx + 1) + x, p = [P[i], P[i + 1], P[i + nx + 2], P[i + nx + 1]], mx = p.reduce((n, q) => n + q[0], 0) / 4, my = p.reduce((n, q) => n + q[1], 0) / 4, a = Math.atan2(my - h / 2, mx - w / 2);
+        // mảng gần chỗ trúng đạn rơi trước; mảng ngoài đổ ra, mảng giữa lún xuống
+        const out = Math.hypot((mx - w / 2) / w, (my - h / 2) / h) * 2;
+        shards.push({ p, mx, my, d: SHAKE + Math.min(.85, Math.hypot(mx - hx, my - hy) / 85) + rnd(0, .2), dx: Math.cos(a) * out * rnd(4, 13), dy: Math.sin(a) * out * rnd(3, 9) + rnd(3, 8), r: rnd(-1.5, 1.5), z: rnd(.4, .6) });
+      }
+      const cracks = Array.from({ length: 3 + b.w * b.h }, () => { let x = hx, y = hy, a = rnd(0, 6.3); const q = [[x, y]]; for (let i = 0; i < 9; i++) { a += rnd(-.7, .7); x += Math.cos(a) * rnd(3, 8); y += Math.sin(a) * rnd(3, 8); if (x < 9 || y < 9 || x > w - 11 || y > h - 11) break; q.push([x, y]); } return q; });
+      falls.push({ b, img, w, h, x: b.x * C - 6, y: b.y * C - 6, shards, cracks, age: 0 });
+    }
+    function skirt(b, n, v0, v1, a) {   // bụi tràn ra từ chân tường
+      const w = b.w * C, h = b.h * C, X = b.x * C, Y = b.y * C;
+      add(n, () => { const s = rnd(0, 2 * (w + h)), p = s < w ? [s, 0, 0, -1] : s < w + h ? [w, s - w, 1, 0] : s < 2 * w + h ? [s - w - h, h, 0, 1] : [0, s - 2 * w - h, -1, 0], v = rnd(v0, v1);
+        return blob({ t: 'smoke', x: X + p[0], y: Y + p[1], vx: p[2] * v + rnd(-9, 9), vy: p[3] * v * .7 + rnd(-9, 4), wind: 4, r: rnd(6, 12), life: rnd(1.2, 2.6), c: Math.random() < .7 ? DUST : ASH, a }); });
+    }
+    function crumble(f, dt) {
+      const was = f.age, b = f.b; f.age += dt; const { x, y, w, h, img } = f, k = Math.min(1, f.age / SHAKE); let live = false;
+      if (f.age < SHAKE) { if (Math.random() < dt * 30) skirt(b, 2, 6, 18, .5); }
+      else if (was < SHAKE) { shake = Math.max(shake, 5 + b.w * b.h * .5); skirt(b, 14 + 7 * (b.w + b.h), 22, 72, .85); add(3 * b.w * b.h, () => blob({ t: 'smoke', age: -rnd(.3, 1.2), x: x + rnd(8, w - 8), y: y + rnd(8, h - 8), vx: rnd(-8, 10), vy: rnd(-38, -14), wind: 8, r: rnd(8, 14), life: rnd(1.5, 2.8), c: Math.random() < .6 ? DUST : SOOT, a: .65 })); }
+      const jx = rnd(-1.5, 1.5) * k, jy = rnd(-1.2, 1.2) * k;
+      for (const s of f.shards) {
+        const t = (f.age - s.d) / DROP; if (t >= 1) { if (!s.hit) { s.hit = true; add(1, () => blob({ t: 'smoke', x: x + s.mx + s.dx, y: y + s.my + s.dy, vx: rnd(-14, 14), vy: rnd(-16, 0), r: rnd(4, 8), life: rnd(.7, 1.5), c: DUST, a: .6 })); add(2, () => ({ t: 'bit', x: x + s.mx, y: y + s.my, ...spray(14, 52, 34), g: 190, r: rnd(.8, 2.2), rot: rnd(0, 6), life: rnd(.4, .8), c: ['#c9bda6', '#8b6f55', '#4a3b32', b.team === 'a' ? '#123f9e' : '#941616'][Math.floor(rnd(0, 4))] })); } continue; }
+        live = true; const u = Math.max(0, t), e = u * u, z = 1 - (1 - s.z) * e;
+        cx.save(); cx.globalAlpha = u > .8 ? (1 - u) * 5 : 1; cx.translate(x + s.mx + (u ? s.dx * u : jx), y + s.my + (u ? s.dy * e : jy)); cx.rotate(s.r * e); cx.scale(z, z); cx.translate(-s.mx, -s.my);
+        cx.beginPath(); s.p.forEach((q, i) => { const X = q[0] + (u ? 0 : Math.sign(q[0] - s.mx) * .35), Y = q[1] + (u ? 0 : Math.sign(q[1] - s.my) * .35); i ? cx.lineTo(X, Y) : cx.moveTo(X, Y); }); cx.closePath();
+        if (u) { cx.fillStyle = 'rgba(12,9,7,.55)'; cx.translate(2.4 * (1 - e), 3 * (1 - e)); cx.fill(); cx.translate(-2.4 * (1 - e), -3 * (1 - e)); }   // bề dày của mảng vỡ
+        cx.clip(); cx.drawImage(img, 0, 0, w, h); if (u) { cx.fillStyle = `rgba(28,20,15,${.5 * e})`; cx.fillRect(0, 0, w, h); } cx.restore();
+      }
+      if (f.age < SHAKE + .12) { cx.save(); cx.translate(x + jx, y + jy); cx.strokeStyle = '#120c09'; cx.lineJoin = 'round'; for (const q of f.cracks) { const n = Math.ceil(q.length * k); cx.lineWidth = .6 + 1.2 * k; cx.beginPath(); q.slice(0, n).forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.stroke(); } cx.restore(); }
+      return live;
     }
     /* Hình viên đạn, đầu hướng về +x. L: nửa chiều dài, w: nửa bề ngang, fl: độ dài lửa đuôi (0 là không có động cơ) */
     const ART = {
@@ -280,7 +331,7 @@
       cx.fillStyle = '#ffd21f'; cx.beginPath(); cx.arc(0, 0, 3.4, 0, 6.3); cx.fill(); cx.restore();
     }
     function frame(now) {
-      const act = heli || rockets.length || shake > .2; if (!act && now - prev < 30) { raf = requestAnimationFrame(frame); return; }   // chỉ còn đám cháy thì vẽ thưa cho nhẹ máy
+      const act = heli || falls.length || rockets.length || shake > .2; if (!act && now - prev < 30) { raf = requestAnimationFrame(frame); return; }   // chỉ còn đám cháy thì vẽ thưa cho nhẹ máy
       const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; const k = size();
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
       shake *= Math.pow(.02, dt); const sx = shake > .2 ? rnd(-shake, shake) : 0, sy = shake > .2 ? rnd(-shake, shake) : 0;
@@ -313,6 +364,7 @@
       }
       if (heli) chopper(now);
       rockets = rockets.filter(q => !q.done);
+      falls = falls.filter(f => crumble(f, dt));
       fires(dt); const top = { flame: 1, spark: 1, flash: 1, white: 2, text: 3 }; parts.sort((a, b) => (top[a.t] || 0) - (top[b.t] || 0));
       for (const p of parts) {
         p.age += dt; const u = p.age / p.life; if (u >= 1 || u < 0) continue;
@@ -334,12 +386,13 @@
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
       parts = parts.filter(p => p.age < p.life);
-      if (heli || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
+      if (heli || falls.length || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
       else { raf = 0; host.style.transform = ''; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); }
     }
 
     this.busy = () => !!busy;
-    this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; burn = []; };
+    this.falling = () => falls.length;
+    this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; burn = []; falls = []; };
     this.update = (s, o) => {
       S = s; opt = o || opt;
       const key = s.seed + '|' + s.cfg.cols + '|' + s.cfg.depth + '|' + s.cfg.randomMap;
@@ -348,7 +401,7 @@
         svg.setAttribute('viewBox', `${-PX} ${-PY} ${W + PX} ${H + PY}`); svg.style.aspectRatio = (W + PX) / (H + PY);
         host.parentElement.style.setProperty('--ratio', (W + PX) / (H + PY));
         if (!svg.querySelector('defs')) svg.insertAdjacentHTML('afterbegin', DEFS);
-        set('land', ground(s));
+        set('land', ground(s)); if (!calm) s.buildings.forEach(tile);
       }
       paint(); aim(); if (burn.length && !calm && !raf) { prev = performance.now(); raf = requestAnimationFrame(frame); }
     };
@@ -358,7 +411,7 @@
       const l = s.last, w = CTC.WEAPONS[l.weapon], big = !!w.w, rain = w.type === 'rain', job = busy = {};
       pend = new Map(l.cells.map(c => [M.key(c), l.hits.some(h => M.key(h) === M.key(c)) ? 1 : 0]));
       const col = l.team === 'a' ? ['#1f5fe0', '#123f9e'] : ['#e02f2f', '#941616'], mid = c => [c[0] * C + 10, c[1] * C + 10];
-      const groups = l.groups, gap = w.type === 'multi' ? 1150 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150; let last = 0;
+      const groups = l.groups, gap = w.w && w.n ? 1150 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150; let last = 0;
       rockets = groups.map((g, i) => {
         const a = mid(g[0]), z = mid(g[g.length - 1]), e = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], src = mid(l.from[i]);
         const dx = e[0] - src[0], side = dx < 0 ? -1 : 1, bow = Math.abs(dx) < 60 ? 70 * side : 0, dur = ((big ? 2100 : 1500) + Math.hypot(dx, e[1] - src[1]) * 1.3) * ART[w.art].sp;
@@ -371,12 +424,13 @@
         rockets.forEach(q => { const x = Math.max(6, q.e[0] - 14), t = (x - x0) / (x1 - x0) * dur; q.t0 = t0 + t; q.dur = 850; q.s = [x, y]; q.m = [q.e[0] + 4, (y + q.e[1]) / 2 - 12]; last = Math.max(last, t + 850); });
         last = Math.max(last, dur - 900);
       }
-      if (rain || w.type === 'random') rockets.forEach(q => { q.late = true; });
+      if (R.auto(w)) rockets.forEach(q => { q.late = true; });
       let over = false;
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
-      setTimeout(() => job.end(), last + (w.art === 'nuke' ? 2400 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
+      setTimeout(() => job.end(), last + (l.items.length || l.bonus ? 3000 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
       this.update(s, o); prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
     };
+    this.spot = c => { const r = svg.getBoundingClientRect(), k = r.width / (W + PX); return { x: r.left + (PX + c[0] * C + 10) * k, y: r.top + (PY + c[1] * C + 10) * k }; };
     this.cell = e => { const r = svg.getBoundingClientRect(), k = (W + PX) / r.width, c = [Math.floor(((e.clientX - r.left) * k - PX) / C), Math.floor(((e.clientY - r.top) * k - PY) / C)]; return S && M.teamAt(S.cfg, c) ? c : null; };
   };
 
@@ -408,6 +462,7 @@
       for (const [f, q, v] of [[820, 5, 1.6], [1250, 7, 1.1], [2700, 8, .5]]) { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f * (lead ? .92 : 1); b.Q.value = q; k.gain.value = v; mix.connect(b).connect(k).connect(g); }
       tone(75, .22, .5, when + d * .9, 'sine');   // ngã xuống
     };
+    this.collapse = z => { noise(1.9, 520, 45, .75); tone(34, 1.5, .5, .4, 'sine'); for (let i = 0; i < 5 + z * 2; i++) setTimeout(() => noise(.12 + Math.random() * .2, 900 + Math.random() * 1800, 120, .28), 350 + Math.random() * 1100); };
     this.chop = () => noise(.07, 420, 120, .16);
     this.good = () => [523, 659, 784].forEach((f, i) => tone(f, .3, .2, i * .1)); this.bad = () => [220, 165].forEach((f, i) => tone(f, .35, .2, i * .16)); this.win = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .45, .22, i * .15)); this.tick = () => tone(880, .06, .1);
   };

@@ -58,7 +58,7 @@
     }
     const q = left[s.cfg.shuffle ? Math.floor(ctx.rng() * left.length) : 0];
     s.qn++; s.used.push(q.id);
-    const turn = s.cfg.first === 'alternate' && s.qn % 2 === 0 ? 'b' : 'a';
+    const turn = s.cfg.first === 'alternate' && s.last ? other(s.last.team) : 'a';   // đội vừa bắn phải nhường đội kia trả lời trước
     s.q = { ...structuredClone(q), n: s.qn, turn, pick: null, out: [], winner: null, endsAt: ctx.now + q.timeLimit * 1000, left: null, hidden: false };
     s.step = 'question';
   }
@@ -74,6 +74,7 @@
   /* ---------- Tấn công ---------- */
   // Kỹ năng nằm ở đúng một ô trong nhà
   R.skillCell = b => b.skillCell || [b.x + b.w - 1, b.y + b.h - 1];
+  R.auto = w => ['random', 'rain', 'scatter'].includes(w.type);   // máy tự chọn mục tiêu
   R.targetable = (s, c) => {
     if (!s.attack || M.teamAt(s.cfg, c) !== other(s.attack.team)) return false;
     const b = M.at(s, c);
@@ -88,7 +89,7 @@
   function aim(s, c) {
     const a = s.attack, w = W[a.weapon];
     if (M.teamAt(s.cfg, c) !== other(a.team)) no('Chỉ được bắn vào đất ' + tl(other(a.team)) + '.');
-    if (w.type === 'random' || w.type === 'rain') no(w.name + ' tự chọn mục tiêu, chỉ cần bấm Khai hỏa.');
+    if (R.auto(w)) no(w.name + ' tự chọn mục tiêu, chỉ cần bấm Khai hỏa.');
     if (w.type === 'area') { a.spots = [R.area(s, w, c)]; a.cells = a.spots[0]; return; }
     if (w.type === 'multi') {
       const z = R.area(s, w, c), k = a.spots.findIndex(q => M.key(q[0]) === M.key(z[0]));
@@ -105,7 +106,8 @@
   function fire(s, ctx) {
     const { team, weapon } = s.attack, foe = other(team), w = W[weapon];
     if (!R.owns(s, team, weapon)) no('Không có vũ khí này.');
-    if (w.type === 'random' || w.type === 'rain') s.attack.cells = autoCells(s, weapon, w.n, ctx.rng);
+    if (w.type === 'scatter') { s.attack.spots = autoSpots(s, w, ctx.rng); s.attack.cells = s.attack.spots.flat(); }
+    else if (R.auto(w)) s.attack.cells = autoCells(s, weapon, w.n, ctx.rng);
     const spots = s.attack.spots, seen = new Set(), cells = s.attack.cells.filter(c => !seen.has(M.key(c)) && seen.add(M.key(c)));
     if (!cells.length) no('Chưa chọn ô nào.');
     if (cells.some(c => M.teamAt(s.cfg, c) !== foe)) no('Có ô nằm ngoài đất đối phương.');
@@ -170,19 +172,24 @@
       empty.forEach((b, i) => { b.skill = bag[i]; const cs = M.cells(b); b.skillCell = cs[Math.floor(rnd() * cs.length)]; });
     }
   }
-  // Máy chọn n ô: mỗi tia có p% nhắm vào ô nhà còn nguyên, còn lại rơi xuống đất trống. Không trùng ô.
+  // Máy chọn n ô: mọi ô chưa bị bắn của đối phương có cơ hội như nhau, không phân biệt nhà hay cây cối. Không trùng ô.
   function autoCells(s, id, n, rnd) {
     const foe = other(s.attack.team), d = s.cfg.depth, top = foe === 'a' ? 0 : d + 1, rain = W[id].type === 'rain', out = [], used = new Set();
     const all = M.cells({ x: 0, y: top, w: s.cfg.cols, h: d }).filter(c => R.targetable(s, c));
     for (let i = 0; i < n; i++) {
       const left = all.filter(c => !used.has(M.key(c))), strip = rain ? left.filter(c => Math.floor(c[0] * n / s.cfg.cols) === i) : left, from = strip.length ? strip : left;
       if (!from.length) break;
-      const house = from.filter(c => M.at(s, c)), land = from.filter(c => !M.at(s, c)), want = rnd() * 100 < s.cfg.aim[id] ? house : land, pool = want.length ? want : from;
-      const c = pool[Math.floor(rnd() * pool.length)]; used.add(M.key(c)); out.push(c);
+      const c = from[Math.floor(rnd() * from.length)]; used.add(M.key(c)); out.push(c);
     }
     return rain ? out.sort((a, b) => a[0] - b[0]) : out;
   }
 
+  // Máy chọn n vùng: bốc ngẫu nhiên một ô bất kỳ làm tâm, tránh chồng lên vùng trước khi còn chỗ
+  function autoSpots(s, w, rnd) {
+    const foe = other(s.attack.team), d = s.cfg.depth, all = mix(M.cells({ x: 0, y: foe === 'a' ? 0 : d + 1, w: s.cfg.cols, h: d }), rnd).map(c => R.area(s, w, c)), out = [], used = new Set();
+    for (const loose of [false, true]) for (const z of all) if (out.length < w.n && !out.includes(z) && (loose || !z.some(c => used.has(M.key(c))))) { out.push(z); z.forEach(c => used.add(M.key(c))); }
+    return out;
+  }
   // Nơi phóng: ô đất trống ngẫu nhiên của đội bắn. Không bao giờ là nhà, và không dựa vào vị trí quân, nên không lộ ai đang trốn ở đâu.
   function launchPads(s, team, n, rnd) {
     const land = M.cells({ x: 0, y: team === 'a' ? 0 : s.cfg.depth + 1, w: s.cfg.cols, h: s.cfg.depth }), open = land.filter(c => !M.at(s, c));
