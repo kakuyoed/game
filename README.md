@@ -1,6 +1,6 @@
 # Công Thành Chiến
 
-Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng pháo, hạ hết 7 người của đối phương là thắng. Hết 30 lượt mà chưa ai thắng thì so số quân còn sống (đổi được trong Cài đặt).
+Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng Thảm họa hạt nhân, hạ hết 7 người của đối phương là thắng. Hết 30 lượt mà chưa ai thắng thì so số quân còn sống (đổi được trong Cài đặt).
 
 ## Chạy
 

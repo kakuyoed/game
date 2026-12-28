@@ -5,22 +5,23 @@
   /* type: 'target' tự chọn n ô | 'random' máy chọn n ô | 'area' một vùng w × h
            'multi' chọn n vùng w × h | 'rain' trực thăng thả n quả dọc bản đồ
            'scatter' máy chọn n vùng w × h */
+  // name: tên gọi, note: tác dụng, hiện kèm tên cho dễ nhớ
   // art: hình viên đạn (xem ART trong board.js), càng mạnh càng to
   CTC.WEAPONS = {
-    shot:   { name: 'Bắn thường',     type: 'target', n: 1, art: 'shell' },
-    r4:     { name: '4 tia',          type: 'random', n: 4, art: 'rocket' },
-    r6:     { name: '6 tia',          type: 'random', n: 6, art: 'twin' },
-    r8:     { name: '8 tia',          type: 'random', n: 8, art: 'cruise' },
-    s4:     { name: '4 tia tự chọn',  type: 'target', n: 4, art: 'rocket' },
-    s6:     { name: '6 tia tự chọn',  type: 'target', n: 6, art: 'twin' },
-    s8:     { name: '8 tia tự chọn',  type: 'target', n: 8, art: 'cruise' },
-    p33:    { name: 'Power 3×3',      type: 'area', w: 3, h: 3, art: 'heavy' },
-    m33:    { name: 'Power 3×3 ngẫu nhiên', type: 'scatter', n: 4, w: 3, h: 3, art: 'heavy' },
-    p66:    { name: 'Siêu bom 6×6',   type: 'area', w: 6, h: 6, art: 'mega' },   // máy bay ném bom thả
-    rain:   { name: 'Mưa đạn',        type: 'rain', n: 16, art: 'bomb' },
-    arrow:  { name: 'Mưa tên 32×1',   type: 'random', n: 32, art: 'arrow' },   // 32 mũi tên, mỗi mũi một ô ngẫu nhiên
-    doom:   { name: 'Kết thúc mọi thứ', type: 'scatter', n: 12, w: 2, h: 2, art: 'meteor' },   // 12 thiên thạch
-    cannon: { name: 'Pháo 3×3 bốn phát', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
+    shot:   { name: 'Bắn tỉa', note: '1 ô tự chọn', type: 'target', n: 1, art: 'shell' },
+    r4:     { name: 'Đạn lạc', note: '4 ô ngẫu nhiên', type: 'random', n: 4, art: 'rocket' },
+    r6:     { name: 'Cuồng phong', note: '6 ô ngẫu nhiên', type: 'random', n: 6, art: 'twin' },
+    r8:     { name: 'Bão lửa', note: '8 ô ngẫu nhiên', type: 'random', n: 8, art: 'cruise' },
+    s4:     { name: 'Mắt diều hâu', note: '4 ô tự chọn', type: 'target', n: 4, art: 'rocket' },
+    s6:     { name: 'Sát thủ bóng đêm', note: '6 ô tự chọn', type: 'target', n: 6, art: 'twin' },
+    s8:     { name: 'Tử thần gọi tên', note: '8 ô tự chọn', type: 'target', n: 8, art: 'cruise' },
+    p33:    { name: 'Búa trời', note: '1 vùng 3×3 tự chọn', type: 'area', w: 3, h: 3, art: 'heavy' },
+    m33:    { name: 'Địa chấn', note: '4 vùng 3×3 ngẫu nhiên', type: 'scatter', n: 4, w: 3, h: 3, art: 'heavy' },
+    p66:    { name: 'San phẳng', note: '1 vùng 6×6 tự chọn', type: 'area', w: 6, h: 6, art: 'mega' },   // máy bay ném bom thả
+    rain:   { name: 'Mưa bom', note: '16 ô ngẫu nhiên', type: 'rain', n: 16, art: 'bomb' },
+    arrow:  { name: 'Vạn tiễn xuyên tâm', note: '32 ô ngẫu nhiên', type: 'random', n: 32, art: 'arrow' },   // 32 mũi tên, mỗi mũi một ô ngẫu nhiên
+    doom:   { name: 'Kết thúc mọi thứ', note: '12 vùng 2×2 ngẫu nhiên', type: 'scatter', n: 12, w: 2, h: 2, art: 'meteor' },   // 12 thiên thạch
+    cannon: { name: 'Thảm họa hạt nhân', note: '4 vùng 3×3 tự chọn', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };
   CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'm33', 'p66', 'rain', 'arrow', 'doom'];   // giấu trong các ô
   CTC.BONUS = 'cannon';                                                 // thưởng khi hạ thủ lĩnh

@@ -301,8 +301,9 @@
       add(30, () => ({ t: 'spark', x, y, ...spray(80, 230, 50), g: 170, r: rnd(1, 2), life: rnd(.5, 1.2) })); chunks(x, y, 11, 115, '#3a2a22');
     }
     function arrowHit(q) {   // mũi tên cắm phập xuống, đuôi còn rung
-      const [x, y] = q.e; sound.thud(); parts.push({ t: 'stuck', x, y, a: q.now ? q.now[2] : 1, c: q.c[0], life: 2.6, age: 0 });
+      const [x, y] = q.e; sound.thud(); parts.push({ t: 'stuck', x, y, a: q.now ? q.now[2] : 1, c: q.c[0], z: q.mark ? 1.35 : .9, life: 5.5, age: 0 });
       add(3, () => ({ t: 'spark', x, y, ...spray(20, 70, 26), g: 150, r: .9, life: rnd(.25, .5) })); add(2, () => blob({ t: 'smoke', x, y, ...spray(4, 16, 8), r: rnd(2.5, 4.5), life: rnd(.5, .9), c: DUST, a: .6 }));
+      if (q.mark) q.mark.hit = performance.now();
       q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); });
     }
     function land1(q) {
@@ -471,7 +472,7 @@
       for (const p of parts) if (p.age >= 0) { const u = p.age / p.life; if (p.t === 'light') glow(p.x, p.y, p.r * (.75 + .25 * u), (1 - u) * (1 - u) * (.45 + dusk) * rnd(.88, 1) * (fx ? .45 : 1)); else if (p.t === 'wave' && u < 1) { const r = p.r * (1 - Math.pow(1 - u, 2.4)), g = cx.createRadialGradient(p.x, p.y, r * .55, p.x, p.y, r); g.addColorStop(0, `rgba(${DUST},0)`); g.addColorStop(.75, `rgba(${DUST},${.5 * (1 - u)})`); g.addColorStop(.93, `rgba(255,240,214,${.6 * (1 - u)})`); g.addColorStop(1, `rgba(${DUST},0)`); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.3); cx.fill(); } }
       for (const [x, y, hot] of burn) if (hot) glow(x, y - 4, 27 + rnd(-2, 2), (.26 + dusk * .6 + rnd(-.05, .05)) * (fx ? .4 : 1));
       for (const q of rockets) {   // tâm ngắm trên ô sắp trúng
-        if (q.art === 'arrow') { if (q.cells.length && now > q.t0) { cx.strokeStyle = 'rgba(255,45,31,.85)'; cx.lineWidth = 1.4; cx.strokeRect(q.e[0] - 8.5, q.e[1] - 8.5, 17, 17); } continue; }
+        if (q.art === 'arrow') continue;
         if (q.late && now < q.t0 - 200) continue;
         const p = .5 + .5 * Math.sin(now / 90), r = (q.art === 'mega' ? 54 : q.art === 'meteor' ? 18 : q.big ? 26 : 8.5) + p * 2;
         cx.strokeStyle = '#fff'; cx.lineWidth = 3.4; const x = q.e[0], y = q.e[1];
@@ -528,10 +529,15 @@
         else if (p.t === 'smoke') cloud(p.c, p.v || 0, p.x, p.y, p.r * (.6 + 1.3 * Math.sqrt(u)), (p.a || .55) * Math.min(1, u * 7) * (1 - u), p.rot || 0);
         else if (p.t === 'spark') { cx.globalAlpha = 1 - u * u; cx.strokeStyle = u < .5 ? '#ffe9a0' : '#ff9a3c'; cx.lineWidth = p.r; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx * .045, p.y - p.vy * .045); cx.stroke(); }
         else if (p.t === 'bit') { cx.fillStyle = p.c; cx.globalAlpha = 1 - u * u; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot + p.age * 9); cx.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); cx.restore(); }
-        else if (p.t === 'stuck') { const L = 13, w = Math.sin(p.age * 60) * .22 * Math.max(0, 1 - p.age * 3), a = p.a + w; cx.globalAlpha = Math.min(1, (1 - u) * 3); const tx = p.x - Math.cos(a) * L, ty = p.y - Math.sin(a) * L; for (const [c, z] of [['#14181f', 2.4], ['#d9a866', 1.2]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(tx, ty); cx.stroke(); } cx.strokeStyle = p.c; cx.lineWidth = 2.8; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + Math.cos(a) * 3.5, ty + Math.sin(a) * 3.5); cx.stroke(); }
+        else if (p.t === 'stuck') { const L = 13 * p.z, w = Math.sin(p.age * 60) * .22 * Math.max(0, 1 - p.age * 3), a = p.a + w; cx.globalAlpha = Math.min(1, (1 - u) * 3); const tx = p.x - Math.cos(a) * L, ty = p.y - Math.sin(a) * L; for (const [c, z] of [['#14181f', 2.4], ['#d9a866', 1.2]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(tx, ty); cx.stroke(); } cx.strokeStyle = p.c; cx.lineWidth = 2.8; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + Math.cos(a) * 3.5, ty + Math.sin(a) * 3.5); cx.stroke(); }
       }
       shine(now, dt); cx = sky2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, tv.width, tv.height); cx.setTransform(k, 0, 0, k, PX * k, PY * k); cx.lineCap = 'round';
       cx.globalAlpha = 1; if (heli) plane(now, dt);
+      if (busy && busy.marks && now > busy.marks.t0) for (const m of busy.marks.list) {   // mưa tên: đỏ là đang ngắm, vàng là đã trúng, giữ đủ mọi ô tới hết lượt
+        const u = m.hit ? Math.min(1, (now - m.hit) / 400) : 0, x = m.x - 9, y = m.y - 9; cx.globalAlpha = 1;
+        cx.fillStyle = m.hit ? `rgba(255,${230 - 80 * u | 0},${150 - 120 * u | 0},${(.9 - .72 * u).toFixed(2)})` : 'rgba(255,30,20,.2)'; cx.fillRect(x, y, 18, 18);
+        cx.lineJoin = 'miter'; for (const [c, z] of [['#14181f', 3.4], [m.hit ? '#ffd21f' : '#ff3b2b', 1.8]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.strokeRect(x, y, 18, 18); }
+      }
       for (const p of parts) if (p.t === 'text' && p.age >= 0 && p.age < p.life) { const u = p.age / p.life; cx.globalAlpha = Math.min(1, 2.4 * (1 - u)); const z = p.z * (1 + .5 * Math.max(0, 1 - p.age * 7)); cx.font = `800 ${z}px "Saira Condensed","Arial Narrow",sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.strokeStyle = '#14181f'; cx.strokeText(p.s, p.x, p.y); cx.fillStyle = p.c; cx.fillText(p.s, p.x, p.y); }
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
@@ -584,16 +590,18 @@
         rockets.forEach((q, i) => { const e = q.e; Object.assign(q, { pad: false, dur: 1500, t0: t0 + 500 + i * gap + rnd(-90, 90), s: [e[0] + 210 * s, e[1] - 300], m: [e[0] + 105 * s, e[1] - 150] }); last = Math.max(last, 500 + i * gap + 90 + 1500 + 700); });
       }
       if (w.art === 'arrow') {   // trút xuống khắp đất địch, mỗi ô trúng một mũi chính và vài mũi cắm quanh
-        const back = l.team === 'b', shots = []; last = 0;
-        l.cells.forEach((c, j) => { const at0 = 500 + Math.pow(j / l.cells.length, .8) * 2700; for (let i = 0; i < (calm ? 1 : 4); i++) { const x = c[0] * C + 10 + (i ? rnd(-9, 9) : 0), y = c[1] * C + 10 + (i ? rnd(-8, 8) : 0), t = Math.max(0, at0 + (i ? rnd(-260, 260) : 0)), k2 = back ? 1 : -1;
-          shots.push({ seed: rnd(0, 50), pad: false, s: [x + 130 * k2, y - 250], m: [x + 45 * k2, y - 175], e: [x, y], cells: i ? [] : [c], big: false, art: 'arrow', c: col, t0: t0 + t, dur: 950, job }); last = Math.max(last, t + 950); } });
+        const k2 = l.team === 'b' ? 1 : -1, shots = []; last = 0;
+        job.marks = { t0, list: l.cells.map(c => ({ x: c[0] * C + 10, y: c[1] * C + 10, hit: 0 })) };
+        l.cells.forEach((c, j) => { const at0 = 650 + j / l.cells.length * 1500, m = job.marks.list[j]; for (let i = 0; i < (calm ? 1 : low ? 4 : 7); i++) {
+          const x = m.x + (i ? rnd(-9, 9) : 0), y = m.y + (i ? rnd(-8, 8) : 0), t = Math.max(0, at0 + (i ? rnd(-350, 350) : 0));
+          shots.push({ seed: rnd(0, 50), pad: false, s: [x + 130 * k2, y - 250], m: [x + 45 * k2, y - 175], e: [x, y], cells: i ? [] : [c], mark: i ? null : m, big: false, art: 'arrow', c: col, t0: t0 + t, dur: 850, job }); last = Math.max(last, t + 850); } });
         rockets = shots;
       }
       if (R.auto(w)) rockets.forEach(q => { q.late = true; });
       if (ult) { sound.ult(); if (o.ult) o.ult(l.weapon, l.team, ult); }
       let over = false;
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
-      setTimeout(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
+      setTimeout(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : w.art === 'arrow' ? 2800 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
       this.update(s, o); prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
     };
     this.spot = c => { const r = svg.getBoundingClientRect(), k = r.width / (W + PX); return { x: r.left + (PX + c[0] * C + 10) * k, y: r.top + (PY + c[1] * C + 10) * k }; };
