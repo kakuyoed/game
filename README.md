@@ -1,0 +1,21 @@
+# Công Thành Chiến
+
+Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn, hạ thủ lĩnh đối phương là thắng.
+
+## Chạy
+
+Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là màn của MC. Bấm **Màn chiếu** để mở cửa sổ thứ hai, kéo sang máy chiếu.
+
+## Cấu trúc
+
+| File | Việc |
+|---|---|
+| `js/config.js` | Vũ khí, loại nhà, sức chứa, luật mặc định |
+| `js/map.js` | Tọa độ và bố trí công trình |
+| `js/rules.js` | Toàn bộ luật chơi, không dính giao diện |
+| `js/questions.js` | Câu hỏi mẫu, kiểm tra và nhập JSON |
+| `js/board.js` | Vẽ bản đồ, đạn, vụ nổ, âm thanh |
+| `js/link.js` | Nối cửa sổ MC với màn chiếu |
+| `js/app.js` | Giao diện và thao tác |
+
+Kiểm thử luật chơi: `node --test`

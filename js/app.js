@@ -1,0 +1,243 @@
+/* Giao diện. Cửa sổ MC giữ trạng thái và gửi bản đã lọc cho màn chiếu (#chieu). */
+{
+  const { rules: R, map: M, questions: Q, WEAPONS: W, KINDS, DEFAULTS } = CTC;
+  const $ = id => document.getElementById(id), T = t => 'Đội ' + t.toUpperCase(), tl = t => 'đội ' + t.toUpperCase();
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const store = { get(k, d) { try { const v = localStorage.getItem('ctc.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ctc.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+  const cfgOf = c => ({ ...DEFAULTS, ...c, start: { ...DEFAULTS.start, ...(c || {}).start }, dropWeights: { ...DEFAULTS.dropWeights, ...(c || {}).dropWeights } });
+  let PROJ = location.hash === '#chieu';
+  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg', {}));
+  let S = null, rev = 0, sel = null, hover = null, eye = false, zoom = 1, projAt = 0, winHidden = false, view = null;
+  const sound = new CTC.Sound(), board = new CTC.Board($('world'), sound);
+  const html = (id, h) => { const el = $(id); if (el._h === h) return; const f = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : ''; el._h = h; el.innerHTML = h; if (f && $(f)) $(f).focus(); };
+  const face = (lead, c = '') => `<svg class="face ${c}" viewBox="0 0 16 16" aria-hidden="true"><use href="#${lead ? 'lead' : 'sol'}"/></svg>`;
+  const icon = id => {
+    const w = W[id]; let q = '';
+    if (w.type === 'area') { const z = 20 / w.w; for (let i = 0; i < w.w; i++) for (let j = 0; j < w.h; j++) q += `<rect x="${2 + i * z}" y="${2 + j * z}" width="${z - 1}" height="${z - 1}"/>`; }
+    else { const k = w.n > 8 ? 4 : w.n / 2, rows = Math.ceil(w.n / k), g = Math.min(6.4, 22 / k); for (let i = 0; i < w.n; i++) q += `<circle cx="${12 + (i % k - (k - 1) / 2) * g}" cy="${12 + (Math.floor(i / k) - (rows - 1) / 2) * g}" r="${w.n > 8 ? 1.9 : 2.3}"/>`; }
+    return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${q}</svg>`;
+  };
+  let sayT = 0; const say = (t, err) => { const e = $('say'); e.textContent = t; e.className = err ? 'err' : ''; e.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { e.hidden = true; }, err ? 2600 : 4200); };
+
+  CTC.app = { get state() { return S; }, board };   // tiện kiểm thử
+
+  /* ---------- Trạng thái và đồng bộ ---------- */
+  const link = new CTC.Link((m, reply) => {
+    if (PROJ) { if (m.state && m.rev > rev) { rev = m.rev; accept(m.state); } else if (m.state && !S) { rev = m.rev; accept(m.state); } }
+    else if (m.hello && S) { projAt = Date.now(); reply({ state: R.publicView(S), rev }); dot(); }
+  });
+  const hello = () => { link.send({ hello: 1 }); if (window.opener) try { window.opener.postMessage({ tag: 'cong-thanh-chien', body: { hello: 1 } }, '*'); } catch (e) { /* cửa sổ MC đã đóng */ } };
+  const dot = () => { $('dot').className = Date.now() - projAt < 5000 ? 'on' : ''; };
+  const opts = () => ({
+    setup: true, hover,
+    show: u => PROJ ? S.phase === 'over' : S.phase === 'setup' ? u.team === S.setupTeam : S.phase === 'over' || eye,
+  });
+  function accept(n) {   // nhận trạng thái mới, phát hoạt cảnh nếu vừa có phát bắn
+    const old = S; S = n;
+    sound.on = soundOn && (PROJ || Date.now() - projAt > 5000);   // có màn chiếu thì chỉ màn chiếu phát tiếng
+    if (old && n.q && old.q && n.q.n === old.q.n) { if (n.q.out.length > old.q.out.length) sound.bad(); else if (n.q.winner && !old.q.winner) sound.good(); }
+    if (old && old.seed === n.seed && n.last && n.last.seq === (old.last ? old.last.seq : 0) + 1) {
+      view = old; $('say').hidden = true;
+      board.play(S, opts(), () => { view = null; report(S.last); if (S.phase === 'over') sound.win(); render(); });
+    } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; }
+    render();
+  }
+  function report(l) {
+    const p = [], one = u => S.units.find(x => x.id === u);
+    if (l.razed.length) p.push('phá ' + l.razed.length + ' nhà');
+    const lead = l.killed.map(one).find(u => u && u.type === 'leader'); if (lead) p.push('hạ thủ lĩnh ' + lead.name); else if (l.killed.length) p.push('hạ ' + l.killed.length + ' lính');
+    if (l.items.length) p.push('nhặt ' + l.items.map(i => W[i].name).join(', '));
+    say(T(l.team) + ' ' + (p.length ? p.join(', ') : l.hits.length ? 'trúng ' + l.hits.length + ' ô nhà' : 'bắn trượt hết'));
+  }
+  function commit(n) { rev = Math.max(rev + 1, Date.now()); accept(n); if (!store.set('auto', S)) say('Trình duyệt không cho lưu trận. Hãy dùng Xuất trận.', true); link.send({ state: R.publicView(S), rev }); }
+  function act(type, a) {
+    if (PROJ) return false;
+    if (board.busy() && type !== 'timeout') return false;
+    try { commit(R.reduce(S, { type, ...a }, { bank, now: Date.now(), rng: Math.random })); if ($('say').className === 'err') $('say').hidden = true; return true; } catch (e) { say(e.message, true); return false; }
+  }
+  const fresh = () => { board.stop(); sel = null; winHidden = false; commit(R.create(cfg, Math.floor(Math.random() * 1e9))); };
+
+  /* ---------- Vẽ giao diện ---------- */
+  const cellOf = u => u.cell ? M.label(u.cell) : 'Chưa đặt';
+  function team(s, t) {
+    const sol = s.units.filter(u => u.team === t && u.type !== 'leader').sort((a, b) => b.alive - a.alive), n = sol.filter(u => u.alive).length, l = s.units.find(u => u.team === t && u.type === 'leader');
+    return `<section class="team ${t}" aria-label="${T(t)}">${face(1, 'chief' + (l.alive ? '' : ' gone'))}<h2>${T(t)}</h2><ul class="squad" aria-label="Còn ${n} lính trên ${sol.length}">${sol.map(u => `<li class="${u.alive ? '' : 'dead'}">${face(0)}</li>`).join('')}</ul><p class="homes men"><b>${n}</b>/${sol.length} lính</p><p class="homes"><b>${R.homes(s, t)}</b>/${s.buildings.filter(b => b.team === t).length} nhà</p>${PROJ ? '' : `<button type="button" class="kit" popovertarget="kit-${t}">Vũ khí</button>`}</section>`;
+  }
+  function render() {
+    if (!S) return;
+    document.body.classList.toggle('proj', PROJ);
+    const s = view || S, setup = S.phase === 'setup', busy = board.busy();
+    if (!busy) board.update(S, opts());
+    $('cover').hidden = !(PROJ && setup); $('battle').hidden = (PROJ && setup) || !$('bank').hidden;
+    $('score').hidden = setup; $('secret').hidden = !setup;
+    $('b-eye').hidden = setup; $('b-eye').setAttribute('aria-pressed', eye); $('b-snd').setAttribute('aria-pressed', soundOn);
+    if (PROJ && setup) html('cover', ['a', 'b'].map(t => `<div class="${t}">${face(1)}<h2>${T(t)}</h2><p>${S.setupDone[t] ? 'Đã giấu quân xong' : S.setupTeam === t ? 'Đang giấu quân' : 'Chuẩn bị giấu quân'}</p></div>`).join('') + '<p>Trận đấu sắp bắt đầu</p>');
+    if (!setup) {
+      const q = S.q, l = S.last, m = busy ? [l.team, 'Câu ' + S.qn, T(l.team) + ' đang bắn'] : S.phase === 'over' ? [S.winner, 'Kết thúc', S.winner ? T(S.winner) + ' thắng' : 'Hòa'] : S.attack ? [S.attack.team, 'Câu ' + S.qn, T(S.attack.team) + ' được bắn'] : q && S.step === 'question' ? [q.turn, 'Câu ' + q.n, T(q.turn) + ' trả lời'] : q ? [q.winner, 'Câu ' + q.n, q.winner ? T(q.winner) + ' đúng' : 'Cả hai đều sai'] : [null, 'Câu ' + (S.qn + 1), 'Sắp bắt đầu'];
+      html('score', team(s, 'a') + `<div class="mid"><p class="${m[0] ? 'on' : ''}"><b>${m[1]}</b>${m[2]}</p></div>` + team(s, 'b'));
+      for (const t of ['a', 'b']) html('kit-' + t, `<h3>Kho vũ khí ${tl(t)}</h3><ul class="inv">${Object.keys(W).map(k => `<li class="${s.inv[t][k] ? '' : 'none'}">${icon(k)}<span>${W[k].name}</span><b>${s.inv[t][k] < 0 ? 'Vô hạn' : s.inv[t][k]}</b></li>`).join('')}</ul>`);
+      html('loglist', s.log.map(x => `<li class="${x.team || ''}"><b>${x.n ? 'Câu ' + x.n : ''}</b><span>${esc(x.text)}</span></li>`).join(''));
+    } else html('secret', `Màn riêng của MC, đừng chiếu màn này. Đang giấu quân cho ${tl(S.setupTeam)}: chọn một người, rồi bấm vào đúng ô nhà.`);
+    dock(s, busy); question(); victory(busy);
+    $('map').classList.toggle('aim', !PROJ && !busy && (setup || !!S.attack));
+  }
+  function dock(s, busy) {
+    let h = '';
+    const lastLog = s.log[0] ? `<p class="last"><b>${s.log[0].n ? 'Câu ' + s.log[0].n + ' ' : ''}</b>${esc(s.log[0].text)}</p>` : '<p></p>', logB = '<button type="button" popovertarget="log">Nhật ký</button>';
+    if (S.phase === 'setup') {
+      const mine = S.units.filter(u => u.team === S.setupTeam), left = mine.filter(u => !u.cell).length;
+      if (!mine.some(u => u.id === sel)) sel = (mine.find(u => !u.cell) || {}).id || null;
+      h = `<div class="roster">${mine.map(u => `<button type="button" id="u-${u.id}" class="${u.team}2" data-unit="${u.id}" aria-pressed="${sel === u.id}">${face(u.type === 'leader')}<b>${esc(u.name)}</b><em>${cellOf(u)}</em></button>`).join('')}</div><div class="mc">${S.setupTeam === 'b' ? '<button type="button" id="d-back" data-act="back">Lại đội A</button>' : ''}<button type="button" id="d-clear" data-act="clear">Xóa hết</button><button type="button" id="d-scatter" data-act="scatter">Xếp ngẫu nhiên</button><button type="button" id="d-ready" class="go" data-act="ready">${left ? 'Còn ' + left + ' người' : S.setupTeam === 'a' ? 'Xong đội A' : 'Bắt đầu trận'}</button></div>`;
+    } else if (busy) h = `<p class="last"><b>${T(S.last.team)}</b> đang dùng ${W[S.last.weapon].name}</p>`;
+    else if (S.attack) {
+      const a = S.attack, w = W[a.weapon], area = w.type === 'area', max = area ? w.w * w.h : w.n, hit = a.cells.filter(c => M.at(S, c) && R.targetable(S, c)).length;
+      const info = `<p class="count"><b>${a.cells.length}</b>/${max} ô</p>`;
+      h = PROJ ? `<p class="last"><b>${T(a.team)}</b> chọn mục tiêu cho ${w.name}</p>${info}` : `<div class="arms">${Object.keys(W).map(k => { const n = S.inv[a.team][k]; return `<button type="button" id="w-${k}" data-weapon="${k}" class="${n ? '' : 'none'}" aria-pressed="${k === a.weapon}" ${n ? '' : 'disabled'}>${icon(k)}<b>${W[k].name}</b><span>${n < 0 ? 'Vô hạn' : n ? 'Còn ' + n : 'Chưa có'}</span></button>`; }).join('')}</div>${info}<div class="mc"><button type="button" id="d-reset" data-act="reset">Chọn lại</button><button type="button" id="d-fire" class="go fire" data-act="fire" title="${hit} ô trúng nhà">Khai hỏa</button></div>`;
+    } else if (PROJ) h = lastLog;
+    else if (S.phase === 'over') h = lastLog + `<div class="mc">${logB}${winHidden ? '<button type="button" id="d-res" data-do="result">Xem kết quả</button>' : ''}<button type="button" class="go" id="d-new" data-do="new">Trận mới</button></div>`;
+    else h = lastLog + `<div class="mc">${logB}${S.q ? '<button type="button" class="go" id="d-show" data-do="showq">Hiện câu hỏi</button>' : `<button type="button" class="go" id="d-ask" data-act="ask">Mở câu hỏi ${S.qn + 1}</button>`}</div>`;
+    html('dock', h);
+  }
+  const secs = q => Math.max(0, (q.left === null ? q.endsAt - Date.now() : q.left) / 1000);
+  function question() {
+    const q = S.q; $('ask').hidden = !q || q.hidden; if (!q) return;
+    const rev = S.step === 'reveal', t = rev ? q.winner : q.turn, wrongs = q.out.map(o => T(o.team) + (o.pick === null ? ' hết giờ' : ' trả lời sai') + '. ').join('');
+    const who = rev ? (q.winner ? T(q.winner) + ' trả lời đúng và được bắn!' : wrongs + 'Không ai được bắn.') : wrongs + T(q.turn) + (q.out.length ? ' được quyền trả lời.' : ' trả lời trước.');
+    html('ask', `<div class="top"><p><b>Câu hỏi ${q.n}</b> ${esc(q.category)}</p>${PROJ ? '' : '<button type="button" class="x" id="q-hide" data-do="hideq" aria-label="Ẩn câu hỏi"></button>'}</div>
+<div class="line"><p class="quest">${esc(q.question)}</p>${rev ? '' : '<p class="clock"><b id="sec"></b>giây</p>'}</div>${rev ? '' : `<div class="time ${t}"><i id="bar"></i></div>`}
+<p class="who ${t || ''}">${who}</p>
+<div class="ans">${q.answers.map((a, i) => { const o = q.out.find(x => x.pick === i), ok = rev && i === q.correctAnswer; return `<button type="button" id="a-${i}" data-pick="${i}" class="${ok ? 'ok' : o ? 'bad' : q.pick === i ? 'pick' : ''}" ${PROJ || rev || o ? 'disabled' : ''}><b>${'ABCD'[i]}</b>${o ? `<s>${esc(a)}</s><small>${T(o.team)} đã chọn</small>` : esc(a)}</button>`; }).join('')}</div>
+${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next" data-act="next">${q.winner ? 'Chọn mục tiêu' : 'Về bản đồ'}</button></div>` : `<div class="mc"><button type="button" id="q-pause" data-act="pause">${q.left === null ? 'Tạm dừng' : 'Chạy tiếp'}</button><button type="button" id="q-skip" data-act="skip">Bỏ câu này</button><button type="button" class="go" id="q-ok" data-act="answer" ${q.pick === null ? 'disabled' : ''}>${q.pick === null ? 'Chọn đáp án' : 'Chốt đáp án ' + 'ABCD'[q.pick]}</button></div>`}`);
+    clock();
+  }
+  let lastTick = -1;
+  function clock() {
+    const q = S && S.q; if (!q || S.step !== 'question' || !$('sec')) return;
+    const n = secs(q), c = Math.ceil(n); $('sec').textContent = c; $('bar').style.width = Math.min(100, n / q.timeLimit * 100) + '%';
+    if (c !== lastTick && c <= 5 && c > 0 && q.left === null && !q.hidden && (PROJ || Date.now() - projAt > 5000)) { sound.on = soundOn; sound.tick(); } lastTick = c;
+    if (!PROJ && n <= 0 && q.left === null) act('timeout');
+  }
+  function victory(busy) {
+    $('win').hidden = S.phase !== 'over' || busy || winHidden; if (S.phase !== 'over') return;
+    const w = S.winner; $('win').className = 'pop win ' + (w || 'none');
+    html('win', `${w ? `<svg class="hero" viewBox="0 0 16 16" aria-hidden="true"><use href="#lead"/></svg>` : ''}<h2>${w ? T(w) + ' chiến thắng' : 'Hai đội hòa nhau'}</h2><p>${esc(S.reason)}</p><table><thead><tr><th></th><th>Đội A</th><th>Đội B</th></tr></thead><tbody>${[['Quân còn sống', t => R.alive(S, t).length + '/' + S.units.filter(u => u.team === t).length], ['Nhà còn lại', t => R.homes(S, t) + '/' + S.buildings.filter(b => b.team === t).length], ['Lượt đã bắn', t => S.shots[t]]].map(([l, f]) => `<tr><th>${l}</th><td>${f('a')}</td><td>${f('b')}</td></tr>`).join('')}</tbody></table>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="w-new" data-do="new">Chơi lại</button><button type="button" id="w-map" data-do="hidewin">Xem bản đồ</button></div>'}`);
+  }
+
+  /* ---------- Bấm và kéo bản đồ ---------- */
+  const map = $('map'); let drag = null;
+  map.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, l: map.scrollLeft, t: map.scrollTop, moved: false }; });
+  map.addEventListener('pointermove', e => {
+    if (drag && e.pointerType === 'mouse') { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6 && zoom > 1) drag.moved = true; if (drag.moved) { map.classList.add('drag'); map.scrollLeft = drag.l - dx; map.scrollTop = drag.t - dy; return; } }
+    if (!PROJ && S && S.attack && !board.busy() && e.pointerType === 'mouse') { const c = board.cell(e); if (String(c) !== String(hover)) { hover = c; board.update(S, opts()); } }
+  });
+  addEventListener('pointerup', () => { map.classList.remove('drag'); setTimeout(() => { drag = null; }); });
+  map.addEventListener('pointerleave', () => { if (hover) { hover = null; if (S && !board.busy()) board.update(S, opts()); } });
+  map.addEventListener('click', e => {
+    if (PROJ || !S || board.busy() || (drag && drag.moved)) return; const c = board.cell(e); if (!c) return;
+    if (S.phase === 'setup') {
+      const u = R.unitAt(S, c); if (u && u.team === S.setupTeam && u.id !== sel) { sel = u.id; render(); return; }
+      if (!sel) { say('Hãy chọn một người ở thanh dưới trước.', true); return; }
+      const id = sel; if (act('place', { unit: id, cell: c })) { sel = (S.units.find(x => x.team === S.setupTeam && !x.cell) || {}).id || null; render(); }
+    } else if (S.attack) act('aim', { cell: c });
+  });
+  const setZoom = (z, e) => {
+    z = Math.max(1, Math.min(4, z)); if (z === zoom) return; const r = map.getBoundingClientRect(), px = e ? e.clientX - r.left : r.width / 2, py = e ? e.clientY - r.top : r.height / 2, fx = (map.scrollLeft + px) / map.scrollWidth, fy = (map.scrollTop + py) / map.scrollHeight;
+    zoom = z; map.style.setProperty('--z', z); map.scrollLeft = fx * map.scrollWidth - px; map.scrollTop = fy * map.scrollHeight - py;
+  };
+  map.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e); }, { passive: false });
+  $('z-in').onclick = () => setZoom(zoom * 1.35); $('z-out').onclick = () => setZoom(zoom / 1.35);
+
+  /* ---------- Nút ---------- */
+  let soundOn = true;
+  document.addEventListener('pointerdown', () => sound.unlock(), true); document.addEventListener('keydown', () => sound.unlock(), true);
+  $('b-snd').onclick = () => { soundOn = !soundOn; sound.on = soundOn; render(); };
+  $('b-eye').onclick = () => { eye = !eye; render(); };
+  $('battle').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.unit) { const u = S.units.find(x => x.id === d.unit); if (sel === d.unit && u.cell) act('lift', { unit: d.unit }); sel = d.unit; render(); }
+    else if (d.pick) act('pick', { i: +d.pick }); else if (d.weapon) act('weapon', { id: d.weapon });
+    else if (d.act) { if (d.act === 'clear' || d.act === 'scatter' || d.act === 'ready' || d.act === 'back') sel = null; act(d.act); }
+    else if (d.do === 'hideq') act('hide', { on: true }); else if (d.do === 'showq') act('hide', { on: false });
+    else if (d.do === 'hidewin') { winHidden = true; render(); } else if (d.do === 'result') { winHidden = false; render(); } else if (d.do === 'new') fresh();
+  });
+  document.addEventListener('keydown', e => {
+    if (PROJ || !S || !S.q || S.q.hidden || $('dlg').open || !$('bank').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const i = 'abcd'.indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && S.step === 'question') act('pick', { i });
+    else if (e.key === 'Enter' && e.target === document.body) { if (S.step === 'reveal') act('next'); else if (S.q.pick !== null) act('answer'); }
+  });
+
+  /* ---------- Hộp thoại ---------- */
+  const dlg = $('dlg'), open = h => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); }, shut = () => dlg.close();
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-x]')) shut(); });
+  const ask = (title, text, yes, fn) => { open(`<h2>${title}</h2><p>${text}</p><div class="mc"><button type="button" data-x>Thôi</button><button type="button" class="go" id="dy">${yes}</button></div>`); $('dy').onclick = () => { shut(); fn(); }; };
+  const copyBox = (title, note, text) => { open(`<h2>${title}</h2><p>${note}</p><textarea id="out" rows="10" readonly></textarea><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="cp">Sao chép</button></div>`); $('out').value = text; $('cp').onclick = async () => { try { await navigator.clipboard.writeText(text); $('cp').textContent = 'Đã sao chép'; } catch (e) { $('out').select(); $('cp').textContent = 'Bấm Ctrl+C'; } }; };
+  const pasteBox = (title, note, extra, fn) => {
+    open(`<h2>${title}</h2><p>${note}</p><p><input type="file" id="inf" accept=".json,application/json,text/plain" aria-label="Chọn file JSON"></p><textarea id="in" rows="9" aria-label="Nội dung JSON" placeholder="Hoặc dán JSON vào đây"></textarea>${extra}<p class="err" id="ie" role="alert"></p><div class="mc"><button type="button" data-x>Thôi</button><button type="button" class="go" id="ok">Nhập</button></div>`);
+    $('inf').onchange = async e => { if (e.target.files[0]) $('in').value = await e.target.files[0].text(); }; $('ok').onclick = () => { try { fn($('in').value); } catch (e) { $('ie').textContent = e.message; } };
+  };
+  $('b-proj').onclick = () => {
+    let w = null; try { w = window.open(location.href.split('#')[0] + '#chieu', 'ctc-chieu', 'width=1280,height=760'); } catch (e) { /* bị chặn */ }
+    if (w) { link.add(w); w.focus(); return; }
+    open('<h2>Mở màn chiếu</h2><p>Trình duyệt không cho trang tự mở cửa sổ. Hãy mở chính trang này ở một tab hoặc cửa sổ thứ hai, bấm <b>Màn chiếu</b>, rồi chọn nút dưới đây trong tab đó.</p><p>Hai tab tự nối với nhau. Chấm xanh cạnh nút Màn chiếu nghĩa là đã nối.</p><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="mk">Biến tab này thành màn chiếu</button></div>');
+    $('mk').onclick = () => { shut(); beProj(); };
+  };
+  $('b-game').onclick = () => {
+    const slot = store.get('slot', null);
+    open(`<h2>Trận đấu</h2><p>Trận đang chơi tự lưu trong trình duyệt này. File lưu có vị trí quân, đừng mở khi đang chiếu.</p><div class="mc" style="justify-content:flex-start"><button type="button" id="g-save">Lưu trận</button><button type="button" id="g-load" ${slot ? '' : 'disabled'}>Tải trận đã lưu</button><button type="button" id="g-exp">Xuất trận</button><button type="button" id="g-imp">Nhập trận</button></div><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="g-new">Trận mới</button></div>`);
+    $('g-save').onclick = () => { shut(); if (store.set('slot', S)) say('Đã lưu trận'); else say('Trình duyệt không cho lưu. Hãy dùng Xuất trận.', true); };
+    $('g-load').onclick = () => ask('Tải trận đã lưu?', 'Trận đang chơi sẽ bị thay bằng trận đã lưu.', 'Tải trận', () => { try { load(slot); say('Đã tải trận'); } catch (e) { say(e.message, true); } });
+    $('g-exp').onclick = () => copyBox('Xuất trận', 'Sao chép đoạn này và cất vào một file .json.', JSON.stringify(S));
+    $('g-imp').onclick = () => pasteBox('Nhập trận', 'Chọn file hoặc dán nội dung đã xuất.', '', t => { let d; try { d = JSON.parse(t); } catch (e) { throw new Error('Đây không phải JSON hợp lệ.'); } load(d); shut(); });
+    $('g-new').onclick = () => ask('Bắt đầu trận mới?', 'Trận đang chơi sẽ mất nếu chưa lưu.', 'Trận mới', fresh);
+  };
+  function load(d) {
+    const ok = d && d.v === 1 && ['setup', 'battle', 'over'].includes(d.phase) && d.cfg && Array.isArray(d.buildings) && d.buildings.every(b => KINDS[b.kind] && ['a', 'b'].includes(b.team) && [b.x, b.y, b.w, b.h].every(Number.isInteger) && b.hit) && Array.isArray(d.units) && ['a', 'b'].every(t => d.units.some(u => u.team === t && u.type === 'leader')) && Array.isArray(d.log) && d.inv && Array.isArray(d.drops) && Array.isArray(d.scars) && Number.isInteger(d.cfg.cols) && Number.isInteger(d.cfg.depth);
+    if (!ok) throw new Error('Đây không phải file lưu của Công Thành Chiến.');
+    let s = structuredClone(d); s.cfg = cfgOf(s.cfg); if (s.step === 'question' && s.q && s.q.left === null) s = R.reduce(s, { type: 'pause', min: 5000 }, { now: Date.now() });
+    board.stop(); S = null; sel = null; winHidden = false; commit(s);
+  }
+
+  const FIELDS = [
+    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { a: 'Luôn là đội A', alternate: 'Luân phiên' }], ['death', 'Khi nào quân bị loại', { building: 'Nhà sập', cell: 'Trúng ô đang đứng' }], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['dropRate', 'Tỷ lệ rơi vật phẩm (%)', 0, 100],
+    ['h', 'Bản đồ'], ['cols', 'Số cột', 12, 40], ['depth', 'Số hàng mỗi đội', 4, 10], ['randomMap', 'Xếp nhà ngẫu nhiên'],
+    ['h', 'Vũ khí lúc đầu (−1 là vô hạn)'], ...Object.keys(W).map(k => ['start.' + k, W[k].name, -1, 99]),
+    ['h', 'Độ dễ rơi của từng vật phẩm (0 là không rơi)'], ...Object.keys(W).map(k => ['dropWeights.' + k, W[k].name, 0, 100])];
+  const val = k => k.split('.').reduce((o, p) => o[p], cfg);
+  $('b-set').onclick = () => {
+    open('<h2>Cài đặt</h2><form id="sf">' + FIELDS.map(([k, l, a, b]) => k === 'h' ? `</div><h3>${l}</h3><div class="opts">` : `<label for="c-${k}">${l}</label>` + (typeof a === 'object' ? `<select id="c-${k}">${Object.entries(a).map(([v, t]) => `<option value="${v}" ${val(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : a === undefined ? `<input type="checkbox" id="c-${k}" ${val(k) ? 'checked' : ''}>` : `<input type="number" id="c-${k}" min="${a}" max="${b}" step="1" value="${val(k)}" required>`)).join('').replace('</div>', '') + '</div><div class="mc"><button type="button" data-x>Thôi</button><button type="button" id="sd">Về mặc định</button><button class="go">Lưu</button></div></form>');
+    const save = c => { cfg = c; store.set('cfg', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
+    $('sd').onclick = () => save(cfgOf({}));
+    $('sf').onsubmit = e => { e.preventDefault(); const c = structuredClone(cfg); for (const [k, , a] of FIELDS) if (k !== 'h') { const el = $('c-' + k), v = el.type === 'checkbox' ? el.checked : typeof a === 'object' ? el.value : Number(el.value), p = k.split('.'); if (p[1]) c[p[0]][p[1]] = v; else c[k] = v; } save(c); };
+  };
+
+  /* ---------- Ngân hàng câu hỏi ---------- */
+  let cur = null;
+  const saveBank = () => { if (!store.set('bank', bank)) say('Trình duyệt không cho lưu. Hãy xuất JSON để giữ lại.', true); };
+  function list() {
+    const cats = [...new Set(bank.map(q => q.category))].sort((a, b) => a.localeCompare(b, 'vi')), c = $('cat').value, f = $('find').value.trim().toLowerCase();
+    html('cat', '<option value="">Tất cả chủ đề</option>' + cats.map(x => `<option>${esc(x)}</option>`).join('')); $('cat').value = cats.includes(c) ? c : ''; html('cats', cats.map(x => `<option value="${esc(x)}">`).join(''));
+    const on = bank.filter(q => (!$('cat').value || q.category === $('cat').value) && (!f || (q.question + ' ' + q.answers.join(' ')).toLowerCase().includes(f)));
+    html('qlist', on.map(q => `<li class="${q.id === cur ? 'on' : ''}" data-q="${q.id}" tabindex="0"><b>${q.id}</b><span>${esc(q.question)}</span><small>${esc(q.category)}, ${q.timeLimit} giây</small></li>`).join('')); $('qcount').textContent = on.length === bank.length ? bank.length + ' câu hỏi' : on.length + ' trong ' + bank.length + ' câu hỏi';
+  }
+  function edit(id) {
+    const q = bank.find(x => x.id === id); cur = q ? id : null; $('qtitle').textContent = q ? 'Sửa câu ' + id : 'Thêm câu hỏi'; $('fq').value = q ? q.question : ''; $('fc').value = q ? q.category : ''; $('ft').value = q ? q.timeLimit : 20; $('qerr').textContent = ''; $('q-del').hidden = !q;
+    $('fans').innerHTML = [0, 1, 2, 3].map(i => `<div><input type="radio" name="ok" id="ok${i}" aria-label="Đáp án ${'ABCD'[i]} đúng" ${(q ? q.correctAnswer : 0) === i ? 'checked' : ''}><b>${'ABCD'[i]}</b><input id="an${i}" aria-label="Đáp án ${'ABCD'[i]}" required></div>`).join(''); [0, 1, 2, 3].forEach(i => { $('an' + i).value = q ? q.answers[i] : ''; }); list();
+  }
+  const showBank = on => { $('bank').hidden = !on; if (on) edit(bank.some(q => q.id === cur) ? cur : (bank[0] || {}).id); render(); };
+  $('b-bank').onclick = () => showBank($('bank').hidden); $('q-back').onclick = () => showBank(false); $('find').oninput = $('cat').onchange = list;
+  $('q-new').onclick = () => { edit(null); $('fq').focus(); };
+  const pickQ = e => { const l = e.target.closest('[data-q]'); if (l) edit(Number(l.dataset.q)); }; $('qlist').onclick = pickQ; $('qlist').onkeydown = e => { if (e.key === 'Enter') pickQ(e); };
+  $('qform').onsubmit = e => {
+    e.preventDefault(); try { const q = Q.check({ id: cur === null ? Q.nextId(bank) : cur, question: $('fq').value, answers: [0, 1, 2, 3].map(i => $('an' + i).value), correctAnswer: [0, 1, 2, 3].find(i => $('ok' + i).checked), timeLimit: $('ft').value, category: $('fc').value }); bank = cur === null ? [...bank, q] : bank.map(x => x.id === cur ? q : x); saveBank(); edit(q.id); $('qerr').textContent = ''; $('qtitle').textContent = 'Đã lưu câu ' + q.id; } catch (err) { $('qerr').textContent = 'Chưa lưu được: ' + err.message + '.'; }
+  };
+  $('q-del').onclick = () => ask('Xóa câu ' + cur + '?', 'Câu hỏi này sẽ bị xóa khỏi ngân hàng.', 'Xóa', () => { bank = bank.filter(q => q.id !== cur); saveBank(); edit((bank[0] || {}).id); });
+  $('q-exp').onclick = () => copyBox('Xuất ' + bank.length + ' câu hỏi', 'Sao chép đoạn này và cất vào một file .json.', JSON.stringify(bank, null, 2));
+  $('q-imp').onclick = () => pasteBox('Nhập câu hỏi', 'Mỗi câu cần question, 4 answers và correctAnswer từ 0 đến 3. Có thể thêm timeLimit và category.', '<p><label><input type="checkbox" id="rep"> Xóa hết câu cũ, chỉ giữ câu mới nhập</label></p>', t => { bank = Q.merge(bank, t, $('rep').checked); saveBank(); shut(); edit(bank[bank.length - 1].id); });
+
+  /* ---------- Khởi động ---------- */
+  function beProj() { PROJ = true; board.stop(); S = null; rev = 0; document.body.classList.add('proj'); $('bank').hidden = true; $('battle').hidden = true; $('cover').hidden = false; html('cover', `<div class="a">${face(1)}<h2>Đội A</h2></div><div class="b">${face(1)}<h2>Đội B</h2></div><p>Đang chờ màn điều khiển của MC</p>`); $('b-full').hidden = false; hello(); }
+  $('b-full').onclick = () => { sound.unlock(); $('b-full').hidden = true; const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); };
+  setInterval(() => { if (PROJ) hello(); else dot(); }, 2000); setInterval(clock, 200);
+  if (PROJ) beProj();
+  else { const a = store.get('auto', null); try { if (!a) throw 0; load(a); } catch (e) { fresh(); } }
+}
