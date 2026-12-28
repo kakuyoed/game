@@ -2,19 +2,26 @@
 (function (root) {
   const CTC = root.CTC = root.CTC || {};
 
-  // type 'target': tự chọn n ô rời. type 'area': một vùng w × h ô.
+  /* type: 'target' tự chọn n ô | 'random' máy chọn n ô | 'area' một vùng w × h
+           'multi' chọn n vùng w × h | 'rain' trực thăng thả n quả dọc bản đồ */
   CTC.WEAPONS = {
-    t4:  { name: 'Bắn 4 tia',    short: '4',   type: 'target', n: 4 },
-    t6:  { name: 'Bắn 6 tia',    short: '6',   type: 'target', n: 6 },
-    t8:  { name: 'Bắn 8 tia',    short: '8',   type: 'target', n: 8 },
-    p33: { name: 'Power 3×3',    short: '3×3', type: 'area', w: 3, h: 3 },
-    p44: { name: 'Power 4×4',    short: '4×4', type: 'area', w: 4, h: 4 },
-    p16: { name: 'Power 16 tia', short: '16',  type: 'target', n: 16 },
+    shot:   { name: 'Bắn thường',     type: 'target', n: 1 },
+    r4:     { name: '4 tia',          type: 'random', n: 4 },
+    r6:     { name: '6 tia',          type: 'random', n: 6 },
+    r8:     { name: '8 tia',          type: 'random', n: 8 },
+    s4:     { name: '4 tia tự chọn',  type: 'target', n: 4 },
+    s6:     { name: '6 tia tự chọn',  type: 'target', n: 6 },
+    s8:     { name: '8 tia tự chọn',  type: 'target', n: 8 },
+    p33:    { name: 'Power 3×3',      type: 'area', w: 3, h: 3 },
+    rain:   { name: 'Mưa đạn',        type: 'rain', n: 16 },
+    cannon: { name: 'Pháo 3×3 bốn phát', type: 'multi', n: 4, w: 3, h: 3 },
   };
+  CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'rain'];   // giấu trong nhà
+  CTC.BONUS = 'cannon';                                                 // thưởng khi hạ thủ lĩnh
 
   // cap: số người tối đa trong một công trình (mỗi ô luôn chỉ chứa một người)
   CTC.KINDS = {
-    small:  { name: 'Nhà nhỏ',     w: 1, h: 1, cap: 1, count: 6 },
+    small:  { name: 'Nhà nhỏ',     w: 1, h: 1, cap: 1, count: 10 },
     long:   { name: 'Nhà dài',     w: 2, h: 1, cap: 2, count: 5 },
     big:    { name: 'Nhà lớn',     w: 3, h: 1, cap: 2, count: 4 },
     barr:   { name: 'Doanh trại',  w: 2, h: 2, cap: 3, count: 3 },
@@ -30,9 +37,11 @@
     death: 'building',     // 'building': nhà sập mới chết | 'cell': trúng ô đang đứng là chết
     first: 'a',            // 'a': đội A luôn trả lời trước | 'alternate': luân phiên
     shuffle: true,         // trộn thứ tự câu hỏi
-    dropRate: 60,          // % rơi vật phẩm khi phá nhà trống
-    dropWeights: { t4: 0, t6: 35, t8: 25, p33: 20, p44: 12, p16: 8 },
-    start: { t4: -1, t6: 1, t8: 0, p33: 1, p44: 0, p16: 0 },   // -1: vô hạn
+    leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
+    skillHouses: 12,       // số nhà trống mỗi đội có giấu kỹ năng, mỗi loại có ít nhất một
+    skillWeights: { r4: 28, r6: 18, r8: 10, s4: 20, s6: 10, s8: 5, p33: 6, rain: 3 },   // cho các suất còn lại
+    aim: { r4: 65, r6: 60, r8: 55, rain: 45 },   // % mỗi tia ngẫu nhiên nhắm vào ô nhà, còn lại rơi xuống đất trống
+    start: { shot: -1, r4: 0, r6: 0, r8: 0, s4: 0, s6: 0, s8: 0, p33: 0, rain: 0, cannon: 0 },   // -1: vô hạn
   };
 
   CTC.NAMES = {

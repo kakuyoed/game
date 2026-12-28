@@ -25,7 +25,8 @@
   const STOCK = [['castle', 14, 0], ['fort', 4, 1], ['fort', 25, 1], ['barr', 8, 4], ['barr', 19, 3], ['barr', 28, 4],
     ['big', 1, 5], ['big', 8, 0], ['big', 22, 5], ['big', 14, 3],
     ['long', 1, 3], ['long', 10, 2], ['long', 12, 5], ['long', 21, 0], ['long', 30, 2],
-    ['small', 1, 0], ['small', 5, 4], ['small', 17, 5], ['small', 22, 2], ['small', 25, 4], ['small', 29, 0]];
+    ['small', 1, 0], ['small', 5, 4], ['small', 17, 5], ['small', 22, 2], ['small', 25, 4], ['small', 29, 0],
+    ['small', 19, 1], ['small', 7, 3], ['small', 27, 5], ['small', 12, 0]];
 
   function random(cfg, rnd) {
     const scale = cfg.cols * cfg.depth / 192, list = [], used = new Set();

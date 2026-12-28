@@ -55,7 +55,7 @@ nav button{border:0;background:none;color:#fff;padding:8px 12px;min-height:44px;
 .mc :is(button,.btn){display:inline-grid;place-items:center;min-height:46px;padding:8px 18px;border-radius:9px;border:2px solid var(--ink);background:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
 .mc .go{background:var(--ink);color:#fff}.mc .fire{background:var(--b);border-color:var(--b);font-size:19px;padding-inline:30px}
 button:hover,.btn:hover{filter:brightness(.93)}
-.arms{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;flex:1;max-width:1240px}
+.arms{display:flex;gap:6px;flex:1;overflow-x:auto;padding:2px}.arms button{flex:0 1 190px;min-width:max-content}
 .arms button{color:inherit;text-align:left;display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;background:#eef2f8;border:2px solid transparent;border-radius:9px;padding:3px 9px;cursor:pointer;line-height:1.25}
 .arms svg{width:28px;grid-row:span 2}.arms b{font-size:14px;white-space:nowrap}.arms span{font-size:13px}.none{opacity:.45}
 .arms button[aria-pressed=true]{background:var(--hot);border-color:var(--ink)}
@@ -120,13 +120,13 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}#fans{display:grid;gap
 
 /* Màn hẹp: bản đồ cuộn ngang, thanh dưới xuống dòng */
 @media(max-width:1150px){
-  .dock{flex-wrap:wrap}.arms{flex:1 1 100%;grid-template-columns:repeat(3,1fr)}
+  .dock{flex-wrap:wrap}.arms{flex:1 1 100%}
   .squad{display:none}.men{display:block}.homes{font-size:14px}
 }
 @media(max-width:760px){
   .battle{height:auto;min-height:calc(100dvh - 48px);grid-template-rows:auto auto auto;align-content:start}.map{place-items:start}.world{width:calc(760px*var(--z,1));margin:0}header{gap:0 8px}.zoom{margin:0}
   .score{height:auto}.team,.team.b{flex-direction:column;align-items:flex-start;gap:4px;padding-block:10px}.team .kit,.team.b .kit{margin:0}.face.chief{width:44px}.mid{width:96px}.mid p{font-size:14px;padding:4px}
-  .pop{position:fixed;width:94vw;max-height:94dvh}.ans{gap:8px}.arms{grid-template-columns:repeat(2,1fr)}
+  .pop{position:fixed;width:94vw;max-height:94dvh}.ans{gap:8px}.arms{flex-wrap:wrap}.arms button{flex:1 1 40%}
   .bank{grid-template-columns:minmax(0,1fr)}.qs li{grid-template-columns:28px 1fr}.qs small{grid-column:2}
 }
 @media(prefers-reduced-motion:no-preference){.smoke{animation:s 3s ease-in-out infinite alternate}@keyframes s{from{transform:translateY(2px)}to{transform:translateY(-4px)}}

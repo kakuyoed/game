@@ -10,7 +10,7 @@ Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là m�
 
 | File | Việc |
 |---|---|
-| `js/config.js` | Vũ khí, loại nhà, sức chứa, luật mặc định |
+| `js/config.js` | Kỹ năng, tỷ lệ, loại nhà, sức chứa, luật mặc định |
 | `js/map.js` | Tọa độ và bố trí công trình |
 | `js/rules.js` | Toàn bộ luật chơi, không dính giao diện |
 | `js/questions.js` | Câu hỏi mẫu, kiểm tra và nhập JSON |

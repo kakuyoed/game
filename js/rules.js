@@ -18,7 +18,7 @@
   R.owns = (s, t, w) => !!W[w] && s.inv[t][w] !== 0;
 
   R.create = (cfg, seed) => {
-    const s = { v: 1, seed, cfg: structuredClone(cfg), phase: 'setup', step: 'idle', setupTeam: 'a', setupDone: { a: false, b: false },
+    const s = { v: 2, seed, cfg: structuredClone(cfg), phase: 'setup', step: 'idle', setupTeam: 'a', setupDone: { a: false, b: false },
       buildings: M.build(cfg, seed), units: [], inv: { a: { ...cfg.start }, b: { ...cfg.start } },
       q: null, qn: 0, used: [], attack: null, last: null, shots: { a: 0, b: 0 }, scars: [], drops: [], log: [], winner: null, reason: '' };
     for (const t of ['a', 'b']) CTC.NAMES[t].forEach((name, i) =>
@@ -86,9 +86,16 @@
   function aim(s, c) {
     const a = s.attack, w = W[a.weapon];
     if (M.teamAt(s.cfg, c) !== other(a.team)) no('Chỉ được bắn vào đất ' + tl(other(a.team)) + '.');
-    if (w.type === 'area') { a.cells = R.area(s, w, c); return; }
+    if (w.type === 'random' || w.type === 'rain') no(w.name + ' tự chọn mục tiêu, chỉ cần bấm Khai hỏa.');
+    if (w.type === 'area') { a.spots = [R.area(s, w, c)]; a.cells = a.spots[0]; return; }
+    if (w.type === 'multi') {
+      const z = R.area(s, w, c), k = a.spots.findIndex(q => M.key(q[0]) === M.key(z[0]));
+      if (k >= 0) a.spots.splice(k, 1); else { if (a.spots.length >= w.n) no(w.name + ' chỉ được chọn ' + w.n + ' vị trí.'); a.spots.push(z); }
+      a.cells = a.spots.flat(); return;
+    }
     const i = a.cells.findIndex(x => M.key(x) === M.key(c));
     if (i >= 0) { a.cells.splice(i, 1); return; }
+    if (w.n === 1 && R.targetable(s, c)) a.cells = [];
     if (!R.targetable(s, c)) no('Ô ' + M.label(c) + ' đã bị phá rồi.');
     if (a.cells.length >= w.n) no(w.name + ' chỉ được chọn ' + w.n + ' ô.');
     a.cells.push(c.slice());
@@ -96,11 +103,13 @@
   function fire(s, ctx) {
     const { team, weapon } = s.attack, foe = other(team), w = W[weapon];
     if (!R.owns(s, team, weapon)) no('Không có vũ khí này.');
-    const seen = new Set(), cells = s.attack.cells.filter(c => !seen.has(M.key(c)) && seen.add(M.key(c)));
+    if (w.type === 'random' || w.type === 'rain') s.attack.cells = autoCells(s, weapon, w.n, ctx.rng);
+    const spots = s.attack.spots, seen = new Set(), cells = s.attack.cells.filter(c => !seen.has(M.key(c)) && seen.add(M.key(c)));
     if (!cells.length) no('Chưa chọn ô nào.');
     if (cells.some(c => M.teamAt(s.cfg, c) !== foe)) no('Có ô nằm ngoài đất đối phương.');
     if (w.type === 'target' && cells.length > w.n) no('Chọn quá số tia.');
     if (s.inv[team][weapon] > 0) s.inv[team][weapon]--;
+    const groups = spots.length ? spots : cells.map(c => [c]);
     s.shots[team]++;
 
     const hits = [], hurt = new Set(), killed = [];
@@ -115,24 +124,22 @@
     for (const b of razed) {
       const inside = s.units.filter(u => u.bid === b.id);
       inside.forEach(u => { if (u.alive) { u.alive = false; killed.push(u); } });
-      if (!inside.length && ctx.rng() * 100 < s.cfg.dropRate) {
-        const ws = Object.entries(s.cfg.dropWeights).filter(e => W[e[0]] && e[1] > 0), sum = ws.reduce((n, e) => n + e[1], 0);
-        if (sum) {
-          let r = ctx.rng() * sum, id = ws[ws.length - 1][0];
-          for (const [k, v] of ws) { if (r < v) { id = k; break; } r -= v; }
-          if (s.inv[team][id] >= 0) s.inv[team][id]++;
-          s.drops.push({ bid: b.id, item: id }); items.push(id);
-        }
+      if (b.skill && !inside.length) {
+        if (s.inv[team][b.skill] >= 0) s.inv[team][b.skill]++;
+        s.drops.push({ bid: b.id, item: b.skill }); items.push(b.skill);
       }
     }
+    const lead = killed.find(u => u.type === 'leader'), bonus = lead && s.cfg.leader === 'bonus' && R.alive(s, foe).length ? CTC.BONUS : null;
+    if (bonus && s.inv[team][bonus] >= 0) s.inv[team][bonus]++;
     log(s, team, T(team) + ' dùng ' + w.name + ', trúng ' + hits.length + '/' + cells.length + ' ô.');
     razed.forEach(b => log(s, team, K[b.kind].name + ' ở ' + M.label([b.x, b.y]) + ' của ' + tl(foe) + ' bị phá.'));
     killed.forEach(u => log(s, team, (u.type === 'leader' ? 'Thủ lĩnh ' : 'Lính ') + u.name + ' của ' + tl(foe) + ' bị loại.'));
+    if (bonus) log(s, team, T(team) + ' được thưởng ' + W[bonus].name + ' vì hạ thủ lĩnh.');
     items.forEach(i => log(s, team, T(team) + ' nhặt được ' + W[i].name + '.'));
-    s.last = { seq: (s.last ? s.last.seq : 0) + 1, team, weapon, cells, hits, razed: razed.map(b => b.id), killed: killed.map(u => u.id), items };
+    s.last = { seq: (s.last ? s.last.seq : 0) + 1, team, weapon, cells, groups, hits, bonus, razed: razed.map(b => b.id), killed: killed.map(u => u.id), items };
     s.attack = null; s.q = null; s.step = 'idle';
 
-    if (killed.some(u => u.type === 'leader')) end(s, team, 'Thủ lĩnh ' + killed.find(u => u.type === 'leader').name + ' của ' + tl(foe) + ' bị loại.');
+    if (lead && s.cfg.leader === 'win') end(s, team, 'Thủ lĩnh ' + lead.name + ' của ' + tl(foe) + ' bị loại.');
     else if (!R.alive(s, foe).length) end(s, team, 'Toàn bộ quân ' + tl(foe) + ' bị loại.');
   }
 
@@ -146,6 +153,34 @@
     end(s, d > 0 ? 'a' : d < 0 ? 'b' : null, 'Hết câu hỏi. ' + (a[0] !== b[0] ? 'So số quân còn sống.' : 'Số quân bằng nhau, so máu công trình.'));
   }
 
+  /* ---------- Kỹ năng ---------- */
+  function weighted(o, rnd) {
+    const es = Object.entries(o).filter(e => e[1] > 0 && CTC.SKILLS.includes(e[0])); let r = rnd() * es.reduce((n, e) => n + e[1], 0);
+    for (const [k, v] of es) if ((r -= v) < 0) return k;
+    return CTC.SKILLS[Math.floor(rnd() * CTC.SKILLS.length)];
+  }
+  function mix(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  // Chạy sau khi hai đội giấu quân xong: chỉ giấu vào nhà trống, nên nhà có người không bao giờ rơi kỹ năng
+  function hideSkills(s, rnd) {
+    for (const t of ['a', 'b']) {
+      const empty = mix(s.buildings.filter(b => b.team === t && !s.units.some(u => u.bid === b.id)), rnd).slice(0, s.cfg.skillHouses);
+      const bag = mix(CTC.SKILLS.slice(), rnd); while (bag.length < empty.length) bag.push(weighted(s.cfg.skillWeights, rnd));
+      empty.forEach((b, i) => { b.skill = bag[i]; });
+    }
+  }
+  // Máy chọn n ô: mỗi tia có p% nhắm vào ô nhà còn nguyên, còn lại rơi xuống đất trống. Không trùng ô.
+  function autoCells(s, id, n, rnd) {
+    const foe = other(s.attack.team), d = s.cfg.depth, top = foe === 'a' ? 0 : d + 1, rain = W[id].type === 'rain', out = [], used = new Set();
+    const all = M.cells({ x: 0, y: top, w: s.cfg.cols, h: d }).filter(c => R.targetable(s, c));
+    for (let i = 0; i < n; i++) {
+      const left = all.filter(c => !used.has(M.key(c))), strip = rain ? left.filter(c => Math.floor(c[0] * n / s.cfg.cols) === i) : left, from = strip.length ? strip : left;
+      if (!from.length) break;
+      const house = from.filter(c => M.at(s, c)), land = from.filter(c => !M.at(s, c)), want = rnd() * 100 < s.cfg.aim[id] ? house : land, pool = want.length ? want : from;
+      const c = pool[Math.floor(rnd() * pool.length)]; used.add(M.key(c)); out.push(c);
+    }
+    return rain ? out.sort((a, b) => a[0] - b[0]) : out;
+  }
+
   const need = (s, phase, step) => { if (s.phase !== phase || (step && s.step !== step)) no('Chưa tới lúc làm việc này.'); };
   const ACT = {
     place(s, a) { need(s, 'setup'); place(s, a.unit, a.cell); },
@@ -153,12 +188,12 @@
     scatter(s, a, c) { need(s, 'setup'); scatter(s, c.rng); },
     clear(s) { need(s, 'setup'); s.units.forEach(u => { if (u.team === s.setupTeam) u.cell = u.bid = null; }); },
     back(s) { need(s, 'setup'); s.setupTeam = 'a'; s.setupDone.a = false; },
-    ready(s) {
+    ready(s, a, c) {
       need(s, 'setup');
       if (s.units.some(u => u.team === s.setupTeam && !u.cell)) no('Còn người chưa có chỗ.');
       s.setupDone[s.setupTeam] = true;
       if (s.setupTeam === 'a') s.setupTeam = 'b';
-      else { if (s.units.some(u => !u.cell)) no('Còn người chưa có chỗ.'); s.phase = 'battle'; log(s, null, 'Trận đấu bắt đầu.'); }
+      else { if (s.units.some(u => !u.cell)) no('Còn người chưa có chỗ.'); hideSkills(s, c.rng); s.phase = 'battle'; log(s, null, 'Trận đấu bắt đầu.'); }
     },
     ask(s, a, c) { need(s, 'battle', 'idle'); ask(s, c); },
     pick(s, a) {
@@ -185,11 +220,11 @@
       if (!t) return;
       const w = Object.keys(W).find(k => R.owns(s, t, k));
       if (!w) return log(s, t, T(t) + ' hết vũ khí nên mất lượt bắn.');
-      s.attack = { team: t, weapon: w, cells: [] }; s.step = 'attack';
+      s.attack = { team: t, weapon: w, cells: [], spots: [] }; s.step = 'attack';
     },
-    weapon(s, a) { need(s, 'battle', 'attack'); if (!R.owns(s, s.attack.team, a.id)) no('Đội này chưa có vũ khí đó.'); s.attack.weapon = a.id; s.attack.cells = []; },
+    weapon(s, a) { need(s, 'battle', 'attack'); if (!R.owns(s, s.attack.team, a.id)) no('Đội này chưa có vũ khí đó.'); s.attack.weapon = a.id; s.attack.cells = []; s.attack.spots = []; },
     aim(s, a) { need(s, 'battle', 'attack'); aim(s, a.cell); },
-    reset(s) { need(s, 'battle', 'attack'); s.attack.cells = []; },
+    reset(s) { need(s, 'battle', 'attack'); s.attack.cells = []; s.attack.spots = []; },
     fire(s, a, c) { need(s, 'battle', 'attack'); fire(s, c); },
   };
   R.reduce = (s, a, ctx) => {
@@ -197,10 +232,11 @@
     const n = structuredClone(s); ACT[a.type](n, a, { rng: Math.random, now: Date.now(), bank: [], ...ctx }); return n;
   };
 
-  // Bản gửi cho màn chiếu: không có vị trí quân còn sống, không có đáp án khi chưa công bố
+  // Bản gửi cho màn chiếu: không có vị trí quân còn sống, chỗ giấu kỹ năng, đáp án khi chưa công bố
   R.publicView = s => {
     const p = structuredClone(s);
     if (s.phase !== 'over') p.units.forEach(u => { if (u.alive) { u.cell = null; u.bid = null; } });
+    p.buildings.forEach(b => { if (!R.dead(s, b)) delete b.skill; });
     if (p.q && p.step !== 'reveal') delete p.q.correctAnswer;
     delete p.used;
     return p;

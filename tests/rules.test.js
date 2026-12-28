@@ -12,11 +12,11 @@ const start = (cfg = {}, seed = 1) => {
 const toAttack = (s, c) => { s = R.reduce(s, { type: 'ask' }, c); s = R.reduce(s, { type: 'pick', i: s.q.correctAnswer }, c); s = R.reduce(s, { type: 'answer' }, c); return R.reduce(s, { type: 'next' }, c); };
 const shoot = (s, c, cells) => { for (const cell of cells) s = R.reduce(s, { type: 'aim', cell }, c); return R.reduce(s, { type: 'fire' }, c); };
 
-test('bản đồ mặc định: 21 nhà, 60 ô mỗi đội, không chồng nhau', () => {
+test('bản đồ mặc định: 25 nhà, 64 ô mỗi đội, không chồng nhau', () => {
   const s = R.create(DEFAULTS, 1);
   for (const t of ['a', 'b']) {
     const cs = s.buildings.filter(b => b.team === t).flatMap(M.cells);
-    assert.equal(cs.length, 60); assert.equal(new Set(cs.map(M.key)).size, 60);
+    assert.equal(s.buildings.filter(b => b.team === t).length, 25); assert.equal(cs.length, 64); assert.equal(new Set(cs.map(M.key)).size, 64);
     assert.ok(cs.every(c => M.teamAt(s.cfg, c) === t));
   }
 });
@@ -49,28 +49,46 @@ test('A sai thì tới B, B sai thì không ai bắn; không lặp câu hỏi', 
 test('không bắn đất mình, quá số tia, vũ khí không có', () => {
   let { s, c } = start(); s = toAttack(s, c);
   assert.throws(() => R.reduce(s, { type: 'aim', cell: [3, 2] }, c)); assert.throws(() => R.reduce(s, { type: 'aim', cell: [3, 6] }, c));
-  assert.throws(() => R.reduce(s, { type: 'weapon', id: 'p44' }, c)); assert.throws(() => R.reduce(s, { type: 'fire' }, c));
+  assert.throws(() => R.reduce(s, { type: 'weapon', id: 's4' }, c)); assert.throws(() => R.reduce(s, { type: 'fire' }, c));
+  s.inv.a.s4 = 1; s = R.reduce(s, { type: 'weapon', id: 's4' }, c);
   for (let i = 0; i < 4; i++) s = R.reduce(s, { type: 'aim', cell: [i, 8] }, c);
   assert.throws(() => R.reduce(s, { type: 'aim', cell: [9, 8] }, c));
 });
-test('vùng 3×3, 4×4 luôn nằm trọn trong đất đối phương', () => {
-  let { s, c } = start({ start: { ...DEFAULTS.start, p44: 1 } }); s = toAttack(s, c);
-  for (const id of ['p33', 'p44']) { s = R.reduce(s, { type: 'weapon', id }, c);
-    for (let x = 0; x < 32; x++) for (let y = 7; y < 13; y++) { const a = R.reduce(s, { type: 'aim', cell: [x, y] }, c).attack.cells; assert.equal(a.length, W[id].w * W[id].h); assert.ok(a.every(q => M.teamAt(s.cfg, q) === 'b')); } }
+test('bắn thường chỉ một ô, bấm ô khác thì đổi mục tiêu, dùng vô hạn', () => {
+  let { s, c } = start(); s = toAttack(s, c); assert.equal(s.attack.weapon, 'shot');
+  s = shoot(s, c, [[2, 8], [3, 9]]); assert.deepEqual(s.last.cells, [[3, 9]]); assert.equal(s.inv.a.shot, -1);
 });
-test('nhà sập thì người trong đó chết, không rơi đồ; nhà trống thì rơi đồ', () => {
-  let { s, c } = start({ dropRate: 100 }); s = toAttack(s, c);
-  const b = s.buildings.find(x => x.team === 'b' && x.kind === 'barr');
-  s.units.forEach(u => { if (u.bid === b.id) { u.bid = null; u.cell = null; } });
-  const u = s.units.find(x => x.id === 'bu1'); u.bid = b.id; u.cell = [b.x, b.y];
-  const part = shoot(s, c, M.cells(b).slice(0, 3)); assert.ok(part.units.find(x => x.id === 'bu1').alive);
-  const full = shoot(s, c, M.cells(b)); assert.ok(!full.units.find(x => x.id === 'bu1').alive); assert.equal(full.drops.length, 0);
-  u.bid = u.cell = null; const empty = shoot(s, c, M.cells(b)); assert.equal(empty.drops.length, 1); assert.equal(empty.last.items.length, 1);
+test('mỗi đội có 12 nhà giấu kỹ năng, đủ 8 loại, luôn là nhà trống', () => {
+  for (let i = 0; i < 300; i++) { const { s } = start({}, i);
+    for (const t of ['a', 'b']) { const h = s.buildings.filter(b => b.team === t && b.skill); assert.equal(h.length, 12); assert.equal(new Set(h.map(b => b.skill)).size, 8); assert.ok(h.every(b => !s.units.some(u => u.bid === b.id))); }
+    assert.ok(R.publicView(s).buildings.every(b => !b.skill)); }
 });
-test('hạ thủ lĩnh là thắng ngay', () => {
-  let { s, c } = start(); s = toAttack(s, c); const b = s.buildings.find(x => x.team === 'b' && x.kind === 'small');
-  Object.assign(s.units.find(x => x.id === 'bu0'), { bid: b.id, cell: [b.x, b.y] });
-  s = shoot(s, c, M.cells(b)); assert.equal(s.winner, 'a'); assert.equal(s.phase, 'over'); assert.throws(() => R.reduce(s, { type: 'ask' }, c));
+test('tia ngẫu nhiên và mưa đạn: đủ số ô, không trùng, đúng đất địch, đúng tỷ lệ', () => {
+  for (const [id, n] of [['r4', 4], ['r6', 6], ['r8', 8], ['rain', 16]]) { let hit = 0; const N = 400;
+    let { s, c } = start(); s = toAttack(s, c); s.inv.a[id] = 1; s = R.reduce(s, { type: 'weapon', id }, c);
+    assert.throws(() => R.reduce(s, { type: 'aim', cell: [3, 8] }, c));
+    for (let i = 0; i < N; i++) { const r = R.reduce(s, { type: 'fire' }, c); assert.equal(new Set(r.last.cells.map(M.key)).size, n); assert.ok(r.last.cells.every(x => M.teamAt(s.cfg, x) === 'b')); assert.equal(r.inv.a[id], r.last.items.filter(x => x === id).length); hit += r.last.hits.length; }
+    const p = hit / N / n * 100; assert.ok(Math.abs(p - DEFAULTS.aim[id]) < 8, id + ' ' + p); }
+});
+test('3×3 và pháo bốn phát nằm trọn trong đất địch, không quá 4 vị trí', () => {
+  let { s, c } = start(); s = toAttack(s, c); s.inv.a.p33 = s.inv.a.cannon = 1; s = R.reduce(s, { type: 'weapon', id: 'p33' }, c);
+  for (let x = 0; x < 32; x++) for (let y = 7; y < 13; y++) { const a = R.reduce(s, { type: 'aim', cell: [x, y] }, c).attack.cells; assert.equal(a.length, 9); assert.ok(a.every(q => M.teamAt(s.cfg, q) === 'b')); }
+  s = R.reduce(s, { type: 'weapon', id: 'cannon' }, c); for (const x of [2, 3, 12, 20]) s = R.reduce(s, { type: 'aim', cell: [x, 9] }, c);
+  assert.throws(() => R.reduce(s, { type: 'aim', cell: [28, 9] }, c));
+  s = R.reduce(s, { type: 'fire' }, c); assert.equal(s.last.groups.length, 4); assert.equal(s.last.cells.length, 30); assert.equal(s.inv.a.cannon, 0);
+});
+const all = (s, c, b) => { s.inv.a.s8 = 1; s = R.reduce(s, { type: 'weapon', id: 's8' }, c); return shoot(s, c, M.cells(b)); };
+test('nhà sập thì người trong đó chết, không rơi đồ; nhà có kỹ năng thì đội phá nhận được', () => {
+  let { s, c } = start(); s = toAttack(s, c); const u = s.units.find(x => x.id === 'bu1'), b = s.buildings.find(x => x.team === 'b' && x.w * x.h >= 4);
+  s.units.forEach(x => { if (x.bid === b.id) x.bid = x.cell = null; }); u.bid = b.id; u.cell = [b.x, b.y]; delete b.skill;
+  s.inv.a.s4 = 1; const part = shoot(R.reduce(s, { type: 'weapon', id: 's4' }, c), c, M.cells(b).slice(0, 3)); assert.ok(part.units.find(x => x.id === 'bu1').alive);
+  const full = all(s, c, b); assert.ok(!full.units.find(x => x.id === 'bu1').alive); assert.equal(full.drops.length, 0);
+  const k = s.buildings.find(x => x.team === 'b' && x.skill && x !== b), got = all(s, c, k); assert.deepEqual(got.last.items, [k.skill]); assert.equal(got.inv.a[k.skill], 1);
+});
+test('hạ thủ lĩnh: được thưởng pháo và chơi tiếp; bật luật cũ thì thắng ngay', () => {
+  for (const leader of ['bonus', 'win']) { let { s, c } = start({ leader }); s = toAttack(s, c); const b = s.buildings.find(x => x.team === 'b' && x.kind === 'small');
+    s.units.forEach(x => { if (x.bid === b.id) x.bid = x.cell = null; }); Object.assign(s.units.find(x => x.id === 'bu0'), { bid: b.id, cell: [b.x, b.y] });
+    s = shoot(s, c, M.cells(b)); assert.equal(s.phase, leader === 'win' ? 'over' : 'battle'); assert.equal(s.inv.a.cannon, leader === 'win' ? 0 : 1); }
 });
 test('màn chiếu không nhận vị trí quân hay đáp án', () => {
   let { s, c } = start(); s = R.reduce(s, { type: 'ask' }, c); const p = R.publicView(s);
@@ -87,14 +105,14 @@ test('300 trận ngẫu nhiên đều kết thúc và giữ đúng luật', () =
       else {
         const t = s.attack.team, own = Object.keys(W).filter(k => R.owns(s, t, k)), id = own[Math.floor(c.rng() * own.length)], before = R.totalHp(s, R.other(t)), mine = R.totalHp(s, t);
         s = R.reduce(s, { type: 'weapon', id }, c);
-        const cs = s.buildings.filter(b => b.team !== t).flatMap(M.cells).filter(x => R.targetable(s, x)).sort(() => c.rng() - .5).slice(0, W[id].n || 1);
-        s = shoot(s, c, cs); shots++;
+        if (['random', 'rain'].includes(W[id].type)) s = R.reduce(s, { type: 'fire' }, c); else { const cs = s.buildings.filter(b => b.team !== t).flatMap(M.cells).filter(x => R.targetable(s, x)).sort(() => c.rng() - .5).slice(0, W[id].n || 1);
+        s = shoot(s, c, cs); } shots++;
         assert.equal(before - R.totalHp(s, R.other(t)), s.last.hits.length); assert.equal(R.totalHp(s, t), mine);
         for (const b of s.buildings) if (R.dead(s, b)) assert.ok(!s.units.some(u => u.bid === b.id && u.alive));
         for (const d of s.drops) assert.ok(!s.units.some(u => u.bid === d.bid));
       }
     }
-    assert.equal(s.phase, 'over'); ended += /bị loại/.test(s.reason);
+    assert.equal(s.phase, 'over'); ended += /bị loại/.test(s.reason) && !/Hết/.test(s.reason);
   }
   console.log('trung bình', (shots / 300).toFixed(1), 'lượt bắn;', ended, '/ 300 trận thắng trước khi hết câu hỏi');
 });
