@@ -119,9 +119,9 @@ test('nơi phóng ngẫu nhiên, trên đất trống của đội bắn, không
   }
   assert.ok(seen.size > 60);
 });
-test('mặc định mỗi đội có sẵn một 4 tia và một 4 tia tự chọn', () => {
+test('mặc định mỗi đội có sẵn một 4 tia, một 6 tia và một 4 tia tự chọn', () => {
   const { s } = start({ start: DEFAULTS.start });
-  for (const t of ['a', 'b']) for (const k in W) assert.equal(s.inv[t][k], k === 'shot' ? -1 : k === 'r4' || k === 's4' ? 1 : 0);
+  for (const t of ['a', 'b']) for (const k in W) assert.equal(s.inv[t][k], k === 'shot' ? -1 : ['r4', 'r6', 's4'].includes(k) ? 1 : 0);
 });
 test('màn chiếu không nhận vị trí quân hay đáp án', () => {
   let { s, c } = start(); s = R.reduce(s, { type: 'ask' }, c); const p = R.publicView(s);

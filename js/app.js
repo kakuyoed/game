@@ -7,7 +7,7 @@
   const pickKeys = (d, c) => Object.fromEntries(Object.keys(d).map(k => [k, c && c[k] !== undefined ? c[k] : d[k]]));
   const cfgOf = c => ({ ...pickKeys(DEFAULTS, c), ...Object.fromEntries(['start', 'skillWeights'].map(k => [k, pickKeys(DEFAULTS[k], (c || {})[k])])) });
   let PROJ = location.hash === '#chieu';
-  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg4', null) || { ...store.get('cfg3', {}), first: undefined, skillHouses: undefined });
+  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg5', null) || { ...(store.get('cfg4', null) || { ...store.get('cfg3', {}), first: undefined, skillHouses: undefined }), start: undefined });
   let S = null, rev = 0, sel = null, hover = null, eye = false, zoom = 1, projAt = 0, winHidden = false, view = null;
   const sound = new CTC.Sound(), board = new CTC.Board($('world'), sound);
   const html = (id, h) => { const el = $(id); if (el._h === h) return; const f = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : ''; el._h = h; el.innerHTML = h; if (f && $(f)) $(f).focus(); };
@@ -214,7 +214,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   const val = k => k.split('.').reduce((o, p) => o[p], cfg);
   $('b-set').onclick = () => {
     open('<h2>Cài đặt</h2><form id="sf">' + FIELDS.map(([k, l, a, b]) => k === 'h' ? `</div><h3>${l}</h3><div class="opts">` : `<label for="c-${k}">${l}</label>` + (typeof a === 'object' ? `<select id="c-${k}">${Object.entries(a).map(([v, t]) => `<option value="${v}" ${val(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : a === undefined ? `<input type="checkbox" id="c-${k}" ${val(k) ? 'checked' : ''}>` : `<input type="number" id="c-${k}" min="${a}" max="${b}" step="1" value="${val(k)}" required>`)).join('').replace('</div>', '') + '</div><div class="mc"><button type="button" data-x>Thôi</button><button type="button" id="sd">Về mặc định</button><button class="go">Lưu</button></div></form>');
-    const save = c => { cfg = c; store.set('cfg4', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
+    const save = c => { cfg = c; store.set('cfg5', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
     $('sd').onclick = () => save(cfgOf({}));
     $('sf').onsubmit = e => { e.preventDefault(); const c = structuredClone(cfg); for (const [k, , a] of FIELDS) if (k !== 'h') { const el = $('c-' + k), v = el.type === 'checkbox' ? el.checked : typeof a === 'object' ? el.value : Number(el.value), p = k.split('.'); if (p[1]) c[p[0]][p[1]] = v; else c[k] = v; } save(c); };
   };

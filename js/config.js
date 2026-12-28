@@ -43,7 +43,7 @@
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
     skillHouses: 13,       // số nhà trống mỗi đội có giấu kỹ năng, mỗi loại có ít nhất một
     skillWeights: { r4: 28, r6: 18, r8: 10, s4: 20, s6: 10, s8: 5, p33: 6, m33: 3, rain: 3 },   // cho các suất còn lại
-    start: { shot: -1, r4: 1, r6: 0, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, rain: 0, cannon: 0 },   // -1: vô hạn
+    start: { shot: -1, r4: 1, r6: 1, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, rain: 0, cannon: 0 },   // -1: vô hạn
   };
 
   CTC.NAMES = {
