@@ -1,6 +1,6 @@
 # Công Thành Chiến
 
-Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn, hạ thủ lĩnh đối phương là thắng.
+Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng pháo, hạ hết 7 người của đối phương là thắng (đổi được trong Cài đặt).
 
 ## Chạy
 
