@@ -1,6 +1,7 @@
 /* Vẽ bản đồ bằng SVG, vẽ đạn và vụ nổ bằng Canvas phủ lên trên. Mỗi ô là 20 đơn vị. */
 (function (root) {
   const CTC = root.CTC, M = CTC.map, R = CTC.rules, C = 20, PX = 16, PY = 13;
+  const calm = root.matchMedia('(prefers-reduced-motion:reduce)').matches;
   const f1 = n => Math.round(n * 10) / 10;
   const rc = (x, y, w, h, f, e = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${f}" ${e}/>`;
   const pa = (d, f, e = '') => `<path d="${d}" fill="${f}" ${e}/>`;
@@ -56,12 +57,12 @@
       const x = c[0] * C + 3 + r() * 11, y = c[1] * C + 3 + r() * 11, z = 2.2 + r() * 2.8;
       s += pa(`M${f1(x)} ${f1(y)}l${f1(z)} ${f1(-z / 3)} ${f1(z / 3)} ${f1(z * .8)} ${f1(-z)} ${f1(z / 4)}z`, ['#a49a88', '#6a5f54', '#c4b9a2', '#5a3d2c', '#3f342d'][Math.floor(r() * 5)]);
     }
-    return s + '<g class="smoke">' + [[8, 7, 5, .5], [13, 0, 6.5, .38], [19, -7, 8, .24]].map(q => ci(X + q[0], Y + q[1], q[2], '#f2ece4', `fill-opacity="${q[3]}"`)).join('') + '</g>';
+    return !calm ? s : s + '<g class="smoke">' + [[8, 7, 5, .5], [13, 0, 6.5, .38], [19, -7, 8, .24]].map(q => ci(X + q[0], Y + q[1], q[2], '#f2ece4', `fill-opacity="${q[3]}"`)).join('') + '</g>';
   }
   function hurt(c) {
     const X = c[0] * C + 10, Y = c[1] * C + 10;
-    return ci(X, Y, 13, 'url(#glow)') + ci(X, Y + 1, 7.5, '#241c18', 'fill-opacity=".85"')
-      + pa(`M${X} ${Y + 6}c-6-1-5-6-2-8 0 2 1 2 1 2 0-3 1-5 3-7 0 3 4 5 4 9 0 3-3 4-6 4z`, '#ff6a13') + pa(`M${X} ${Y + 6}c-3-1-2-4 0-6 1 2 3 2 3 4s-1 2-3 2z`, '#ffe15a');
+    return ci(X, Y, 13, 'url(#glow)') + ci(X, Y + 1, 7.5, '#241c18', 'fill-opacity=".85"') + (!calm ? '' : ''
+      + pa(`M${X} ${Y + 6}c-6-1-5-6-2-8 0 2 1 2 1 2 0-3 1-5 3-7 0 3 4 5 4 9 0 3-3 4-6 4z`, '#ff6a13') + pa(`M${X} ${Y + 6}c-3-1-2-4 0-6 1 2 3 2 3 4s-1 2-3 2z`, '#ffe15a'));
   }
   // Quân luôn vẽ đúng tâm ô, nhỏ hơn ô nên không lấn sang ô bên cạnh
   function token(u, dead) {
@@ -107,17 +108,20 @@
     function paint() {
       if (!S) return;
       let h = '', un = '';
-      const gone = new Set();
+      const gone = new Set(), crates = new Set(S.drops.map(d => M.key(d.cell || R.skillCell(S.buildings.find(x => x.id === d.bid))))), bodies = new Set(S.units.filter(u => !u.alive && u.cell).map(u => M.key(u.cell)));
+      burn = []; tags = [];
       for (const raw of S.buildings) {
         const b = shown(raw), max = R.maxHp(S, b), hp = R.hp(S, b);
         if (hp <= 0) {
           gone.add(b.id); h += ruin(b);
+          // nhà vừa sập còn cháy, nhà sập từ trước chỉ còn khói; không che xác lính và hộp kỹ năng
+          const hot = S.last && S.last.razed.includes(b.id); M.cells(b).forEach((c, i) => { const k = M.key(c); if (!crates.has(k) && !bodies.has(k) && (hot || i % 2 === 0)) burn.push([c[0] * C + 10, c[1] * C + 12, hot ? .8 : 0]); });
           continue;
         }
         h += house(b);
         if (raw.skill && opt.skills && opt.skills()) h += crate(raw.skill, R.skillCell(raw)[0] * C + 3, R.skillCell(raw)[1] * C + 3, 14);
-        for (const k in b.hit) h += hurt(k.split(',').map(Number));
-        if (hp < max) { const x = b.x * C - 1, y = Math.max(-1, b.y * C - 6); h += rc(x, y, 24, 11, '#14181f', 'rx="3"') + `<text x="${x + 12}" y="${y + 8.5}" class="hp">${hp}/${max}</text>`; }
+        for (const k in b.hit) { const c = k.split(',').map(Number); h += hurt(c); if (!crates.has(k)) burn.push([c[0] * C + 10, c[1] * C + 14, 1]); }
+        if (hp < max) { const x = b.x * C - 1, y = Math.max(-1, b.y * C - 6); tags.push([x, y, hp + '/' + max]); h += rc(x, y, 24, 11, '#14181f', 'rx="3"') + `<text x="${x + 12}" y="${y + 8.5}" class="hp">${hp}/${max}</text>`; }
       }
       for (const d of S.drops) { const b = S.buildings.find(x => x.id === d.bid), c = d.cell || R.skillCell(b); if (!pend.has(M.key(c))) h += crate(d.item, c[0] * C + 2, c[1] * C + 2, 16); }
       set('build', h);
@@ -148,8 +152,7 @@
     }
 
     /* ---------- Đạn, tên lửa, nổ ---------- */
-    let rockets = [], parts = [], heli = null, raf = 0, prev = 0, shake = 0;
-    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let rockets = [], parts = [], burn = [], tags = [], heli = null, raf = 0, prev = 0, shake = 0;
     const add = (n, f) => { for (let i = 0; i < (calm ? n / 3 : n); i++) parts.push({ age: 0, ...f(i) }); };
     const rnd = (a, b) => a + Math.random() * (b - a);
     function size() {
@@ -158,41 +161,111 @@
       return cv.width / (W + PX);
     }
     const at = (q, t) => { const u = 1 - t; return [u * u * q.s[0] + 2 * u * t * q.m[0] + t * t * q.e[0], u * u * q.s[1] + 2 * u * t * q.m[1] + t * t * q.e[1]]; };
-    function boom(x, y, big, hit) {
-      const k = big ? 1.5 : 1; shake = Math.max(shake, calm ? 0 : big ? 5 : hit ? 2.2 : 1);
-      parts.push({ t: 'flash', x, y, r: 26 * k, life: .22, age: 0 }, { t: 'ring', x, y, r: 34 * k, life: .55, age: 0, c: hit ? '#fff2b8' : '#e9d9b8' });
-      if (hit) add(16 * k, () => { const a = rnd(0, 6.3), v = rnd(8, 46) * k; return { t: 'fire', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, r: rnd(4, 9) * k, life: rnd(.4, .85) }; });
-      add(hit ? 12 : 9, () => { const a = rnd(0, 6.3), v = rnd(4, 24) * k; return { t: 'smoke', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 14, r: rnd(5, 10) * k, life: rnd(.9, 1.7), c: hit ? '60,52,48' : '206,184,146' }; });
-      add(hit ? 12 : 6, () => { const a = rnd(0, 6.3), v = rnd(30, 90); return { t: 'bit', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 160, r: rnd(1.2, 3), life: rnd(.5, .9), c: hit ? ['#ffd98a', '#8b6f55', '#e8ddc8', '#ff8b3d'][Math.floor(rnd(0, 4))] : '#a98d63' }; });
-      parts.push({ t: 'text', x, y: y - 8, vy: -16, life: 1.15, age: 0, s: hit ? '−1' : 'Trượt', c: hit ? '#ffe11f' : '#fff', z: hit ? 15 : 10 });
+    /* Khói và lửa: mỗi cụm là một ảnh mây vẽ sẵn, nhuộm màu theo tuổi của hạt */
+    const tex = {};
+    const puff = c => tex[c] = tex[c] || Array.from({ length: 5 }, () => {
+      const v = document.createElement('canvas'), g = v.getContext('2d'); v.width = v.height = 96;
+      const dot = (x, y, r, a, rgb) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(.55, `rgba(${rgb},${a * .55})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 96, 96); };
+      dot(48, 48, 30, .7, c); for (let i = 0; i < 16; i++) { const a = rnd(0, 6.3), d = rnd(8, 27); dot(48 + Math.cos(a) * d, 48 + Math.sin(a) * d, rnd(9, 19), rnd(.3, .65), c); }
+      g.globalCompositeOperation = 'source-atop'; if (!HEAT.includes(c)) for (let i = 0; i < 7; i++) { const a = rnd(0, 6.3), d = rnd(4, 24), x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d; dot(x - 3, y - 4, rnd(7, 13), .26, '255,255,255'); dot(x + 4, y + 5, rnd(7, 13), .24, '0,0,0'); }
+      return v;
+    });
+    const HEAT = ['255,236,140', '255,186,34', '255,112,8', '222,48,6', '120,26,8'], SOOT = '46,42,42', ASH = '104,98,96', DUST = '196,170,130';
+    const cloud = (c, v, x, y, r, a, rot, tall = 1) => { if (a <= .01) return; cx.globalAlpha = Math.min(1, a); cx.translate(x, y); cx.rotate(rot); cx.drawImage(puff(c)[v], -r * 1.6, -r * 1.6 * tall, r * 3.2, r * 3.2 * tall); cx.rotate(-rot); cx.translate(-x, -y); };
+    const blob = o => ({ v: Math.floor(rnd(0, 5)), rot: rnd(0, 6.3), spin: rnd(-.5, .5), ...o });
+    const spray = (v0, v1, up) => { const a = rnd(0, 6.3), v = rnd(v0, v1); return { vx: Math.cos(a) * v, vy: Math.sin(a) * v - up }; };
+    function fires(dt) {   // cháy âm ỉ trên các ô đã trúng
+      if (calm || !burn.length) return; const k = Math.min(1, 34 / burn.length);
+      for (const [x, y, hot] of burn) {
+        if (hot && Math.random() < dt * 17 * k * hot) parts.push(blob({ t: 'flame', x: x + rnd(-5, 5), y: y + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(-22, -12), r: rnd(3.4, 5.8), life: rnd(.45, .85), age: 0 }));
+        if (Math.random() < dt * (hot ? 2.6 : 1.5) * k) parts.push(blob({ t: 'smoke', x: x + rnd(-4, 4), y: y - (hot ? 9 : 2), vx: rnd(2, 7), vy: rnd(-19, -11), wind: 6, r: rnd(3.5, 6), life: rnd(1.7, 2.9), age: 0, c: hot ? SOOT : ASH, a: hot ? .42 : .3 }));
+        if (hot && Math.random() < dt * .9 * k) parts.push({ t: 'spark', x: x + rnd(-4, 4), y: y - 6, vx: rnd(-7, 12), vy: rnd(-44, -24), r: .8, life: rnd(.6, 1.2), age: 0 });
+      }
+    }
+    function boom(x, y, big, hit, soft) {
+      const k = big ? 1.35 : 1; shake = Math.max(shake, calm ? 0 : big ? 5 : hit ? 2.4 : 1);
+      if (!soft) parts.push({ t: 'flash', x, y, r: (hit ? 34 : 20) * k, life: .2, age: 0 }, { t: 'ring', x, y, r: 34 * k, life: .45, age: 0, c: hit ? '#fff2b8' : '#e9d9b8' });
+      if (hit) {
+        add(13 * k, () => blob({ t: 'hot', x: x + rnd(-3, 3), y: y + rnd(-3, 3), ...spray(6, 44 * k, 12), wind: 8, r: rnd(5, 9.5) * k, life: rnd(.8, 1.7), c: SOOT }));
+        add(5, i => blob({ t: 'smoke', age: -.15 - i * .09, x: x + rnd(-4, 4), y, vx: rnd(-3, 5), vy: rnd(-42, -26), wind: 9, r: rnd(6, 9) * k, life: rnd(1.6, 2.6), c: SOOT, a: .6 }));
+        add(14, () => ({ t: 'spark', x, y, ...spray(50, 135, 30), g: 150, r: rnd(.8, 1.5), life: rnd(.35, .8) }));
+      } else add(11, () => blob({ t: 'smoke', x, y, ...spray(8, 34, 16), r: rnd(4, 8), life: rnd(.7, 1.4), c: DUST, a: .75 }));
+      add(hit ? 11 : 7, () => ({ t: 'bit', x, y, ...spray(30, 95, 45), g: 190, r: rnd(1, 2.8), rot: rnd(0, 6), life: rnd(.5, .95), c: hit ? ['#4a3b32', '#8b6f55', '#c9bda6', '#2b2420'][Math.floor(rnd(0, 4))] : '#8d7048' }));
+      if (hit || !big) parts.push({ t: 'text', x, y: y - 8, vy: -16, life: 1.15, age: 0, s: hit ? '−1' : 'Trượt', c: hit ? '#ffe11f' : '#fff', z: hit ? 15 : 10 });
+    }
+    function fireball([x, y]) {   // tên lửa hạng nặng
+      shake = calm ? 0 : 8; parts.push({ t: 'flash', x, y, r: 80, life: .35, age: 0 }, { t: 'ring', x, y, r: 95, life: .7, age: 0, c: '#fff2b8' });
+      add(30, () => blob({ t: 'hot', x: x + rnd(-10, 10), y: y + rnd(-10, 10), ...spray(10, 95, 18), wind: 8, r: rnd(9, 17), life: rnd(1.1, 2.2), c: SOOT }));
+      add(12, i => blob({ t: 'smoke', age: -.3 - i * .08, x: x + rnd(-14, 14), y: y + rnd(-6, 6), vx: rnd(-5, 8), vy: rnd(-52, -30), wind: 10, r: rnd(11, 17), life: rnd(1.8, 3), c: SOOT, a: .65 }));
+    }
+    function mushroom([x, y]) {   // bom nguyên tử: chớp trắng, sóng xung kích, cột lửa rồi mũ nấm cuộn ra
+      const up = Math.max(26, Math.min(66, y - 34)); shake = calm ? 0 : 13;
+      if (!calm) parts.push({ t: 'white', life: .6, age: 0 });
+      parts.push({ t: 'flash', x, y, r: 150, life: .6, age: 0 }, { t: 'ring', x, y, r: 190, life: 1.1, age: 0, c: '#fff' }, { t: 'ring', x, y, r: 110, life: 1.3, age: -.12, c: '#ffd98a' });
+      add(24, () => { const a = rnd(0, 6.3), v = rnd(60, 105); return blob({ t: 'smoke', x, y: y + 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .55, r: rnd(7, 12), life: rnd(1.1, 1.9), c: DUST, a: .6 }); });
+      add(22, () => blob({ t: 'hot', x, y, ...spray(8, 62, 8), r: rnd(11, 18), life: rnd(1, 1.8), c: SOOT }));
+      add(26, i => blob({ t: 'hot', age: -i * .035, x: x + rnd(-5, 5), y: y + 2, vx: rnd(-3, 3), vy: -up * rnd(1.2, 1.7), r: rnd(7, 11), life: rnd(1.7, 2.5), c: ASH }));
+      add(38, i => { const s = i % 2 ? 1 : -1; return blob({ t: 'hot', age: -.4 - rnd(0, .5), x: x + s * rnd(0, 9), y: y - up + rnd(-7, 6), vx: s * rnd(6, 66), vy: rnd(-26, 2), curl: s * rnd(.5, 1.3), r: rnd(11, 18), life: rnd(1.9, 2.8), c: ASH }); });
     }
     function land1(q) {
-      sound.boom(q.big);
-      if (q.big) { parts.push({ t: 'flash', x: q.e[0], y: q.e[1], r: 70, life: .35, age: 0 }, { t: 'ring', x: q.e[0], y: q.e[1], r: 90, life: .8, age: 0, c: '#fff2b8' }); shake = calm ? 0 : 8; }
+      sound[q.art === 'nuke' ? 'nuke' : 'boom'](q.big);
+      if (q.art === 'nuke') mushroom(q.e); else if (q.big) fireball(q.e);
       q.cells.forEach((c, i) => setTimeout(() => { if (busy === q.job) strike(c, q.big); }, q.big ? 70 * i : 0));
+    }
+    function cries(k, bid) {   // lính vừa trúng đạn thì kêu
+      const l = S.last; if (!l || !busy) return; const done = busy.cried = busy.cried || new Set(); let n = 0;
+      for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (!u || !u.cell || done.has(id) || (u.bid !== bid && M.key(u.cell) !== k)) continue;
+        if (S.cfg.death !== 'cell' && u.bid !== bid) continue;
+        done.add(id); const w = .22 + n++ * .26; sound.scream(u.type === 'leader', w);
+        parts.push({ t: 'text', x: u.cell[0] * C + 10, y: Math.min(H - 4, u.cell[1] * C + 34), vy: -5, life: 1.5, age: -w, s: u.type === 'leader' ? 'Á á á á!' : 'Á á!', c: '#fff', z: u.type === 'leader' ? 20 : 14 }); }
     }
     function strike(c, big) {
       const k = M.key(c); if (!pend.has(k)) return; const hit = S.last && S.last.hits.some(x => M.key(x) === k), b = hit && M.at(S, c), was = b && R.hp(S, shown(b)) > 0;
-      pend.delete(k); boom(c[0] * C + 10, c[1] * C + 10, big, hit);
+      pend.delete(k); boom(c[0] * C + 10, c[1] * C + 10, big, hit, big);
       const g = S.last && (S.last.got || []).find(x => M.key(x.cell) === k);
       if (g) { const x = c[0] * C + 10, y = c[1] * C + 10; sound.good(); parts.push({ t: 'ring', x, y, r: 60, life: .9, age: 0, c: '#ffd21f' }, { t: 'text', x: Math.max(60, Math.min(W - 60, x)), y: y + 26, vy: -7, life: 2.2, age: 0, s: 'Nhặt ' + CTC.WEAPONS[g.item].name + '!', c: '#ffe11f', z: 19 }); }
+      if (hit && b) cries(k, R.hp(S, shown(b)) <= 0 ? b.id : null);
       if (was && R.hp(S, shown(b)) <= 0) {
         sound.boom(true); shake = calm ? 0 : 7;
         const X = (b.x + b.w / 2) * C, Y = (b.y + b.h / 2) * C;
-        add(26, () => ({ t: 'smoke', x: X + rnd(-b.w, b.w) * 9, y: Y + rnd(-b.h, b.h) * 9, vx: rnd(-26, 26), vy: rnd(-34, 4), r: rnd(8, 17), life: rnd(1.2, 2.3), c: '188,170,146' }));
+        add(20, () => blob({ t: 'smoke', x: X + rnd(-b.w, b.w) * 9, y: Y + rnd(-b.h, b.h) * 9, vx: rnd(-26, 26), vy: rnd(-34, 4), r: rnd(8, 15), life: rnd(1.3, 2.5), c: '168,150,128', a: .7 }));
+        add(8 * b.w * b.h, () => blob({ t: 'hot', x: X + rnd(-b.w, b.w) * 8, y: Y + rnd(-b.h, b.h) * 8, vx: rnd(-12, 12), vy: rnd(-46, -14), wind: 8, r: rnd(6, 11), life: rnd(.9, 2), c: SOOT }));
         parts.push({ t: 'text', x: X, y: Y - 4, vy: -11, life: 1.9, age: 0, s: 'Sập!', c: '#fff', z: 22 });
       }
       paint();
     }
-    function sprite(q, x, y, a, z) {   // thân tên lửa, đầu hướng về +x
-      const L = q.big ? 19 : 12, w = q.big ? 6 : 3.7, fl = L * rnd(.9, 1.5);
-      cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(z, z);
-      let g = cx.createLinearGradient(-L - fl, 0, -L, 0); g.addColorStop(0, 'rgba(255,90,0,0)'); g.addColorStop(.5, '#ff7a1a'); g.addColorStop(1, '#fff6c9');
-      cx.fillStyle = g; cx.beginPath(); cx.moveTo(-L, -w * .8); cx.quadraticCurveTo(-L - fl * .5, -w * .7, -L - fl, 0); cx.quadraticCurveTo(-L - fl * .5, w * .7, -L, w * .8); cx.fill();
-      cx.fillStyle = q.c[1]; for (const k of [-1, 1]) { cx.beginPath(); cx.moveTo(-L, k * w * .6); cx.lineTo(-L - 3, k * w * 2.1); cx.lineTo(-L * .35, k * w * .9); cx.fill(); }
-      g = cx.createLinearGradient(0, -w, 0, w); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#dfe5ee'); g.addColorStop(1, '#8a94a4');
-      cx.fillStyle = g; cx.strokeStyle = '#14181f'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(-L, -w); cx.lineTo(L * .35, -w); cx.quadraticCurveTo(L * .9, -w * .8, L, 0); cx.quadraticCurveTo(L * .9, w * .8, L * .35, w); cx.lineTo(-L, w); cx.closePath(); cx.fill(); cx.stroke();
-      cx.fillStyle = q.c[0]; cx.beginPath(); cx.moveTo(L * .35, -w); cx.quadraticCurveTo(L * .9, -w * .8, L, 0); cx.quadraticCurveTo(L * .9, w * .8, L * .35, w); cx.closePath(); cx.fill(); cx.fillRect(-L * .55, -w, L * .28, w * 2);
+    /* Hình viên đạn, đầu hướng về +x. L: nửa chiều dài, w: nửa bề ngang, fl: độ dài lửa đuôi (0 là không có động cơ) */
+    const ART = {
+      shell: { L: 7, w: 3.3, fl: 0, sp: .72 }, rocket: { L: 11, w: 3.1, fl: 1, sp: 1 }, twin: { L: 13.5, w: 3.6, fl: 1.15, sp: 1 }, cruise: { L: 16, w: 3.8, fl: 1, sp: 1.05 },
+      heavy: { L: 21, w: 6, fl: 1.25, sp: 1 }, bomb: { L: 9, w: 4.4, fl: 0, sp: 1 }, nuke: { L: 17, w: 9, fl: .8, sp: 1.15 },
+    };
+    const steel = (w, a, b, c) => { const g = cx.createLinearGradient(0, -w, 0, w); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, c); return g; };
+    const poly = (p, f) => { cx.fillStyle = f; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); cx.fill(); cx.stroke(); };
+    function sprite(q, x, y, a, z) {
+      const A = ART[q.art], { L, w } = A, [hot, dark] = q.c; cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(z, z); cx.strokeStyle = '#14181f'; cx.lineWidth = .9; cx.lineJoin = 'round';
+      const both = f => { f(1); cx.scale(1, -1); f(-1); cx.scale(1, -1); };
+      const jet = (X, Y, r, len) => { const g = cx.createLinearGradient(X - len, 0, X, 0); g.addColorStop(0, 'rgba(255,80,0,0)'); g.addColorStop(.45, 'rgba(255,120,20,.9)'); g.addColorStop(.8, '#ffd667'); g.addColorStop(1, '#fffbe6'); cx.fillStyle = g; cx.beginPath(); cx.moveTo(X, Y - r); cx.quadraticCurveTo(X - len * .4, Y - r * 1.15, X - len, Y); cx.quadraticCurveTo(X - len * .4, Y + r * 1.15, X, Y + r); cx.fill(); };
+      const tube = (fill, nose, tip) => {   // thân ống, mũi nhọn
+        cx.fillStyle = fill; cx.beginPath(); cx.moveTo(-L, -w); cx.lineTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.lineTo(-L, w); cx.closePath(); cx.fill(); cx.stroke();
+        cx.fillStyle = nose; cx.beginPath(); cx.moveTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.closePath(); cx.fill();
+      };
+      const band = (X, W2, f) => { cx.fillStyle = f; cx.fillRect(X, -w + .4, W2, w * 2 - .8); }, white = steel(w, '#fff', '#e3e8ef', '#8792a3');
+      if (A.fl) jet(-L, 0, w * .75, L * A.fl * rnd(.9, 1.5));
+      if (q.art === 'shell') { tube(steel(w, '#c9d1a8', '#7d8a5a', '#3f4a2b'), '#3a4152', .1); band(-L * .75, 2, '#e0a63c'); band(-L * .2, 1.6, hot); }
+      else if (q.art === 'rocket') { both(() => poly([[-L * .5, w], [-L - 3, w * 2.5], [-L, w * .6]], dark)); tube(white, hot, .4); band(-L * .5, 2.6, hot); }
+      else if (q.art === 'twin') { both(() => { poly([[-L * .5, w], [-L * .85, w * 2.7], [-L - 3, w * 2.7], [-L, w * .6]], dark); poly([[L * .45, w], [L * .2, w * 2], [L * .1, w]], hot); }); tube(steel(w, '#eef1f5', '#aeb8c6', '#5e6a7c'), '#14181f', .5); band(-L * .1, 1.6, '#14181f'); band(-L * .7, 3.4, hot); }
+      else if (q.art === 'cruise') { both(() => { poly([[L * .2, w], [-L * .3, w * 4.2], [-L * .5, w * 4.2], [-L * .15, w]], '#aab4c2'); poly([[-L * .7, w], [-L - 2, w * 2.4], [-L - 3, w * .6]], dark); }); tube(steel(w, '#dfe7ef', '#9fb0c2', '#4f6074'), hot, .62); cx.fillStyle = '#2b3442'; cx.beginPath(); cx.ellipse(-L * .55, 0, L * .22, w * .5, 0, 0, 6.3); cx.fill(); band(L * .3, 1.6, hot); }
+      else if (q.art === 'heavy') {
+        both(() => { poly([[-L * .45, w], [-L - 5, w * 2.4], [-L, w * .6]], dark); cx.fillStyle = steel(w * 1.7, '#cfd6df', '#e8ecf1', '#7f8a9a'); cx.beginPath(); cx.moveTo(-L - 1, w * .8); cx.lineTo(-L * .1, w * .8); cx.quadraticCurveTo(L * .12, w * 1.2, -L * .1, w * 1.55); cx.lineTo(-L - 1, w * 1.55); cx.closePath(); cx.fill(); cx.stroke(); jet(-L - 1, w * 1.17, w * .3, L * rnd(.5, .8)); });
+        tube(white, hot, .35); band(-L * .72, 4, hot); band(L * .1, 4, '#ffd21f'); cx.fillStyle = '#14181f'; for (let i = -1; i < 2; i++) cx.fillRect(L * .1, i * 4 - 1, 4, 2);
+      }
+      else {   // bom: thân tròn, đuôi hộp
+        const n = q.art === 'nuke', fat = n ? 1 : .9; both(() => poly([[-L * .45, w * .55], [-L * .95, w * 1.05], [-L * 1.3, w * 1.05], [-L * 1.2, w * .3], [-L * .6, w * .2]], n ? dark : '#39452c'));
+        cx.fillStyle = steel(w, n ? '#e6ebf1' : '#8fa06a', n ? '#9aa6b5' : '#58673c', n ? '#454f5e' : '#28311b'); cx.beginPath(); cx.moveTo(-L, -w * .28); cx.bezierCurveTo(-L * .5, -w * 1.25, L * .55 * fat, -w * 1.35, L, 0); cx.bezierCurveTo(L * .55 * fat, w * 1.35, -L * .5, w * 1.25, -L, w * .28); cx.closePath(); cx.fill(); cx.stroke();
+        cx.fillStyle = '#14181f'; cx.fillRect(-L * 1.3, -w * .16, L * .5, w * .32);
+        if (n) { cx.fillStyle = '#ffd21f'; cx.beginPath(); cx.arc(L * .08, 0, w * .66, 0, 6.3); cx.fill(); cx.stroke(); cx.fillStyle = '#14181f'; for (let i = 0; i < 3; i++) { const t = i * 2.094; cx.beginPath(); cx.moveTo(L * .08, 0); cx.arc(L * .08, 0, w * .54, t - .52, t + .52); cx.fill(); } cx.fillStyle = '#ffd21f'; cx.beginPath(); cx.arc(L * .08, 0, w * .17, 0, 6.3); cx.fill(); cx.fillStyle = hot; cx.beginPath(); cx.arc(L * .86, 0, w * .2, 0, 6.3); cx.fill(); }
+        else { cx.strokeStyle = '#ffd21f'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(L * .5, -w * .78); cx.quadraticCurveTo(L * .62, 0, L * .5, w * .78); cx.stroke(); cx.fillStyle = hot; cx.beginPath(); cx.arc(L * .9, 0, 1.5, 0, 6.3); cx.fill(); }
+      }
       cx.restore();
     }
     function chopper(now) {   // trực thăng nhìn từ trên xuống, bay từ trái sang phải
@@ -207,6 +280,7 @@
       cx.fillStyle = '#ffd21f'; cx.beginPath(); cx.arc(0, 0, 3.4, 0, 6.3); cx.fill(); cx.restore();
     }
     function frame(now) {
+      const act = heli || rockets.length || shake > .2; if (!act && now - prev < 30) { raf = requestAnimationFrame(frame); return; }   // chỉ còn đám cháy thì vẽ thưa cho nhẹ máy
       const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; const k = size();
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
       shake *= Math.pow(.02, dt); const sx = shake > .2 ? rnd(-shake, shake) : 0, sy = shake > .2 ? rnd(-shake, shake) : 0;
@@ -225,38 +299,47 @@
       cx.lineCap = 'round';
       for (const q of rockets) {
         const t = (now - q.t0) / q.dur; if (t < 0) continue;
-        if (!q.fired) { q.fired = true; sound.launch(q.big); add(8, () => ({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-24, 24), vy: rnd(-16, 16), r: rnd(4, 8), life: rnd(.5, 1), c: '240,236,228' })); }
+        if (!q.fired) { q.fired = true; sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
         if (t >= 1) { q.done = true; land1(q); continue; }
-        const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), z = 1 + up * .55;
+        const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), A = ART[q.art], z = q.art === 'bomb' ? 1.7 - e * .8 : 1 + up * .55;
         // đường bay còn lại (đứt) và vệt lửa phía sau
         cx.setLineDash([5, 5]); cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 1.3; cx.beginPath(); for (let i = 0; i <= 24; i++) { const p = at(q, e + (1 - e) * i / 24); i ? cx.lineTo(...p) : cx.moveTo(...p); } cx.stroke(); cx.setLineDash([]);
         const from = Math.max(0, e - .42), n = 18;
-        for (let i = 0; i < n; i++) { const u = i / n, a = at(q, from + (e - from) * u), b = at(q, from + (e - from) * (i + 1) / n); for (const [w, c] of [[q.big ? 11 : 6.5, `rgba(255,96,16,${u * .55})`], [q.big ? 5 : 2.8, `rgba(255,236,150,${u * .95})`]]) { cx.strokeStyle = c; cx.lineWidth = w * (.3 + u * .7); cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke(); } }
+        if (A.fl) for (let i = 0; i < n; i++) { const u = i / n, a = at(q, from + (e - from) * u), b = at(q, from + (e - from) * (i + 1) / n); for (const [w, c] of [[q.big ? 11 : 6.5, `rgba(255,96,16,${u * .55})`], [q.big ? 5 : 2.8, `rgba(255,236,150,${u * .95})`]]) { cx.strokeStyle = c; cx.lineWidth = w * (.3 + u * .7); cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke(); } }
         const g = [q.s[0] + (q.e[0] - q.s[0]) * e, q.s[1] + (q.e[1] - q.s[1]) * e];
         cx.fillStyle = 'rgba(8,16,28,.34)'; cx.beginPath(); cx.ellipse(g[0], g[1], q.big ? 15 : 8, q.big ? 6 : 3.4, 0, 0, 6.3); cx.fill();
-        if (Math.random() < dt * 45) parts.push({ t: 'smoke', x, y, vx: rnd(-4, 4), vy: rnd(-4, 4), r: rnd(2.5, 4.5) * (q.big ? 1.8 : 1), life: rnd(.6, 1.1), age: 0, c: '245,240,232' });
+        if (Math.random() < dt * (A.fl ? 55 : q.pad ? 22 : 0)) { const b = at(q, Math.max(0, e - .05)); parts.push(blob({ t: 'smoke', x: b[0], y: b[1], vx: rnd(-4, 4), vy: rnd(-5, 2), wind: 3, r: rnd(2.4, 4) * (q.big ? 1.9 : 1) * (A.fl ? 1 : .6), life: rnd(.7, 1.5), age: 0, c: '232,228,222', a: .6 })); }
         sprite(q, x, y, Math.atan2(y2 - y, x2 - x), z);
       }
       if (heli) chopper(now);
       rockets = rockets.filter(q => !q.done);
+      fires(dt); const top = { flame: 1, spark: 1, flash: 1, white: 2, text: 3 }; parts.sort((a, b) => (top[a.t] || 0) - (top[b.t] || 0));
       for (const p of parts) {
-        p.age += dt; const u = p.age / p.life; if (u >= 1) continue;
-        p.vy = (p.vy || 0) + (p.g || 0) * dt; p.x += (p.vx || 0) * dt; p.y += p.vy * dt; if (p.t === 'smoke' || p.t === 'fire') { p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.4 * dt; }
+        p.age += dt; const u = p.age / p.life; if (u >= 1 || u < 0) continue;
+        p.vy = (p.vy || 0) + (p.g || 0) * dt; p.x += (p.vx || 0) * dt; p.y += p.vy * dt; if (p.t === 'smoke' || p.t === 'hot') { p.vx += (p.wind || 0) * dt; p.vx *= 1 - 1.8 * dt; p.vy *= 1 - 1.4 * dt; p.rot += (p.curl || p.spin) * dt; }
         cx.globalAlpha = 1;
         if (p.t === 'flash') { const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(255,255,240,${1 - u})`); g.addColorStop(1, 'rgba(255,170,40,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.3); cx.fill(); }
         else if (p.t === 'ring') { cx.globalAlpha = 1 - u; cx.strokeStyle = p.c; cx.lineWidth = 4 * (1 - u) + .5; cx.beginPath(); cx.arc(p.x, p.y, p.r * Math.sqrt(u), 0, 6.3); cx.stroke(); }
-        else if (p.t === 'fire') { cx.fillStyle = `rgba(255,${Math.round(225 - u * 165)},${Math.round(110 - u * 100)},${1 - u})`; cx.beginPath(); cx.arc(p.x, p.y, p.r * (1 - u * .4), 0, 6.3); cx.fill(); }
-        else if (p.t === 'smoke') { cx.fillStyle = `rgba(${p.c},${.55 * (1 - u)})`; cx.beginPath(); cx.arc(p.x, p.y, p.r * (.7 + u), 0, 6.3); cx.fill(); }
-        else if (p.t === 'bit') { cx.fillStyle = p.c; cx.globalAlpha = 1 - u * u; cx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+        else if (p.t === 'white') { cx.globalAlpha = .6 * (1 - u) * (1 - u); cx.fillStyle = '#fffdf2'; cx.fillRect(-PX, -PY, W + PX, H + PY); }
+        else if (p.t === 'flame') { const s = u * 4, i = Math.floor(s), r = p.r * (1.05 - u * .6), a = Math.min(1, u * 8) * (1 - u * u); const sw = Math.sin(p.rot + p.age * 9) * .3; cloud(HEAT[Math.min(4, i + 1)], p.v, p.x, p.y, r * 1.15, a, sw, 1.6); if (u < .6) cloud(HEAT[0], p.v, p.x, p.y + r * .3, r * .55, a * (1 - u / .6), sw, 1.4); }
+        else if (p.t === 'hot') {   // lửa nguội dần thành khói
+          const r = p.r * (.55 + .95 * Math.sqrt(u)), h = u / .42, i = Math.min(4, Math.floor(h * 4.2));
+          cloud(p.c, p.v, p.x, p.y, r, .72 * Math.min(1, h) * (1 - u), p.rot); if (h < 1) { cloud(HEAT[Math.min(4, i + 1)], p.v, p.x, p.y, r * 1.05, (1 - h * h) * .95, p.rot); if (h < .55) cloud(HEAT[0], p.v, p.x, p.y, r * .6, 1 - h / .55, p.rot); }
+        }
+        else if (p.t === 'smoke') cloud(p.c, p.v || 0, p.x, p.y, p.r * (.6 + 1.3 * Math.sqrt(u)), (p.a || .55) * Math.min(1, u * 7) * (1 - u), p.rot || 0);
+        else if (p.t === 'spark') { cx.globalAlpha = 1 - u * u; cx.strokeStyle = u < .5 ? '#ffe9a0' : '#ff9a3c'; cx.lineWidth = p.r; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx * .045, p.y - p.vy * .045); cx.stroke(); }
+        else if (p.t === 'bit') { cx.fillStyle = p.c; cx.globalAlpha = 1 - u * u; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot + p.age * 9); cx.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); cx.restore(); }
         else { cx.globalAlpha = Math.min(1, 2.4 * (1 - u)); cx.font = `800 ${p.z}px "Saira Condensed","Arial Narrow",sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.strokeStyle = '#14181f'; cx.strokeText(p.s, p.x, p.y); cx.fillStyle = p.c; cx.fillText(p.s, p.x, p.y); }
       }
-      cx.globalAlpha = 1; parts = parts.filter(p => p.age < p.life);
-      if (heli || rockets.length || parts.length || shake > .2) raf = requestAnimationFrame(frame);
+      cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
+      if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
+      parts = parts.filter(p => p.age < p.life);
+      if (heli || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
       else { raf = 0; host.style.transform = ''; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); }
     }
 
     this.busy = () => !!busy;
-    this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; };
+    this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; burn = []; };
     this.update = (s, o) => {
       S = s; opt = o || opt;
       const key = s.seed + '|' + s.cfg.cols + '|' + s.cfg.depth + '|' + s.cfg.randomMap;
@@ -267,7 +350,7 @@
         if (!svg.querySelector('defs')) svg.insertAdjacentHTML('afterbegin', DEFS);
         set('land', ground(s));
       }
-      paint(); aim();
+      paint(); aim(); if (burn.length && !calm && !raf) { prev = performance.now(); raf = requestAnimationFrame(frame); }
     };
     // Phát hoạt cảnh của s.last. Khi mọi viên đã chạm đất thì gọi done().
     this.play = (s, o, done) => {
@@ -275,12 +358,12 @@
       const l = s.last, w = CTC.WEAPONS[l.weapon], big = !!w.w, rain = w.type === 'rain', job = busy = {};
       pend = new Map(l.cells.map(c => [M.key(c), l.hits.some(h => M.key(h) === M.key(c)) ? 1 : 0]));
       const col = l.team === 'a' ? ['#1f5fe0', '#123f9e'] : ['#e02f2f', '#941616'], mid = c => [c[0] * C + 10, c[1] * C + 10];
-      const groups = l.groups, gap = w.type === 'multi' ? 750 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150; let last = 0;
+      const groups = l.groups, gap = w.type === 'multi' ? 1150 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150; let last = 0;
       rockets = groups.map((g, i) => {
         const a = mid(g[0]), z = mid(g[g.length - 1]), e = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], src = mid(l.from[i]);
-        const dx = e[0] - src[0], side = dx < 0 ? -1 : 1, bow = Math.abs(dx) < 60 ? 70 * side : 0, dur = (big ? 2100 : 1500) + Math.hypot(dx, e[1] - src[1]) * 1.3;
+        const dx = e[0] - src[0], side = dx < 0 ? -1 : 1, bow = Math.abs(dx) < 60 ? 70 * side : 0, dur = ((big ? 2100 : 1500) + Math.hypot(dx, e[1] - src[1]) * 1.3) * ART[w.art].sp;
         last = Math.max(last, i * gap + dur + (big ? g.length * 70 : 0));
-        return { pad: !rain, s: src, e, m: [src[0] + dx * .5 + bow, (src[1] + e[1]) / 2 - 62], cells: g, big, c: col, t0: t0 + i * gap, dur, job };
+        return { pad: !rain, s: src, e, m: [src[0] + dx * .5 + bow, (src[1] + e[1]) / 2 - 62], cells: g, big, art: w.art, c: col, t0: t0 + i * gap, dur, job };
       });
       if (rain) {   // mỗi quả rời trực thăng khi máy bay ngang qua cột mục tiêu
         const d = s.cfg.depth * C, y = l.team === 'a' ? d + C + d * .45 : d * .45, dur = 5600, x0 = -60, x1 = W + 60;
@@ -291,7 +374,7 @@
       if (rain || w.type === 'random') rockets.forEach(q => { q.late = true; });
       let over = false;
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
-      setTimeout(() => job.end(), last + 1100);   // vẫn chạy xong nếu cửa sổ đang bị che
+      setTimeout(() => job.end(), last + (w.art === 'nuke' ? 2400 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
       this.update(s, o); prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
     };
     this.cell = e => { const r = svg.getBoundingClientRect(), k = (W + PX) / r.width, c = [Math.floor(((e.clientX - r.left) * k - PX) / C), Math.floor(((e.clientY - r.top) * k - PY) / C)]; return S && M.teamAt(S.cfg, c) ? c : null; };
@@ -299,20 +382,32 @@
 
   /* ---------- Âm thanh ---------- */
   CTC.Sound = function () {
-    let ac = null; this.on = true;
-    const start = () => { if (!ac) { const A = root.AudioContext || root.webkitAudioContext; if (A) ac = new A(); } if (ac && ac.state === 'suspended') ac.resume(); };
+    let ac = null, out = null; this.on = true;
+    const start = () => { if (!ac) { const A = root.AudioContext || root.webkitAudioContext; if (A) { ac = new A(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); } } if (ac && ac.state === 'suspended') ac.resume(); };
     const noise = (dur, f0, f1, vol) => {
       if (!this.on || !ac || ac.state !== 'running') return;
       const n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'lowpass';
       f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-      s.connect(f).connect(g).connect(ac.destination); s.start();
+      s.connect(f).connect(g).connect(out); s.start();
     };
     const tone = (f, dur, vol, when = 0, type = 'triangle') => {
       if (!this.on || !ac || ac.state !== 'running') return;
-      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
     };
     this.unlock = start; this.launch = big => noise(big ? 1.3 : .7, 700, 3200, big ? .22 : .12); this.boom = big => { noise(big ? 1.5 : .7, big ? 900 : 1500, 60, big ? .7 : .4); tone(big ? 46 : 70, big ? .9 : .4, .5, 0, 'sine'); };
+    this.nuke = () => { noise(.25, 6000, 900, .6); noise(3.6, 700, 35, 1); tone(38, 2.6, .7, 0, 'sine'); tone(27, 3.2, .6, .15, 'sine'); };
+    // Tiếng kêu: giọng răng cưa đi qua ba dải cộng hưởng của nguyên âm "a", cao vọt lên rồi tụt xuống
+    this.scream = (lead, when = 0) => {
+      if (!this.on || !ac || ac.state !== 'running') return;
+      const t = ac.currentTime + when, d = lead ? 1.35 : .5 + Math.random() * .3, p = lead ? .78 : .9 + Math.random() * .5, g = ac.createGain(), vib = ac.createOscillator(), dep = ac.createGain();
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(lead ? 1 : .8, t + .05); g.gain.setValueAtTime(lead ? 1 : .8, t + d * .5); g.gain.exponentialRampToValueAtTime(.001, t + d); g.connect(out);
+      vib.frequency.value = 7.5; dep.gain.value = 13 * p; vib.connect(dep); vib.start(t); vib.stop(t + d);
+      const mix = ac.createGain(); mix.gain.value = .55;
+      for (const det of [0, 14]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(230 * p, t); o.frequency.exponentialRampToValueAtTime(430 * p, t + .09); o.frequency.setValueAtTime(420 * p, t + d * .35); o.frequency.exponentialRampToValueAtTime(130 * p, t + d); dep.connect(o.frequency); o.connect(mix); o.start(t); o.stop(t + d); }
+      for (const [f, q, v] of [[820, 5, 1.6], [1250, 7, 1.1], [2700, 8, .5]]) { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f * (lead ? .92 : 1); b.Q.value = q; k.gain.value = v; mix.connect(b).connect(k).connect(g); }
+      tone(75, .22, .5, when + d * .9, 'sine');   // ngã xuống
+    };
     this.chop = () => noise(.07, 420, 120, .16);
     this.good = () => [523, 659, 784].forEach((f, i) => tone(f, .3, .2, i * .1)); this.bad = () => [220, 165].forEach((f, i) => tone(f, .35, .2, i * .16)); this.win = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .45, .22, i * .15)); this.tick = () => tone(880, .06, .1);
   };

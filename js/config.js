@@ -4,17 +4,18 @@
 
   /* type: 'target' tự chọn n ô | 'random' máy chọn n ô | 'area' một vùng w × h
            'multi' chọn n vùng w × h | 'rain' trực thăng thả n quả dọc bản đồ */
+  // art: hình viên đạn (xem ART trong board.js), càng mạnh càng to
   CTC.WEAPONS = {
-    shot:   { name: 'Bắn thường',     type: 'target', n: 1 },
-    r4:     { name: '4 tia',          type: 'random', n: 4 },
-    r6:     { name: '6 tia',          type: 'random', n: 6 },
-    r8:     { name: '8 tia',          type: 'random', n: 8 },
-    s4:     { name: '4 tia tự chọn',  type: 'target', n: 4 },
-    s6:     { name: '6 tia tự chọn',  type: 'target', n: 6 },
-    s8:     { name: '8 tia tự chọn',  type: 'target', n: 8 },
-    p33:    { name: 'Power 3×3',      type: 'area', w: 3, h: 3 },
-    rain:   { name: 'Mưa đạn',        type: 'rain', n: 16 },
-    cannon: { name: 'Pháo 3×3 bốn phát', type: 'multi', n: 4, w: 3, h: 3 },
+    shot:   { name: 'Bắn thường',     type: 'target', n: 1, art: 'shell' },
+    r4:     { name: '4 tia',          type: 'random', n: 4, art: 'rocket' },
+    r6:     { name: '6 tia',          type: 'random', n: 6, art: 'twin' },
+    r8:     { name: '8 tia',          type: 'random', n: 8, art: 'cruise' },
+    s4:     { name: '4 tia tự chọn',  type: 'target', n: 4, art: 'rocket' },
+    s6:     { name: '6 tia tự chọn',  type: 'target', n: 6, art: 'twin' },
+    s8:     { name: '8 tia tự chọn',  type: 'target', n: 8, art: 'cruise' },
+    p33:    { name: 'Power 3×3',      type: 'area', w: 3, h: 3, art: 'heavy' },
+    rain:   { name: 'Mưa đạn',        type: 'rain', n: 16, art: 'bomb' },
+    cannon: { name: 'Pháo 3×3 bốn phát', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };
   CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'rain'];   // giấu trong nhà
   CTC.BONUS = 'cannon';                                                 // thưởng khi hạ thủ lĩnh
@@ -41,7 +42,7 @@
     skillHouses: 12,       // số nhà trống mỗi đội có giấu kỹ năng, mỗi loại có ít nhất một
     skillWeights: { r4: 28, r6: 18, r8: 10, s4: 20, s6: 10, s8: 5, p33: 6, rain: 3 },   // cho các suất còn lại
     aim: { r4: 65, r6: 60, r8: 55, rain: 45 },   // % mỗi tia ngẫu nhiên nhắm vào ô nhà, còn lại rơi xuống đất trống
-    start: { shot: -1, r4: 0, r6: 0, r8: 0, s4: 0, s6: 0, s8: 0, p33: 0, rain: 0, cannon: 0 },   // -1: vô hạn
+    start: { shot: -1, r4: 1, r6: 0, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, rain: 0, cannon: 0 },   // -1: vô hạn
   };
 
   CTC.NAMES = {

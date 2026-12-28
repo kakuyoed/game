@@ -5,6 +5,7 @@ const { rules: R, map: M, questions: Q, DEFAULTS, WEAPONS: W, KINDS } = globalTh
 const bank = Q.sample();
 const ctx = seed => ({ rng: M.rng(seed), now: 1000, bank });
 const start = (cfg = {}, seed = 1) => {
+  cfg = { start: Object.fromEntries(Object.keys(W).map(k => [k, k === 'shot' ? -1 : 0])), ...cfg };   // kho trống cho dễ đếm
   const c = ctx(seed); let s = R.create({ ...DEFAULTS, ...cfg }, seed);
   for (const a of ['scatter', 'ready', 'scatter', 'ready']) s = R.reduce(s, { type: a }, c);
   return { s, c };
@@ -105,6 +106,10 @@ test('nơi phóng ngẫu nhiên, trên đất trống của đội bắn, không
     s.units.filter(u => u.team === 'a').forEach((u, k) => { u.cell = [14 + k % 4, k >> 2]; u.bid = 'a0'; }); assert.deepEqual(r(i), f);
   }
   assert.ok(seen.size > 60);
+});
+test('mặc định mỗi đội có sẵn một 4 tia và một 4 tia tự chọn', () => {
+  const { s } = start({ start: DEFAULTS.start });
+  for (const t of ['a', 'b']) for (const k in W) assert.equal(s.inv[t][k], k === 'shot' ? -1 : k === 'r4' || k === 's4' ? 1 : 0);
 });
 test('màn chiếu không nhận vị trí quân hay đáp án', () => {
   let { s, c } = start(); s = R.reduce(s, { type: 'ask' }, c); const p = R.publicView(s);

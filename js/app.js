@@ -7,7 +7,7 @@
   const pickKeys = (d, c) => Object.fromEntries(Object.keys(d).map(k => [k, c && k in c ? c[k] : d[k]]));
   const cfgOf = c => ({ ...pickKeys(DEFAULTS, c), ...Object.fromEntries(['start', 'skillWeights', 'aim'].map(k => [k, pickKeys(DEFAULTS[k], (c || {})[k])])) });
   let PROJ = location.hash === '#chieu';
-  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg2', {}));
+  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg3', null) || { ...store.get('cfg2', {}), start: undefined });
   let S = null, rev = 0, sel = null, hover = null, eye = false, zoom = 1, projAt = 0, winHidden = false, view = null;
   const sound = new CTC.Sound(), board = new CTC.Board($('world'), sound);
   const html = (id, h) => { const el = $(id); if (el._h === h) return; const f = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : ''; el._h = h; el.innerHTML = h; if (f && $(f)) $(f).focus(); };
@@ -98,7 +98,7 @@
       const own = Object.keys(W).filter(k => S.inv[a.team][k]), none = Object.keys(W).filter(k => !S.inv[a.team][k]);
       h = PROJ ? `<p class="last"><b>${T(a.team)}</b> chọn ${w.name}</p>${info}` : `<div class="arms"><p class="whose ${a.team}">Kho của<b>${T(a.team)}</b></p>${own.map(k => `<button type="button" id="w-${k}" data-weapon="${k}" aria-pressed="${k === a.weapon}">${icon(k)}<b>${W[k].name}</b><span>${S.inv[a.team][k] < 0 ? 'Vô hạn' : 'Còn ' + S.inv[a.team][k]}</span></button>`).join('')}${none.map(k => `<i class="lack" title="${W[k].name}: chưa có" role="img" aria-label="${W[k].name}: chưa có">${icon(k)}</i>`).join('')}</div>${info}<div class="mc">${auto || w.n === 1 ? '' : '<button type="button" id="d-reset" data-act="reset">Chọn lại</button>'}<button type="button" id="d-fire" class="go fire" data-act="fire" ${auto || n ? '' : 'disabled'}>Khai hỏa</button></div>`;
     } else if (PROJ) h = lastLog;
-    else if (S.phase === 'over') h = lastLog + `<div class="mc">${logB}${winHidden ? '<button type="button" id="d-res" data-do="result">Xem kết quả</button>' : ''}<button type="button" class="go" id="d-new" data-do="new">Trận mới</button></div>`;
+    else if (S.phase === 'over') h = lastLog + `<div class="mc">${logB}${winHidden ? '<button type="button" id="d-res" data-do="result">Xem kết quả</button>' : ''}<button type="button" class="go" id="d-new" data-do="new">Chơi lại</button></div>`;
     else h = lastLog + `<div class="mc">${logB}${S.q ? '<button type="button" class="go" id="d-show" data-do="showq">Hiện câu hỏi</button>' : `<button type="button" class="go" id="d-ask" data-act="ask">Mở câu hỏi ${S.qn + 1}</button>`}</div>`;
     html('dock', h);
   }
@@ -185,14 +185,14 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     open('<h2>Mở màn chiếu</h2><p>Trình duyệt không cho trang tự mở cửa sổ. Hãy mở chính trang này ở một tab hoặc cửa sổ thứ hai, bấm <b>Màn chiếu</b>, rồi chọn nút dưới đây trong tab đó.</p><p>Hai tab tự nối với nhau. Chấm xanh cạnh nút Màn chiếu nghĩa là đã nối.</p><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="mk">Biến tab này thành màn chiếu</button></div>');
     $('mk').onclick = () => { shut(); beProj(); };
   };
+  $('b-new').onclick = () => ask('Chơi lại từ đầu?', 'Trận này sẽ mất. Hai đội giấu quân lại, kỹ năng được chia lại. Câu hỏi và cài đặt giữ nguyên.', 'Chơi lại', () => { if (!$('bank').hidden) $('q-back').click(); $('got').hidden = true; fresh(); });
   $('b-game').onclick = () => {
     const slot = store.get('slot', null);
-    open(`<h2>Trận đấu</h2><p>Trận đang chơi tự lưu trong trình duyệt này. File lưu có vị trí quân, đừng mở khi đang chiếu.</p><div class="mc" style="justify-content:flex-start"><button type="button" id="g-save">Lưu trận</button><button type="button" id="g-load" ${slot ? '' : 'disabled'}>Tải trận đã lưu</button><button type="button" id="g-exp">Xuất trận</button><button type="button" id="g-imp">Nhập trận</button></div><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="g-new">Trận mới</button></div>`);
+    open(`<h2>Lưu, tải trận</h2><p>Trận đang chơi tự lưu trong trình duyệt này. File lưu có vị trí quân, đừng mở khi đang chiếu.</p><div class="mc" style="justify-content:flex-start"><button type="button" id="g-save">Lưu trận</button><button type="button" id="g-load" ${slot ? '' : 'disabled'}>Tải trận đã lưu</button><button type="button" id="g-exp">Xuất trận</button><button type="button" id="g-imp">Nhập trận</button></div><div class="mc"><button type="button" data-x>Đóng</button></div>`);
     $('g-save').onclick = () => { shut(); if (store.set('slot', S)) say('Đã lưu trận'); else say('Trình duyệt không cho lưu. Hãy dùng Xuất trận.', true); };
     $('g-load').onclick = () => ask('Tải trận đã lưu?', 'Trận đang chơi sẽ bị thay bằng trận đã lưu.', 'Tải trận', () => { try { load(slot); say('Đã tải trận'); } catch (e) { say(e.message, true); } });
     $('g-exp').onclick = () => copyBox('Xuất trận', 'Sao chép đoạn này và cất vào một file .json.', JSON.stringify(S));
     $('g-imp').onclick = () => pasteBox('Nhập trận', 'Chọn file hoặc dán nội dung đã xuất.', '', t => { let d; try { d = JSON.parse(t); } catch (e) { throw new Error('Đây không phải JSON hợp lệ.'); } load(d); shut(); });
-    $('g-new').onclick = () => ask('Bắt đầu trận mới?', 'Trận đang chơi sẽ mất nếu chưa lưu.', 'Trận mới', fresh);
   };
   function load(d) {
     const ok = d && d.v === 2 && ['setup', 'battle', 'over'].includes(d.phase) && d.cfg && Array.isArray(d.buildings) && d.buildings.every(b => KINDS[b.kind] && ['a', 'b'].includes(b.team) && [b.x, b.y, b.w, b.h].every(Number.isInteger) && b.hit) && Array.isArray(d.units) && ['a', 'b'].every(t => d.units.some(u => u.team === t && u.type === 'leader')) && Array.isArray(d.log) && d.inv && Array.isArray(d.drops) && Array.isArray(d.scars) && Number.isInteger(d.cfg.cols) && Number.isInteger(d.cfg.depth);
@@ -210,7 +210,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   const val = k => k.split('.').reduce((o, p) => o[p], cfg);
   $('b-set').onclick = () => {
     open('<h2>Cài đặt</h2><form id="sf">' + FIELDS.map(([k, l, a, b]) => k === 'h' ? `</div><h3>${l}</h3><div class="opts">` : `<label for="c-${k}">${l}</label>` + (typeof a === 'object' ? `<select id="c-${k}">${Object.entries(a).map(([v, t]) => `<option value="${v}" ${val(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : a === undefined ? `<input type="checkbox" id="c-${k}" ${val(k) ? 'checked' : ''}>` : `<input type="number" id="c-${k}" min="${a}" max="${b}" step="1" value="${val(k)}" required>`)).join('').replace('</div>', '') + '</div><div class="mc"><button type="button" data-x>Thôi</button><button type="button" id="sd">Về mặc định</button><button class="go">Lưu</button></div></form>');
-    const save = c => { cfg = c; store.set('cfg2', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
+    const save = c => { cfg = c; store.set('cfg3', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
     $('sd').onclick = () => save(cfgOf({}));
     $('sf').onsubmit = e => { e.preventDefault(); const c = structuredClone(cfg); for (const [k, , a] of FIELDS) if (k !== 'h') { const el = $('c-' + k), v = el.type === 'checkbox' ? el.checked : typeof a === 'object' ? el.value : Number(el.value), p = k.split('.'); if (p[1]) c[p[0]][p[1]] = v; else c[k] = v; } save(c); };
   };
