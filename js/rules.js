@@ -72,6 +72,8 @@
   }
 
   /* ---------- Tấn công ---------- */
+  // Kỹ năng nằm ở đúng một ô trong nhà
+  R.skillCell = b => b.skillCell || [b.x + b.w - 1, b.y + b.h - 1];
   R.targetable = (s, c) => {
     if (!s.attack || M.teamAt(s.cfg, c) !== other(s.attack.team)) return false;
     const b = M.at(s, c);
@@ -112,22 +114,22 @@
     const groups = spots.length ? spots : cells.map(c => [c]);
     s.shots[team]++;
 
-    const hits = [], hurt = new Set(), killed = [];
+    const hits = [], hurt = new Set(), killed = [], items = [], got = [];
     for (const c of cells) {
       const b = M.at(s, c), k = M.key(c);
       if (!b) { if (!s.scars.some(x => M.key(x) === k)) s.scars.push(c); continue; }
       if (R.dead(s, b) || (b.hit[k] || 0) >= s.cfg.hpPerCell) continue;
       b.hit[k] = (b.hit[k] || 0) + 1; hits.push(c); hurt.add(b);
+      if (b.skill && M.key(R.skillCell(b)) === k) {   // trúng ô có kỹ năng là nhận ngay, không cần sập nhà
+        if (s.inv[team][b.skill] >= 0) s.inv[team][b.skill]++;
+        const g = { bid: b.id, cell: c, item: b.skill }; s.drops.push(g); got.push(g); items.push(b.skill); delete b.skill; delete b.skillCell;
+      }
       if (s.cfg.death === 'cell' && b.hit[k] >= s.cfg.hpPerCell) { const u = unitAt(s, c); if (u && u.alive) { u.alive = false; killed.push(u); } }
     }
-    const razed = [...hurt].filter(b => R.dead(s, b)), items = [];
+    const razed = [...hurt].filter(b => R.dead(s, b));
     for (const b of razed) {
       const inside = s.units.filter(u => u.bid === b.id);
       inside.forEach(u => { if (u.alive) { u.alive = false; killed.push(u); } });
-      if (b.skill && !inside.length) {
-        if (s.inv[team][b.skill] >= 0) s.inv[team][b.skill]++;
-        s.drops.push({ bid: b.id, item: b.skill }); items.push(b.skill);
-      }
     }
     const lead = killed.find(u => u.type === 'leader'), bonus = lead && s.cfg.leader === 'bonus' && R.alive(s, foe).length ? CTC.BONUS : null;
     if (bonus && s.inv[team][bonus] >= 0) s.inv[team][bonus]++;
@@ -136,7 +138,7 @@
     killed.forEach(u => log(s, team, (u.type === 'leader' ? 'Thủ lĩnh ' : 'Lính ') + u.name + ' của ' + tl(foe) + ' bị loại.'));
     if (bonus) log(s, team, T(team) + ' được thưởng ' + W[bonus].name + ' vì hạ thủ lĩnh.');
     items.forEach(i => log(s, team, T(team) + ' nhặt được ' + W[i].name + '.'));
-    s.last = { seq: (s.last ? s.last.seq : 0) + 1, team, weapon, cells, groups, from: launchPads(s, team, groups.length, ctx.rng), hits, bonus, razed: razed.map(b => b.id), killed: killed.map(u => u.id), items };
+    s.last = { seq: (s.last ? s.last.seq : 0) + 1, team, weapon, cells, groups, from: launchPads(s, team, groups.length, ctx.rng), hits, bonus, razed: razed.map(b => b.id), killed: killed.map(u => u.id), items, got };
     s.attack = null; s.q = null; s.step = 'idle';
 
     if (lead && s.cfg.leader === 'win') end(s, team, 'Thủ lĩnh ' + lead.name + ' của ' + tl(foe) + ' bị loại.');
@@ -165,7 +167,7 @@
     for (const t of ['a', 'b']) {
       const empty = mix(s.buildings.filter(b => b.team === t && !s.units.some(u => u.bid === b.id)), rnd).slice(0, s.cfg.skillHouses);
       const bag = mix(CTC.SKILLS.slice(), rnd); while (bag.length < empty.length) bag.push(weighted(s.cfg.skillWeights, rnd));
-      empty.forEach((b, i) => { b.skill = bag[i]; });
+      empty.forEach((b, i) => { b.skill = bag[i]; const cs = M.cells(b); b.skillCell = cs[Math.floor(rnd() * cs.length)]; });
     }
   }
   // Máy chọn n ô: mỗi tia có p% nhắm vào ô nhà còn nguyên, còn lại rơi xuống đất trống. Không trùng ô.
@@ -243,7 +245,7 @@
   R.publicView = s => {
     const p = structuredClone(s);
     if (s.phase !== 'over') p.units.forEach(u => { if (u.alive) { u.cell = null; u.bid = null; } });
-    p.buildings.forEach(b => { if (!R.dead(s, b)) delete b.skill; });
+    p.buildings.forEach(b => { delete b.skill; delete b.skillCell; });
     if (p.q && p.step !== 'reveal') delete p.q.correctAnswer;
     delete p.used;
     return p;

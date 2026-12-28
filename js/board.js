@@ -112,15 +112,14 @@
         const b = shown(raw), max = R.maxHp(S, b), hp = R.hp(S, b);
         if (hp <= 0) {
           gone.add(b.id); h += ruin(b);
-          const d = S.drops.find(x => x.bid === b.id);
-          if (d) h += crate(d.item, (b.x + (b.w >> 1)) * C + 2, (b.y + (b.h >> 1)) * C + 2, 16);
           continue;
         }
         h += house(b);
-        if (raw.skill && opt.skills && opt.skills()) h += crate(raw.skill, (b.x + b.w - 1) * C + 4, (b.y + b.h - 1) * C + 4, 12);
+        if (raw.skill && opt.skills && opt.skills()) h += crate(raw.skill, R.skillCell(raw)[0] * C + 3, R.skillCell(raw)[1] * C + 3, 14);
         for (const k in b.hit) h += hurt(k.split(',').map(Number));
         if (hp < max) { const x = b.x * C - 1, y = Math.max(-1, b.y * C - 6); h += rc(x, y, 24, 11, '#14181f', 'rx="3"') + `<text x="${x + 12}" y="${y + 8.5}" class="hp">${hp}/${max}</text>`; }
       }
+      for (const d of S.drops) { const b = S.buildings.find(x => x.id === d.bid), c = d.cell || R.skillCell(b); if (!pend.has(M.key(c))) h += crate(d.item, c[0] * C + 2, c[1] * C + 2, 16); }
       set('build', h);
       set('scar', S.scars.filter(c => !pend.has(M.key(c))).map(c => { const x = c[0] * C + 10, y = c[1] * C + 10; return ci(x, y, 6.5, '#2b1d14', 'fill-opacity=".35"') + ci(x, y, 3.8, '#1a110c', 'fill-opacity=".5"'); }).join(''));
       for (const u of S.units) if (u.cell) {
@@ -175,6 +174,8 @@
     function strike(c, big) {
       const k = M.key(c); if (!pend.has(k)) return; const hit = S.last && S.last.hits.some(x => M.key(x) === k), b = hit && M.at(S, c), was = b && R.hp(S, shown(b)) > 0;
       pend.delete(k); boom(c[0] * C + 10, c[1] * C + 10, big, hit);
+      const g = S.last && (S.last.got || []).find(x => M.key(x.cell) === k);
+      if (g) { const x = c[0] * C + 10, y = c[1] * C + 10; sound.good(); parts.push({ t: 'ring', x, y, r: 60, life: .9, age: 0, c: '#ffd21f' }, { t: 'text', x: Math.max(60, Math.min(W - 60, x)), y: y + 26, vy: -7, life: 2.2, age: 0, s: 'Nhặt ' + CTC.WEAPONS[g.item].name + '!', c: '#ffe11f', z: 19 }); }
       if (was && R.hp(S, shown(b)) <= 0) {
         sound.boom(true); shake = calm ? 0 : 7;
         const X = (b.x + b.w / 2) * C, Y = (b.y + b.h / 2) * C;

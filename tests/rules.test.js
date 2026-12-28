@@ -85,6 +85,13 @@ test('nhà sập thì người trong đó chết, không rơi đồ; nhà có k�
   const full = all(s, c, b); assert.ok(!full.units.find(x => x.id === 'bu1').alive); assert.equal(full.drops.length, 0);
   const k = s.buildings.find(x => x.team === 'b' && x.skill && x !== b), got = all(s, c, k); assert.deepEqual(got.last.items, [k.skill]); assert.equal(got.inv.a[k.skill], 1);
 });
+test('trúng ô có kỹ năng là nhận ngay dù nhà chưa sập; trúng ô khác thì không', () => {
+  let { s, c } = start(); s = toAttack(s, c); let n = 0;
+  for (const b of s.buildings.filter(x => x.team === 'b' && x.skill && x.w * x.h > 1)) for (const cell of M.cells(b)) {
+    const on = M.key(cell) === M.key(b.skillCell), q = shoot(s, c, [cell]); assert.deepEqual(q.last.items, on ? [b.skill] : []); assert.equal(q.inv.a[b.skill], on ? 1 : 0); assert.ok(!R.dead(q, q.buildings.find(x => x.id === b.id))); n++;
+  }
+  assert.ok(n > 4);
+});
 test('hạ thủ lĩnh: được thưởng pháo và chơi tiếp; bật luật cũ thì thắng ngay', () => {
   for (const leader of ['bonus', 'win']) { let { s, c } = start({ leader }); s = toAttack(s, c); const b = s.buildings.find(x => x.team === 'b' && x.kind === 'small');
     s.units.forEach(x => { if (x.bid === b.id) x.bid = x.cell = null; }); Object.assign(s.units.find(x => x.id === 'bu0'), { bid: b.id, cell: [b.x, b.y] });

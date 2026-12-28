@@ -39,13 +39,15 @@
     } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; }
     render();
   }
+  let gotT = 0;
   function report(l) {
     const p = [], one = u => S.units.find(x => x.id === u);
     if (l.razed.length) p.push('phá ' + l.razed.length + ' nhà');
     const lead = l.killed.map(one).find(u => u && u.type === 'leader'); if (lead) p.push('hạ thủ lĩnh ' + lead.name); else if (l.killed.length) p.push('hạ ' + l.killed.length + ' lính');
-    if (l.items.length) p.push('nhặt ' + l.items.map(i => W[i].name).join(', '));
-    if (l.bonus) p.push('thưởng ' + W[l.bonus].name);
     say(T(l.team) + ' ' + (p.length ? p.join(', ') : l.hits.length ? 'trúng ' + l.hits.length + ' ô nhà' : 'bắn trượt hết'));
+    const g = [...l.items, ...(l.bonus ? [l.bonus] : [])]; if (!g.length) return;
+    $('got').className = l.team; $('got').innerHTML = `<h3>${T(l.team)} nhận được kỹ năng!</h3><div>${g.map(i => `<p>${icon(i)}<b>${W[i].name}</b></p>`).join('')}</div><small>${l.bonus ? 'Có pháo thưởng vì hạ thủ lĩnh. ' : ''}Dùng được từ lượt bắn sau của ${tl(l.team)}.</small>`;
+    $('got').hidden = S.phase === 'over'; clearTimeout(gotT); gotT = setTimeout(() => { $('got').hidden = true; }, 5500);
   }
   function commit(n) { rev = Math.max(rev + 1, Date.now()); accept(n); if (!store.set('auto', S)) say('Trình duyệt không cho lưu trận. Hãy dùng Xuất trận.', true); link.send({ state: R.publicView(S), rev }); }
   function act(type, a) {
@@ -57,15 +59,17 @@
 
   /* ---------- Vẽ giao diện ---------- */
   const cellOf = u => u.cell ? M.label(u.cell) : 'Chưa đặt';
+  const have = (s, t) => Object.values(s.inv[t]).reduce((n, v) => n + Math.max(0, v), 0);
   function team(s, t) {
     const sol = s.units.filter(u => u.team === t && u.type !== 'leader').sort((a, b) => b.alive - a.alive), n = sol.filter(u => u.alive).length, l = s.units.find(u => u.team === t && u.type === 'leader');
-    return `<section class="team ${t}" aria-label="${T(t)}">${face(1, 'chief' + (l.alive ? '' : ' gone'))}<h2>${T(t)}</h2><ul class="squad" aria-label="Còn ${n} lính trên ${sol.length}">${sol.map(u => `<li class="${u.alive ? '' : 'dead'}">${face(0)}</li>`).join('')}</ul><p class="homes men"><b>${n}</b>/${sol.length} lính</p><p class="homes"><b>${R.homes(s, t)}</b>/${s.buildings.filter(b => b.team === t).length} nhà</p>${PROJ ? '' : `<button type="button" class="kit" popovertarget="kit-${t}">Vũ khí</button>`}</section>`;
+    return `<section class="team ${t}" aria-label="${T(t)}">${face(1, 'chief' + (l.alive ? '' : ' gone'))}<h2>${T(t)}</h2><ul class="squad" aria-label="Còn ${n} lính trên ${sol.length}">${sol.map(u => `<li class="${u.alive ? '' : 'dead'}">${face(0)}</li>`).join('')}</ul><p class="homes men"><b>${n}</b>/${sol.length} lính</p><p class="homes"><b>${R.homes(s, t)}</b>/${s.buildings.filter(b => b.team === t).length} nhà</p>${PROJ ? `<p class="kit own">Kỹ năng <b>${have(s, t)}</b></p>` : `<button type="button" class="kit" popovertarget="kit-${t}">Kỹ năng <b>${have(s, t)}</b></button>`}</section>`;
   }
   function render() {
     if (!S) return;
     document.body.classList.toggle('proj', PROJ);
     const s = view || S, setup = S.phase === 'setup', busy = board.busy();
     if (!busy) board.update(S, opts());
+    if (busy || setup || S.q || S.attack) $('got').hidden = true;
     $('cover').hidden = !(PROJ && setup); $('battle').hidden = (PROJ && setup) || !$('bank').hidden;
     $('score').hidden = setup; $('secret').hidden = !setup;
     $('b-eye').hidden = setup; $('b-eye').setAttribute('aria-pressed', eye); $('b-snd').setAttribute('aria-pressed', soundOn);
@@ -73,7 +77,7 @@
     if (!setup) {
       const q = S.q, l = S.last, m = busy ? [l.team, 'Câu ' + S.qn, T(l.team) + ' đang bắn'] : S.phase === 'over' ? [S.winner, 'Kết thúc', S.winner ? T(S.winner) + ' thắng' : 'Hòa'] : S.attack ? [S.attack.team, 'Câu ' + S.qn, T(S.attack.team) + ' được bắn'] : q && S.step === 'question' ? [q.turn, 'Câu ' + q.n, T(q.turn) + ' trả lời'] : q ? [q.winner, 'Câu ' + q.n, q.winner ? T(q.winner) + ' đúng' : 'Cả hai đều sai'] : [null, 'Câu ' + (S.qn + 1), 'Sắp bắt đầu'];
       html('score', team(s, 'a') + `<div class="mid"><p class="${m[0] ? 'on' : ''}"><b>${m[1]}</b>${m[2]}</p></div>` + team(s, 'b'));
-      for (const t of ['a', 'b']) html('kit-' + t, `<h3>Kho vũ khí ${tl(t)}</h3><ul class="inv">${Object.keys(W).map(k => `<li class="${s.inv[t][k] ? '' : 'none'}">${icon(k)}<span>${W[k].name}</span><b>${s.inv[t][k] < 0 ? 'Vô hạn' : s.inv[t][k]}</b></li>`).join('')}</ul>`);
+      for (const t of ['a', 'b']) html('kit-' + t, `<h3>Kho kỹ năng ${tl(t)}</h3><ul class="inv">${Object.keys(W).map(k => `<li class="${s.inv[t][k] ? '' : 'none'}">${icon(k)}<span>${W[k].name}</span><b>${s.inv[t][k] < 0 ? 'Vô hạn' : s.inv[t][k]}</b></li>`).join('')}</ul>`);
       html('loglist', s.log.map(x => `<li class="${x.team || ''}"><b>${x.n ? 'Câu ' + x.n : ''}</b><span>${esc(x.text)}</span></li>`).join(''));
     } else html('secret', `Màn riêng của MC, đừng chiếu màn này. Đang giấu quân cho ${tl(S.setupTeam)}: chọn một người, rồi bấm vào đúng ô nhà.`);
     dock(s, busy); question(); victory(busy);
@@ -91,8 +95,8 @@
       const a = S.attack, w = W[a.weapon], auto = w.type === 'random' || w.type === 'rain', multi = w.type === 'multi';
       const n = multi ? a.spots.length : a.cells.length, max = w.type === 'area' ? w.w * w.h : w.n;
       const info = auto ? `<p class="count"><b>${w.n}</b> ô ngẫu nhiên</p>` : `<p class="count"><b>${n}</b>/${max} ${multi ? 'vị trí' : 'ô'}</p>`;
-      const own = Object.keys(W).filter(k => S.inv[a.team][k]);
-      h = PROJ ? `<p class="last"><b>${T(a.team)}</b> chọn ${w.name}</p>${info}` : `<div class="arms">${own.map(k => `<button type="button" id="w-${k}" data-weapon="${k}" aria-pressed="${k === a.weapon}">${icon(k)}<b>${W[k].name}</b><span>${S.inv[a.team][k] < 0 ? 'Vô hạn' : 'Còn ' + S.inv[a.team][k]}</span></button>`).join('')}</div>${info}<div class="mc">${auto || w.n === 1 ? '' : '<button type="button" id="d-reset" data-act="reset">Chọn lại</button>'}<button type="button" id="d-fire" class="go fire" data-act="fire" ${auto || n ? '' : 'disabled'}>Khai hỏa</button></div>`;
+      const own = Object.keys(W).filter(k => S.inv[a.team][k]), none = Object.keys(W).filter(k => !S.inv[a.team][k]);
+      h = PROJ ? `<p class="last"><b>${T(a.team)}</b> chọn ${w.name}</p>${info}` : `<div class="arms"><p class="whose ${a.team}">Kho của<b>${T(a.team)}</b></p>${own.map(k => `<button type="button" id="w-${k}" data-weapon="${k}" aria-pressed="${k === a.weapon}">${icon(k)}<b>${W[k].name}</b><span>${S.inv[a.team][k] < 0 ? 'Vô hạn' : 'Còn ' + S.inv[a.team][k]}</span></button>`).join('')}${none.map(k => `<i class="lack" title="${W[k].name}: chưa có" role="img" aria-label="${W[k].name}: chưa có">${icon(k)}</i>`).join('')}</div>${info}<div class="mc">${auto || w.n === 1 ? '' : '<button type="button" id="d-reset" data-act="reset">Chọn lại</button>'}<button type="button" id="d-fire" class="go fire" data-act="fire" ${auto || n ? '' : 'disabled'}>Khai hỏa</button></div>`;
     } else if (PROJ) h = lastLog;
     else if (S.phase === 'over') h = lastLog + `<div class="mc">${logB}${winHidden ? '<button type="button" id="d-res" data-do="result">Xem kết quả</button>' : ''}<button type="button" class="go" id="d-new" data-do="new">Trận mới</button></div>`;
     else h = lastLog + `<div class="mc">${logB}${S.q ? '<button type="button" class="go" id="d-show" data-do="showq">Hiện câu hỏi</button>' : `<button type="button" class="go" id="d-ask" data-act="ask">Mở câu hỏi ${S.qn + 1}</button>`}</div>`;
