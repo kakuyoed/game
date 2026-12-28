@@ -13,7 +13,7 @@
   CTC.glyph = id => {
     const w = CTC.WEAPONS[id], st = 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round"';
     if (id === 'shot') return ci(12, 12, 3, 'currentColor') + ci(12, 12, 7, 'none', st) + pa('M12 2v5M12 17v5M2 12h5M17 12h5', 'none', st);
-    if (w.art === 'arrow') return pa('M4 3v11M9 6v11M15 3v11M20 6v11', 'none', st) + pa('M1.6 12.5h4.8L4 17.5zM6.6 15.5h4.800L9 20.5zM12.6 12.5h4.8L15 17.5zM17.6 15.5h4.8L20 20.5z', 'currentColor') + pa('M1.5 22.5h21', 'none', st);
+    if (w.type === 'random' && w.art === 'bomb') return [[5, 6.5], [12, 11], [19, 6]].map(([x, y]) => pa(`M${x - 2.6} ${y - 5}h5.2l-1.2 2.6h-2.8z`, 'currentColor') + `<ellipse cx="${x}" cy="${y + 1.4}" rx="2.7" ry="4.2" fill="currentColor"/>`).join('') + pa('M2 21.5h20M6 21l-1.500-4M18 21l1.500-4M12 21v-2', 'none', st);
     if (w.type === 'random') return rc(1.8, 4, 20.4, 16, 'none', 'rx="4" ' + st) + dots(w.n, w.n > 6 ? 1.6 : 1.9);
     if (w.type === 'target') return pa('M2 7V3h4M18 3h4v4M22 17v4h-4M6 21H2v-4', 'none', st) + dots(w.n, w.n > 6 ? 1.7 : 2.1);
     if (w.art === 'meteor') return ci(8.5, 15.5, 5.6, 'currentColor') + pa('M12 9L19 2M15.5 12L22 5.5M8 8L12.5 3.5', 'none', st) + ci(7, 14.5, 1.4, '#fff') + ci(10.3, 17.2, 1, '#fff');
@@ -229,7 +229,7 @@
         if (g.k === 1 && u > .3 && u < .8) dye(g.x, g.y, g.r * .9, [dt * 1.1, dt * .35 * (1 - u), 0, 0]);
         if (g.k === 4) { under.push([g.x, g.y, g.r, g.r * .85, g.rot, 4, u, g.seed, g.heat, g.al, 0, 0]); continue; } g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= 1 - 1.5 * dt; g.vy *= 1 - .9 * dt; g.rot += g.spin * dt; quads.push([g.x, g.y, g.r, g.r, g.rot, g.k, u, g.seed, g.k === 3 ? 0 : g.heat, g.al, 0, 0]); }
       gas = gas.filter(g => g.age < g.life);
-      for (const q of rockets) if (q.now && !q.done) { const [x, y, a, z] = q.now, A = ART[q.art], v = q.art === 'meteor' ? 130 : q.art === 'arrow' ? 26 : 60; push(x, y, A.w * z * 2.2, Math.cos(a) * v * dt * 9, Math.sin(a) * v * dt * 9); if (q.art === 'meteor') dye(x - Math.cos(a) * 22, y - Math.sin(a) * 22, 14 * z, [dt * 5, dt * 4, 0, 0]); if (!A.tail) continue; const len = A.tail * z, back = len + (q.art === 'arrow' ? -A.L * .5 : q.art === 'meteor' ? -A.L * .1 : A.L * .55) * z, X = x - Math.cos(a) * back, Y = y - Math.sin(a) * back; quads.push([X, Y, len, A.w * (A.hug || 1.9) * z, a, 2, 0, q.seed, A.heat || 1.1, A.al || 1, 0, 0]); lights.push([x, y, q.art === 'meteor' ? 95 : q.big ? 80 : q.art === 'arrow' ? 22 : 48, q.art === 'arrow' ? .5 : 1.1]); }
+      for (const q of rockets) if (q.now && !q.done) { const [x, y, a, z] = q.now, A = ART[q.art], v = q.art === 'meteor' ? 130 : 60; push(x, y, A.w * z * 2.2, Math.cos(a) * v * dt * 9, Math.sin(a) * v * dt * 9); if (q.art === 'meteor') dye(x - Math.cos(a) * 22, y - Math.sin(a) * 22, 14 * z, [dt * 5, dt * 4, 0, 0]); if (!A.tail) continue; const len = A.tail * z, back = len + (q.art === 'meteor' ? -A.L * .1 : A.L * .55) * z, X = x - Math.cos(a) * back, Y = y - Math.sin(a) * back; quads.push([X, Y, len, A.w * (A.hug || 1.9) * z, a, 2, 0, q.seed, A.heat || 1.1, A.al || 1, 0, 0]); lights.push([x, y, q.art === 'meteor' ? 95 : q.big ? 80 : 48, 1.1]); }
       for (const p of parts) if (p.age >= 0 && p.age < p.life) { const u = p.age / p.life;
         if (p.t === 'light') lights.push([p.x, p.y, p.r * 1.15, 1.5 * (1 - u) * (1 - u) * rnd(.9, 1)]);
         else if (p.t === 'wave' && p.r > 34) shocks.push([p.x, p.y, p.r * 1.35 * (1 - Math.pow(1 - u, 2.2)) + 2, Math.pow(1 - u, 1.4) * Math.min(1.15, .3 + p.r / 150)]); }
@@ -300,15 +300,18 @@
       if (!fx) add(22, () => blob({ t: 'hot', x, y, ...spray(10, 80, 18), wind: 8, r: rnd(8, 15), life: rnd(1.1, 2.1), c: SOOT }));
       add(30, () => ({ t: 'spark', x, y, ...spray(80, 230, 50), g: 170, r: rnd(1, 2), life: rnd(.5, 1.2) })); chunks(x, y, 11, 115, '#3a2a22');
     }
-    function arrowHit(q) {   // mũi tên cắm phập xuống, đuôi còn rung
-      const [x, y] = q.e; sound.thud(); parts.push({ t: 'stuck', x, y, a: q.now ? q.now[2] : 1, c: q.c[0], z: q.mark ? 1.35 : .9, life: 5.5, age: 0 });
-      add(3, () => ({ t: 'spark', x, y, ...spray(20, 70, 26), g: 150, r: .9, life: rnd(.25, .5) })); add(2, () => blob({ t: 'smoke', x, y, ...spray(4, 16, 8), r: rnd(2.5, 4.5), life: rnd(.5, .9), c: DUST, a: .6 }));
-      if (q.mark) q.mark.hit = performance.now();
-      q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); });
+    function blast([x, y]) {   // bom rải: quả nào cũng nổ thành cầu lửa, kể cả khi rơi xuống đất trống
+      shake = Math.max(shake, calm ? 0 : 5); punch = Math.max(punch, .007);
+      parts.push({ t: 'flash', x, y, r: 58, life: .22, age: 0 }, { t: 'light', x, y, r: 125, life: .9, age: 0 }, { t: 'ring', x, y, r: 46, life: .4, age: 0, c: '#ffd98a' }, { t: 'wave', x, y, r: 54, life: .8, age: 0 });
+      puffs(1, () => ({ k: 4, x, y, vy: 0, r: 22, life: 5, heat: 1.3, spin: 0 }));
+      puffs(low ? 2 : 4, i => { const a = i * 2.1 + rnd(-.4, .4), v = i ? rnd(12, 26) : 0; return { x: x + Math.cos(a) * v * .35, y: y + Math.sin(a) * v * .3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - 12, r: i ? rnd(16, 23) : 34, life: rnd(1, 1.6), heat: 1.35, age: -i * .025 }; });
+      puffs(low ? 2 : 4, i => { const a = i * 1.57 + .5; return { k: 3, x: x + Math.cos(a) * 11, y: y + Math.sin(a) * 8, vx: Math.cos(a) * 46, vy: Math.sin(a) * 32, r: rnd(13, 19), life: rnd(.7, 1.1), al: .6 }; });
+      if (!fx) add(10, () => blob({ t: 'hot', x, y, ...spray(8, 52, 14), wind: 8, r: rnd(5, 10), life: rnd(.8, 1.5), c: SOOT }));
+      add(16, () => ({ t: 'spark', x, y, ...spray(60, 180, 40), g: 170, r: rnd(.9, 1.7), life: rnd(.4, 1) })); chunks(x, y, 5, 80, '#3a2a22');
     }
     function land1(q) {
       const nuke = q.art === 'nuke' || q.art === 'mega'; eye = q.e;
-      if (q.art === 'arrow') { arrowHit(q); return; }
+      if (q.mark) { q.mark.hit = performance.now(); sound.boom(false); blast(q.e); q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); }); return; }
       sound[nuke ? 'nuke' : 'boom'](q.big);
       if (nuke) mushroom(q.e, q.art === 'mega' ? 1.55 : 1); else if (q.art === 'meteor') impact(q.e); else if (q.big) fireball(q.e);
       q.cells.forEach((c, i) => setTimeout(() => { if (busy === q.job) strike(c, q.big); }, q.big ? 60 + Math.hypot(c[0] * C + 10 - q.e[0], c[1] * C + 10 - q.e[1]) * 9 : 0));   // sóng nổ lan từ tâm ra
@@ -379,7 +382,7 @@
     const ART = {
       shell: { L: 7, w: 3.3, fl: 0, sp: .72 }, rocket: { L: 11, w: 3.1, fl: 1, sp: 1, tail: 20 }, twin: { L: 13.5, w: 3.6, fl: 1.15, sp: 1, tail: 26 }, cruise: { L: 16, w: 3.8, fl: 1, sp: 1.05, tail: 28 },
       heavy: { L: 21, w: 6, fl: 1.25, sp: 1, tail: 44 }, bomb: { L: 9, w: 4.4, fl: 0, sp: 1 }, nuke: { L: 17, w: 9, fl: .8, sp: 1.15, tail: 40 }, mega: { L: 23, w: 12, fl: 0, sp: 1 },
-      arrow: { L: 9, w: 1.6, fl: 0, sp: 1, tail: 9, hug: 1.8, heat: .8, al: .6 }, meteor: { L: 13, w: 11, fl: 0, sp: 1, tail: 62, hug: 1.9, heat: 1.35 },
+      meteor: { L: 13, w: 11, fl: 0, sp: 1, tail: 62, hug: 1.9, heat: 1.35 },
     };
     const steel = (w, a, b, c) => { const g = cx.createLinearGradient(0, -w, 0, w); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, c); return g; };
     const poly = (p, f) => { cx.fillStyle = f; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); cx.fill(); cx.stroke(); };
@@ -391,10 +394,6 @@
         cx.fillStyle = fill; cx.beginPath(); cx.moveTo(-L, -w); cx.lineTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.lineTo(-L, w); cx.closePath(); cx.fill(); cx.stroke();
         cx.fillStyle = nose; cx.beginPath(); cx.moveTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.closePath(); cx.fill();
       };
-      if (q.art === 'arrow') {
-        cx.lineCap = 'round'; for (const [c, w2] of [['#14181f', 2.6], ['#d9a866', 1.3]]) { cx.strokeStyle = c; cx.lineWidth = w2; cx.beginPath(); cx.moveTo(-L, 0); cx.lineTo(L * .7, 0); cx.stroke(); }
-        cx.strokeStyle = '#14181f'; cx.lineWidth = .7; both(() => poly([[-L, 0], [-L - 2.5, -2.6], [-L + 2.5, -2.6], [-L + 4.5, 0]], hot)); poly([[L * .6, -2.2], [L + 2, 0], [L * .6, 2.2]], '#eef2f7'); cx.restore(); return;
-      }
       if (q.art === 'meteor') {   // tảng đá nứt nẻ rực lửa, vừa bay vừa xoay
         cx.rotate(performance.now() / 260 + q.seed); const R0 = M.rng(Math.floor(q.seed * 99)), pts = Array.from({ length: 11 }, (_, i) => { const a2 = i / 11 * 6.283, d = w * (.78 + R0() * .4); return [Math.cos(a2) * d, Math.sin(a2) * d]; });
         const g = cx.createRadialGradient(w * .3, 0, 1, 0, 0, w * 1.2); g.addColorStop(0, '#8a5a3c'); g.addColorStop(.6, '#4a3026'); g.addColorStop(1, '#ff7a1a'); poly(pts, g);
@@ -472,7 +471,7 @@
       for (const p of parts) if (p.age >= 0) { const u = p.age / p.life; if (p.t === 'light') glow(p.x, p.y, p.r * (.75 + .25 * u), (1 - u) * (1 - u) * (.45 + dusk) * rnd(.88, 1) * (fx ? .45 : 1)); else if (p.t === 'wave' && u < 1) { const r = p.r * (1 - Math.pow(1 - u, 2.4)), g = cx.createRadialGradient(p.x, p.y, r * .55, p.x, p.y, r); g.addColorStop(0, `rgba(${DUST},0)`); g.addColorStop(.75, `rgba(${DUST},${.5 * (1 - u)})`); g.addColorStop(.93, `rgba(255,240,214,${.6 * (1 - u)})`); g.addColorStop(1, `rgba(${DUST},0)`); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.3); cx.fill(); } }
       for (const [x, y, hot] of burn) if (hot) glow(x, y - 4, 27 + rnd(-2, 2), (.26 + dusk * .6 + rnd(-.05, .05)) * (fx ? .4 : 1));
       for (const q of rockets) {   // tâm ngắm trên ô sắp trúng
-        if (q.art === 'arrow') continue;
+        if (q.mark) continue;
         if (q.late && now < q.t0 - 200) continue;
         const p = .5 + .5 * Math.sin(now / 90), r = (q.art === 'mega' ? 54 : q.art === 'meteor' ? 18 : q.big ? 26 : 8.5) + p * 2;
         cx.strokeStyle = '#fff'; cx.lineWidth = 3.4; const x = q.e[0], y = q.e[1];
@@ -485,11 +484,11 @@
       cx.lineCap = 'round';
       for (const q of rockets) {
         const t = (now - q.t0) / q.dur; if (t < 0) continue;
-        if (!q.fired) { q.fired = true; if (q.art === 'arrow') { if (q.cells.length && Math.random() < .3) sound.swish(); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
+        if (!q.fired) { q.fired = true; if (q.mark) { if (Math.random() < .35) sound.whistle(q.dur / 1000); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
         if (t >= 1) { q.done = true; land1(q); continue; }
-        const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), A = ART[q.art], sky = q.art === 'arrow' || q.art === 'meteor', fall = q.art === 'bomb' || q.art === 'mega', z = sky ? 1.9 - e * .9 : fall ? (q.art === 'mega' ? 2 - e * 1.15 : 1.9 - e * 1.05) : 1 + up * .55;
+        const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), A = ART[q.art], sky = q.art === 'meteor', fall = q.art === 'bomb' || q.art === 'mega', z = sky ? 1.9 - e * .9 : fall ? (q.art === 'mega' ? 2 - e * 1.15 : 1.9 - e * 1.05) : 1 + up * .55;
         if (A.fl) glow(x, y, (q.big ? 52 : 30) * z, .35 + dusk * .7);
-        q.now = [x, y, Math.atan2(y2 - y, x2 - x), z]; if (q.art === 'arrow') { cx.fillStyle = 'rgba(8,16,28,.3)'; cx.beginPath(); cx.ellipse(q.e[0] + (1 - e) * 26, q.e[1] + (1 - e) * 10, 6, 1.6, .3, 0, 6.3); cx.fill(); sprite(q, x, y, q.now[2], z); continue; }
+        q.now = [x, y, Math.atan2(y2 - y, x2 - x), z]; if (q.mark) { cx.fillStyle = `rgba(8,16,28,${(.12 + e * .3).toFixed(2)})`; cx.beginPath(); cx.ellipse(q.e[0] + (1 - e) * 30, q.e[1] + (1 - e) * 12, 9 - e * 3, 4 - e, 0, 0, 6.3); cx.fill(); sprite(q, x, y, q.now[2], z); continue; }
         // đường bay còn lại (đứt) và vệt lửa phía sau
         if (!sky) cx.setLineDash([5, 5]); cx.strokeStyle = sky ? 'rgba(255,150,60,0)' : 'rgba(255,255,255,.75)'; cx.lineWidth = 1.3; cx.beginPath(); for (let i = 0; i <= 24; i++) { const p = at(q, e + (1 - e) * i / 24); i ? cx.lineTo(...p) : cx.moveTo(...p); } cx.stroke(); cx.setLineDash([]);
         const from = Math.max(0, e - .42), n = 18;
@@ -529,13 +528,12 @@
         else if (p.t === 'smoke') cloud(p.c, p.v || 0, p.x, p.y, p.r * (.6 + 1.3 * Math.sqrt(u)), (p.a || .55) * Math.min(1, u * 7) * (1 - u), p.rot || 0);
         else if (p.t === 'spark') { cx.globalAlpha = 1 - u * u; cx.strokeStyle = u < .5 ? '#ffe9a0' : '#ff9a3c'; cx.lineWidth = p.r; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - p.vx * .045, p.y - p.vy * .045); cx.stroke(); }
         else if (p.t === 'bit') { cx.fillStyle = p.c; cx.globalAlpha = 1 - u * u; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot + p.age * 9); cx.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); cx.restore(); }
-        else if (p.t === 'stuck') { const L = 13 * p.z, w = Math.sin(p.age * 60) * .22 * Math.max(0, 1 - p.age * 3), a = p.a + w; cx.globalAlpha = Math.min(1, (1 - u) * 3); const tx = p.x - Math.cos(a) * L, ty = p.y - Math.sin(a) * L; for (const [c, z] of [['#14181f', 2.4], ['#d9a866', 1.2]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(tx, ty); cx.stroke(); } cx.strokeStyle = p.c; cx.lineWidth = 2.8; cx.beginPath(); cx.moveTo(tx, ty); cx.lineTo(tx + Math.cos(a) * 3.5, ty + Math.sin(a) * 3.5); cx.stroke(); }
       }
       shine(now, dt); cx = sky2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, tv.width, tv.height); cx.setTransform(k, 0, 0, k, PX * k, PY * k); cx.lineCap = 'round';
       cx.globalAlpha = 1; if (heli) plane(now, dt);
-      if (busy && busy.marks && now > busy.marks.t0) for (const m of busy.marks.list) {   // mưa tên: đỏ là đang ngắm, vàng là đã trúng, giữ đủ mọi ô tới hết lượt
-        const u = m.hit ? Math.min(1, (now - m.hit) / 400) : 0, x = m.x - 9, y = m.y - 9; cx.globalAlpha = 1;
-        cx.fillStyle = m.hit ? `rgba(255,${230 - 80 * u | 0},${150 - 120 * u | 0},${(.9 - .72 * u).toFixed(2)})` : 'rgba(255,30,20,.2)'; cx.fillRect(x, y, 18, 18);
+      if (busy && busy.marks && now > busy.marks.t0) for (const m of busy.marks.list) {   // bom rải: đỏ là đang ngắm, vàng là đã trúng, giữ đủ mọi ô tới hết lượt
+        const a = m.hit ? Math.min(1, (now - m.hit - 900) / 400) : 1, x = m.x - 9, y = m.y - 9; if (a <= 0) continue; cx.globalAlpha = a;   // lúc đang nổ thì ẩn khung cho thấy trọn cầu lửa
+        cx.fillStyle = m.hit ? 'rgba(255,190,40,.14)' : 'rgba(255,30,20,.2)'; cx.fillRect(x, y, 18, 18);
         cx.lineJoin = 'miter'; for (const [c, z] of [['#14181f', 3.4], [m.hit ? '#ffd21f' : '#ff3b2b', 1.8]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.strokeRect(x, y, 18, 18); }
       }
       for (const p of parts) if (p.t === 'text' && p.age >= 0 && p.age < p.life) { const u = p.age / p.life; cx.globalAlpha = Math.min(1, 2.4 * (1 - u)); const z = p.z * (1 + .5 * Math.max(0, 1 - p.age * 7)); cx.font = `800 ${z}px "Saira Condensed","Arial Narrow",sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.strokeStyle = '#14181f'; cx.strokeText(p.s, p.x, p.y); cx.fillStyle = p.c; cx.fillText(p.s, p.x, p.y); }
@@ -565,7 +563,7 @@
     const ULT = ['rain', 'p66', 'arrow', 'doom', 'cannon'];   // siêu phẩm: có màn giới thiệu trước khi bắn
     this.play = (s, o, done) => {
       if (busy) busy.end();
-      const l = s.last, w = CTC.WEAPONS[l.weapon], ult = ULT.includes(l.weapon) && !calm ? 1500 : 0, big = !!w.w, rain = w.type === 'rain', job = busy = {};
+      const l = s.last, w = CTC.WEAPONS[l.weapon], ult = ULT.includes(l.weapon) && !calm ? 1500 : 0, big = !!w.w, rain = w.type === 'rain', carpet = w.type === 'random' && w.art === 'bomb', job = busy = {};
       pend = new Map(l.cells.map(c => [M.key(c), l.hits.some(h => M.key(h) === M.key(c)) ? 1 : 0]));
       const col = l.team === 'a' ? ['#1f5fe0', '#123f9e'] : ['#e02f2f', '#941616'], mid = c => [c[0] * C + 10, c[1] * C + 10];
       const groups = l.groups, gap = w.art === 'meteor' ? 430 : w.w && w.n ? 1150 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150 + ult; let last = 0;
@@ -589,19 +587,15 @@
         job.hell = true; const s = l.team === 'a' ? 1 : -1;
         rockets.forEach((q, i) => { const e = q.e; Object.assign(q, { pad: false, dur: 1500, t0: t0 + 500 + i * gap + rnd(-90, 90), s: [e[0] + 210 * s, e[1] - 300], m: [e[0] + 105 * s, e[1] - 150] }); last = Math.max(last, 500 + i * gap + 90 + 1500 + 700); });
       }
-      if (w.art === 'arrow') {   // trút xuống khắp đất địch, mỗi ô trúng một mũi chính và vài mũi cắm quanh
-        const k2 = l.team === 'b' ? 1 : -1, shots = []; last = 0;
-        job.marks = { t0, list: l.cells.map(c => ({ x: c[0] * C + 10, y: c[1] * C + 10, hit: 0 })) };
-        l.cells.forEach((c, j) => { const at0 = 650 + j / l.cells.length * 1500, m = job.marks.list[j]; for (let i = 0; i < (calm ? 1 : low ? 4 : 7); i++) {
-          const x = m.x + (i ? rnd(-9, 9) : 0), y = m.y + (i ? rnd(-8, 8) : 0), t = Math.max(0, at0 + (i ? rnd(-350, 350) : 0));
-          shots.push({ seed: rnd(0, 50), pad: false, s: [x + 130 * k2, y - 250], m: [x + 45 * k2, y - 175], e: [x, y], cells: i ? [] : [c], mark: i ? null : m, big: false, art: 'arrow', c: col, t0: t0 + t, dur: 850, job }); last = Math.max(last, t + 850); } });
-        rockets = shots;
+      if (carpet) {   // rải khắp đất địch, mỗi ô một quả, nổ dồn dập
+        const k2 = l.team === 'b' ? 1 : -1; job.marks = { t0, list: rockets.map(q => q.mark = { x: q.e[0], y: q.e[1], hit: 0 }) }; last = 0;
+        rockets.forEach((q, i) => { const [x, y] = q.e, t = 650 + i * 95 + rnd(-40, 40); Object.assign(q, { pad: false, s: [x + 70 * k2, y - 260], m: [x + 12 * k2, y - 170], t0: t0 + t, dur: 1000 }); last = Math.max(last, t + 1000); });
       }
       if (R.auto(w)) rockets.forEach(q => { q.late = true; });
       if (ult) { sound.ult(); if (o.ult) o.ult(l.weapon, l.team, ult); }
       let over = false;
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
-      setTimeout(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : w.art === 'arrow' ? 2800 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
+      setTimeout(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : carpet ? 2800 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
       this.update(s, o); prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
     };
     this.spot = c => { const r = svg.getBoundingClientRect(), k = r.width / (W + PX); return { x: r.left + (PX + c[0] * C + 10) * k, y: r.top + (PY + c[1] * C + 10) * k }; };
@@ -639,7 +633,6 @@
     this.collapse = z => { noise(1.9, 520, 45, .75); tone(34, 1.5, .5, .4, 'sine'); for (let i = 0; i < 5 + z * 2; i++) setTimeout(() => noise(.12 + Math.random() * .2, 900 + Math.random() * 1800, 120, .28), 350 + Math.random() * 1100); };
     this.whistle = (d, big) => { if (!this.on || !ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(big ? 1300 : 1700 + Math.random() * 400, t); o.frequency.exponentialRampToValueAtTime(big ? 260 : 520, t + d); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(big ? .22 : .07, t + d * .85); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); };
     this.jet = d => { if (!this.on || !ac || ac.state !== 'running') return; const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), v = b.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1500, t + d * .45); f.frequency.linearRampToValueAtTime(180, t + d); g.gain.setValueAtTime(.01, t); g.gain.linearRampToValueAtTime(.65, t + d * .48); g.gain.linearRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(out); s.start(); };
-    this.thud = () => { noise(.09, 1400, 200, .2); tone(120, .1, .16, 0, 'sine'); }; this.swish = () => noise(.5, 900, 5200, .13);
     this.roar = d => { noise(d, 180, 1500, .3); };
     // Còi báo động: hú lên xuống khớp với nhịp chớp đỏ, kèm tiếng trầm rền
     this.ult = () => { if (!this.on || !ac || ac.state !== 'running') return; const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.26, t + .06); g.gain.setValueAtTime(.26, t + 1.25); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); f.connect(g).connect(out); for (const det of [0, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(420, t); for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(760, t + i * .5 + .25); o.frequency.linearRampToValueAtTime(420, t + i * .5 + .5); } o.connect(f); o.start(t); o.stop(t + 1.5); } tone(48, 1.5, .5, 0, 'sine'); };

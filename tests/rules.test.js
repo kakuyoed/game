@@ -155,7 +155,7 @@ test('nhập JSON: báo câu lỗi, tránh trùng id', () => {
   const r = Q.merge(bank, JSON.stringify([bank[0]])); assert.equal(r.length, bank.length + 1); assert.equal(new Set(r.map(q => q.id)).size, r.length);
   assert.ok(bank.every(q => new Set(q.answers).size === 4));
 });
-test('Mưa tên trúng 32 ô ngẫu nhiên khắp đất địch, Kết thúc mọi thứ rơi 12 vùng 2×2 không chồng nhau', () => {
+test('Bom rải thảm trúng 32 ô ngẫu nhiên khắp đất địch, Kết thúc mọi thứ rơi 12 vùng 2×2 không chồng nhau', () => {
   let { s, c } = start(); s = toAttack(s, c); s.inv.a.arrow = s.inv.a.doom = 1; const seen = {};
   const ar = R.reduce(s, { type: 'weapon', id: 'arrow' }, c); assert.throws(() => R.reduce(ar, { type: 'aim', cell: [3, 8] }, c));
   for (let i = 0; i < 600; i++) { const l = R.reduce(ar, { type: 'fire' }, c).last; assert.equal(new Set(l.cells.map(M.key)).size, 32); assert.ok(l.cells.every(q => M.teamAt(s.cfg, q) === 'b')); assert.ok(new Set(l.cells.map(q => q[1])).size > 1); l.cells.forEach(q => { seen[M.key(q)] = (seen[M.key(q)] || 0) + 1; }); }

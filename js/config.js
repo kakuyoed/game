@@ -19,7 +19,7 @@
     m33:    { name: 'Địa chấn', note: '4 vùng 3×3 ngẫu nhiên', type: 'scatter', n: 4, w: 3, h: 3, art: 'heavy' },
     p66:    { name: 'San phẳng', note: '1 vùng 6×6 tự chọn', type: 'area', w: 6, h: 6, art: 'mega' },   // máy bay ném bom thả
     rain:   { name: 'Mưa bom', note: '16 ô ngẫu nhiên', type: 'rain', n: 16, art: 'bomb' },
-    arrow:  { name: 'Vạn tiễn xuyên tâm', note: '32 ô ngẫu nhiên', type: 'random', n: 32, art: 'arrow' },   // 32 mũi tên, mỗi mũi một ô ngẫu nhiên
+    arrow:  { name: 'Bom rải thảm', note: '32 ô ngẫu nhiên', type: 'random', n: 32, art: 'bomb' },   // 32 quả bom, mỗi quả một ô ngẫu nhiên
     doom:   { name: 'Kết thúc mọi thứ', note: '12 vùng 2×2 ngẫu nhiên', type: 'scatter', n: 12, w: 2, h: 2, art: 'meteor' },   // 12 thiên thạch
     cannon: { name: 'Thảm họa hạt nhân', note: '4 vùng 3×3 tự chọn', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };
