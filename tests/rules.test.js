@@ -59,10 +59,13 @@ test('bắn thường chỉ một ô, bấm ô khác thì đổi mục tiêu, d�
   let { s, c } = start(); s = toAttack(s, c); assert.equal(s.attack.weapon, 'shot');
   s = shoot(s, c, [[2, 8], [3, 9]]); assert.deepEqual(s.last.cells, [[3, 9]]); assert.equal(s.inv.a.shot, -1);
 });
-test('mỗi đội có 13 nhà giấu kỹ năng, đủ 9 loại, luôn là nhà trống', () => {
-  for (let i = 0; i < 300; i++) { const { s } = start({}, i);
-    for (const t of ['a', 'b']) { const h = s.buildings.filter(b => b.team === t && b.skill); assert.equal(h.length, 13); assert.equal(new Set(h.map(b => b.skill)).size, 9); assert.ok(h.every(b => !s.units.some(u => u.bid === b.id))); }
-    assert.ok(R.publicView(s).buildings.every(b => !b.skill)); }
+test('mỗi đội có 20 ô kỹ năng rải cả trong nhà lẫn đất trống, đủ 10 loại, không trùng ô có người', () => {
+  let inHouse = 0, all = 0;
+  for (let i = 0; i < 300; i++) { const { s } = start({ randomMap: i % 3 === 0 }, i);
+    for (const t of ['a', 'b']) { const h = s.loot.filter(o => o.team === t); assert.equal(h.length, 20); assert.equal(new Set(h.map(o => M.key(o.cell))).size, 20); assert.deepEqual([...new Set(h.map(o => o.item))].sort(), CTC.SKILLS.slice().sort());
+      assert.ok(h.every(o => M.teamAt(s.cfg, o.cell) === t && !s.units.some(u => M.key(u.cell) === M.key(o.cell)))); all += 20; inHouse += h.filter(o => M.at(s, o.cell)).length; }
+    assert.equal(R.publicView(s).loot.length, 0); assert.ok(!JSON.stringify(R.publicView(s)).includes('"item"')); }
+  assert.ok(inHouse / all > .2 && inHouse / all < .45);
 });
 test('tia ngẫu nhiên và mưa đạn: đủ số ô, không trùng, đúng đất địch, trúng nhà đúng bằng tỷ lệ ô nhà', () => {
   for (const [id, n] of [['r4', 4], ['r6', 6], ['r8', 8], ['rain', 16]]) { let hit = 0; const N = 400;
@@ -91,19 +94,18 @@ test('3×3 và pháo bốn phát nằm trọn trong đất địch, không quá 
   s = R.reduce(s, { type: 'fire' }, c); assert.equal(s.last.groups.length, 4); assert.equal(s.last.cells.length, 30); assert.equal(s.inv.a.cannon, 0);
 });
 const all = (s, c, b) => { s.inv.a.s8 = 1; s = R.reduce(s, { type: 'weapon', id: 's8' }, c); return shoot(s, c, M.cells(b)); };
-test('nhà sập thì người trong đó chết, không rơi đồ; nhà có kỹ năng thì đội phá nhận được', () => {
-  let { s, c } = start(); s = toAttack(s, c); const u = s.units.find(x => x.id === 'bu1'), b = s.buildings.find(x => x.team === 'b' && x.w * x.h >= 4);
-  s.units.forEach(x => { if (x.bid === b.id) x.bid = x.cell = null; }); u.bid = b.id; u.cell = [b.x, b.y]; delete b.skill;
-  s.inv.a.s4 = 1; const part = shoot(R.reduce(s, { type: 'weapon', id: 's4' }, c), c, M.cells(b).slice(0, 3)); assert.ok(part.units.find(x => x.id === 'bu1').alive);
-  const full = all(s, c, b); assert.ok(!full.units.find(x => x.id === 'bu1').alive); assert.equal(full.drops.length, 0);
-  const k = s.buildings.find(x => x.team === 'b' && x.skill && x !== b), got = all(s, c, k); assert.deepEqual(got.last.items, [k.skill]); assert.equal(got.inv.a[k.skill], 1);
+test('trúng ô đang đứng là chết ngay dù nhà chưa sập; bật luật cũ thì phải sập nhà', () => {
+  for (const death of ['cell', 'building']) { let { s, c } = start({ death }); s = toAttack(s, c); const u = s.units.find(x => x.id === 'bu1'), b = s.buildings.find(x => x.team === 'b' && x.w * x.h >= 4), alive = q => q.units.find(x => x.id === 'bu1').alive;
+    s.units.forEach(x => { if (x.bid === b.id) x.bid = x.cell = null; }); u.bid = b.id; u.cell = [b.x, b.y];
+    assert.ok(alive(shoot(s, c, [[b.x + 1, b.y]]))); assert.equal(alive(shoot(s, c, [[b.x, b.y]])), death === 'building'); assert.ok(!alive(all(s, c, b))); }
 });
-test('trúng ô có kỹ năng là nhận ngay dù nhà chưa sập; trúng ô khác thì không', () => {
-  let { s, c } = start(); s = toAttack(s, c); let n = 0;
-  for (const b of s.buildings.filter(x => x.team === 'b' && x.skill && x.w * x.h > 1)) for (const cell of M.cells(b)) {
-    const on = M.key(cell) === M.key(b.skillCell), q = shoot(s, c, [cell]); assert.deepEqual(q.last.items, on ? [b.skill] : []); assert.equal(q.inv.a[b.skill], on ? 1 : 0); assert.ok(!R.dead(q, q.buildings.find(x => x.id === b.id))); n++;
-  }
-  assert.ok(n > 4);
+test('trúng ô có kỹ năng là nhận ngay, trong nhà hay đất trống; trúng ô khác thì không', () => {
+  let { s, c } = start(); s = toAttack(s, c); const spots = new Map(s.loot.filter(o => o.team === 'b').map(o => [M.key(o.cell), o.item]));
+  for (let x = 0; x < 32; x++) for (let y = 7; y < 13; y++) { const it = spots.get(M.key([x, y])), q = shoot(s, c, [[x, y]]); assert.deepEqual(q.last.items, it ? [it] : []); if (it) { assert.equal(q.inv.a[it], 1); assert.equal(q.loot.length, s.loot.length - 1); } }
+});
+test('siêu bom 6×6: 36 ô nằm trọn trong đất địch', () => {
+  let { s, c } = start(); s = toAttack(s, c); s.inv.a.p66 = 1; s = R.reduce(s, { type: 'weapon', id: 'p66' }, c);
+  for (const x of [0, 9, 31]) { const l = R.reduce(R.reduce(s, { type: 'aim', cell: [x, 12] }, c), { type: 'fire' }, c).last; assert.equal(l.cells.length, 36); assert.ok(l.cells.every(q => M.teamAt(s.cfg, q) === 'b')); }
 });
 test('hạ thủ lĩnh: được thưởng pháo và chơi tiếp; bật luật cũ thì thắng ngay', () => {
   for (const leader of ['bonus', 'win']) { let { s, c } = start({ leader }); s = toAttack(s, c); const b = s.buildings.find(x => x.team === 'b' && x.kind === 'small');
@@ -142,7 +144,6 @@ test('300 trận ngẫu nhiên đều kết thúc và giữ đúng luật', () =
         s = shoot(s, c, cs); } shots++;
         assert.equal(before - R.totalHp(s, R.other(t)), s.last.hits.length); assert.equal(R.totalHp(s, t), mine);
         for (const b of s.buildings) if (R.dead(s, b)) assert.ok(!s.units.some(u => u.bid === b.id && u.alive));
-        for (const d of s.drops) assert.ok(!s.units.some(u => u.bid === d.bid));
       }
     }
     assert.equal(s.phase, 'over'); ended += /bị loại/.test(s.reason) && !/Hết/.test(s.reason);

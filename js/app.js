@@ -7,7 +7,7 @@
   const pickKeys = (d, c) => Object.fromEntries(Object.keys(d).map(k => [k, c && c[k] !== undefined ? c[k] : d[k]]));
   const cfgOf = c => ({ ...pickKeys(DEFAULTS, c), ...Object.fromEntries(['start', 'skillWeights'].map(k => [k, pickKeys(DEFAULTS[k], (c || {})[k])])) });
   let PROJ = location.hash === '#chieu';
-  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg5', null) || { ...(store.get('cfg4', null) || { ...store.get('cfg3', {}), first: undefined, skillHouses: undefined }), start: undefined });
+  let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg6', null) || { ...(store.get('cfg5', null) || { ...(store.get('cfg4', null) || { ...store.get('cfg3', {}), first: undefined, skillHouses: undefined }), start: undefined }), death: undefined, skillWeights: undefined });
   let S = null, rev = 0, sel = null, hover = null, eye = false, zoom = 1, projAt = 0, winHidden = false, view = null;
   const sound = new CTC.Sound(), board = new CTC.Board($('world'), sound);
   const html = (id, h) => { const el = $(id); if (el._h === h) return; const f = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : ''; el._h = h; el.innerHTML = h; if (f && $(f)) $(f).focus(); };
@@ -25,10 +25,11 @@
   const hello = () => { link.send({ hello: 1 }); if (window.opener) try { window.opener.postMessage({ tag: 'cong-thanh-chien', body: { hello: 1 } }, '*'); } catch (e) { /* cửa sổ MC đã đóng */ } };
   const dot = () => { $('dot').className = Date.now() - projAt < 5000 ? 'on' : ''; };
   // Kỹ năng vừa nhặt: thẻ bật lên từ ô trúng đạn, rồi bay vào túi của đội nhận và biến mất
-  function loot(item, c, t) {
-    const e = document.createElement('div'), p = board.spot(c), n = document.querySelectorAll('.loot').length, kit = () => document.querySelector(`.team.${t} .kit`);
-    e.className = 'loot ' + t; e.setAttribute('role', 'status'); e.innerHTML = `${icon(item)}<b>${W[item].name}</b><small>${T(t)} nhận được</small>`; document.body.append(e);
-    const w = e.offsetWidth, h = e.offsetHeight, X = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, p.x + (p.x > innerWidth / 2 ? -1 : 1) * n * (w + 12))), Y = Math.max(h / 2 + 8, p.y - h / 2 - 70 * innerWidth / 1500);
+  function loot(item, c, t, row) {
+    const e = document.createElement('div'), p = board.spot(c), taken = [...document.querySelectorAll('.loot')].map(q => +q.dataset.slot), n = [0, 1, 2, 3, 4, 5, 6, 7, 8].find(i => !taken.includes(i)) || 0, kit = () => document.querySelector(`.team.${t} .kit`);
+    e.className = 'loot ' + t; e.dataset.slot = n; e.setAttribute('role', 'status'); e.innerHTML = `${icon(item)}<b>${W[item].name}</b><small>${T(t)} nhận được</small>`; document.body.append(e);
+    // bắn diện rộng thì các thẻ xếp thành hàng giữa màn hình, bắn lẻ thì thẻ nằm phía trên ô vừa trúng
+    const w = e.offsetWidth, h = e.offsetHeight, wide = row || n > 0, side = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (w + 14), X = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, wide ? innerWidth / 2 + side : p.x)), Y = Math.max(h / 2 + 8, wide ? innerHeight * .4 : p.y - h / 2 - 70 * innerWidth / 1500);
     const k = kit(), r = k ? k.getBoundingClientRect() : { left: innerWidth / 2, top: 0, width: 0, height: 0 }, at = (x, y, z, o = 1) => ({ transform: `translate(${x - w / 2}px,${y - h / 2}px) scale(${z})`, opacity: o }), x2 = r.left + r.width / 2, y2 = r.top + r.height / 2;
     const a = e.animate([{ ...at(p.x, p.y, .1), easing: 'cubic-bezier(.2,1.6,.4,1)' }, { ...at(X, Y, 1), offset: .15 }, { ...at(X, Y, 1), offset: .64, easing: 'cubic-bezier(.6,-.15,.7,.6)' }, at(x2, y2, .12, .9)], { duration: 2500, fill: 'forwards' });
     a.onfinish = () => { e.remove(); const q = kit(); if (q) q.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', filter: 'brightness(1.6)' }, { transform: 'scale(1)' }], 450); };
@@ -53,7 +54,7 @@
     const p = [], one = u => S.units.find(x => x.id === u);
     if (l.razed.length) p.push('phá ' + l.razed.length + ' nhà');
     const lead = l.killed.map(one).find(u => u && u.type === 'leader'); if (lead) p.push('hạ thủ lĩnh ' + lead.name); else if (l.killed.length) p.push('hạ ' + l.killed.length + ' lính');
-    say(T(l.team) + ' ' + (p.length ? p.join(', ') : l.hits.length ? 'trúng ' + l.hits.length + ' ô nhà' : 'bắn trượt hết'));
+    say(T(l.team) + ' ' + (p.length ? p.join(', ') : l.hits.length ? 'trúng ' + l.hits.length + ' ô nhà' : l.items.length ? 'nhặt được kỹ năng' : 'bắn trượt hết'));
   }
   function commit(n) { rev = Math.max(rev + 1, Date.now()); accept(n); if (!store.set('auto', S)) say('Trình duyệt không cho lưu trận. Hãy dùng Xuất trận.', true); link.send({ state: R.publicView(S), rev }); }
   function act(type, a) {
@@ -202,19 +203,20 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   function load(d) {
     const ok = d && d.v === 2 && ['setup', 'battle', 'over'].includes(d.phase) && d.cfg && Array.isArray(d.buildings) && d.buildings.every(b => KINDS[b.kind] && ['a', 'b'].includes(b.team) && [b.x, b.y, b.w, b.h].every(Number.isInteger) && b.hit) && Array.isArray(d.units) && ['a', 'b'].every(t => d.units.some(u => u.team === t && u.type === 'leader')) && Array.isArray(d.log) && d.inv && Array.isArray(d.drops) && Array.isArray(d.scars) && Number.isInteger(d.cfg.cols) && Number.isInteger(d.cfg.depth);
     if (!ok) throw new Error('File này không phải trận Công Thành Chiến, hoặc lưu từ bản cũ.');
-    let s = structuredClone(d); s.cfg = cfgOf(s.cfg); for (const t of ['a', 'b']) s.inv[t] = pickKeys(Object.fromEntries(Object.keys(W).map(k => [k, 0])), s.inv[t]); if (s.step === 'question' && s.q && s.q.left === null) s = R.reduce(s, { type: 'pause', min: 5000 }, { now: Date.now() });
+    let s = structuredClone(d); s.cfg = cfgOf(s.cfg); if (!Array.isArray(s.loot)) s.loot = s.buildings.filter(b => b.skill).map(b => ({ team: b.team, cell: b.skillCell || [b.x, b.y], item: b.skill }));   // trận lưu từ bản cũ
+    for (const t of ['a', 'b']) s.inv[t] = pickKeys(Object.fromEntries(Object.keys(W).map(k => [k, 0])), s.inv[t]); if (s.step === 'question' && s.q && s.q.left === null) s = R.reduce(s, { type: 'pause', min: 5000 }, { now: Date.now() });
     board.stop(); S = null; sel = null; winHidden = false; commit(s);
   }
 
   const FIELDS = [
-    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { alternate: 'Luân phiên, đội vừa bắn nhường', a: 'Luôn là đội A' }], ['death', 'Khi nào quân bị loại', { building: 'Nhà sập', cell: 'Trúng ô đang đứng' }], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['leader', 'Khi hạ thủ lĩnh', { bonus: 'Thưởng pháo', win: 'Thắng ngay' }], ['skillHouses', 'Số nhà giấu kỹ năng mỗi đội', 0, 30],
+    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { alternate: 'Luân phiên, đội vừa bắn nhường', a: 'Luôn là đội A' }], ['death', 'Khi nào quân bị loại', { cell: 'Trúng ô đang đứng', building: 'Nhà sập' }], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['leader', 'Khi hạ thủ lĩnh', { bonus: 'Thưởng pháo', win: 'Thắng ngay' }], ['skillCells', 'Số ô giấu kỹ năng mỗi đội', 0, 60],
     ['h', 'Bản đồ'], ['cols', 'Số cột', 12, 40], ['depth', 'Số hàng mỗi đội', 4, 10], ['randomMap', 'Xếp nhà ngẫu nhiên'],
     ['h', 'Vũ khí lúc đầu (−1 là vô hạn)'], ...Object.keys(W).map(k => ['start.' + k, W[k].name, -1, 99]),
     ['h', 'Độ dễ gặp của kỹ năng (mỗi loại luôn có ít nhất một)'], ...CTC.SKILLS.map(k => ['skillWeights.' + k, W[k].name, 0, 100])];
   const val = k => k.split('.').reduce((o, p) => o[p], cfg);
   $('b-set').onclick = () => {
     open('<h2>Cài đặt</h2><form id="sf">' + FIELDS.map(([k, l, a, b]) => k === 'h' ? `</div><h3>${l}</h3><div class="opts">` : `<label for="c-${k}">${l}</label>` + (typeof a === 'object' ? `<select id="c-${k}">${Object.entries(a).map(([v, t]) => `<option value="${v}" ${val(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : a === undefined ? `<input type="checkbox" id="c-${k}" ${val(k) ? 'checked' : ''}>` : `<input type="number" id="c-${k}" min="${a}" max="${b}" step="1" value="${val(k)}" required>`)).join('').replace('</div>', '') + '</div><div class="mc"><button type="button" data-x>Thôi</button><button type="button" id="sd">Về mặc định</button><button class="go">Lưu</button></div></form>');
-    const save = c => { cfg = c; store.set('cfg5', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
+    const save = c => { cfg = c; store.set('cfg6', cfg); shut(); if (S.phase === 'setup') { fresh(); say('Đã áp dụng, hãy giấu quân lại'); } else say('Đã lưu, áp dụng từ trận sau'); };
     $('sd').onclick = () => save(cfgOf({}));
     $('sf').onsubmit = e => { e.preventDefault(); const c = structuredClone(cfg); for (const [k, , a] of FIELDS) if (k !== 'h') { const el = $('c-' + k), v = el.type === 'checkbox' ? el.checked : typeof a === 'object' ? el.value : Number(el.value), p = k.split('.'); if (p[1]) c[p[0]][p[1]] = v; else c[k] = v; } save(c); };
   };

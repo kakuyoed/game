@@ -135,3 +135,16 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}#fans{display:grid;gap
 }
 @media(prefers-reduced-motion:no-preference){.smoke{animation:s 3s ease-in-out infinite alternate}@keyframes s{from{transform:translateY(2px)}to{transform:translateY(-4px)}}
   .pop{animation:p .28s cubic-bezier(.2,1.3,.4,1)}@keyframes p{from{transform:scale(.9);opacity:0}}}
+
+/* Bản đồ sống động */
+.sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sky i{position:absolute;left:0;width:26%;aspect-ratio:2.1;border-radius:50%;background:radial-gradient(closest-side,#0b1a3340,#0b1a3326 55%,#0b1a3300);animation:sky 70s linear infinite;will-change:transform}
+.sky i:nth-child(1){top:-4%}.sky i:nth-child(2){top:38%;width:34%;animation-duration:95s;animation-delay:-40s}.sky i:nth-child(3){top:64%;width:20%;animation-duration:58s;animation-delay:-22s}
+@keyframes sky{from{transform:translateX(-110%)}to{transform:translateX(510%)}}
+.wave{animation:wave 3.6s ease-in-out infinite alternate}.w2{animation-duration:4.7s;animation-direction:alternate-reverse}
+@keyframes wave{from{transform:translateX(-5px);opacity:.55}to{transform:translateX(6px);opacity:1}}
+.boat{transform-box:fill-box;transform-origin:50% 90%;animation:boat 3.2s ease-in-out infinite alternate}
+@keyframes boat{from{transform:translate(-3px,.4px) rotate(-3deg)}to{transform:translate(4px,-.5px) rotate(3deg)}}
+.flag{transform-box:fill-box;transform-origin:0 50%;animation:flag .9s ease-in-out infinite alternate}
+@keyframes flag{from{transform:skewY(-7deg) scaleX(1)}to{transform:skewY(8deg) scaleX(.88)}}
+@media (prefers-reduced-motion:reduce){.sky i,.wave,.boat,.flag{animation:none}}

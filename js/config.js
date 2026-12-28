@@ -16,10 +16,11 @@
     s8:     { name: '8 tia tự chọn',  type: 'target', n: 8, art: 'cruise' },
     p33:    { name: 'Power 3×3',      type: 'area', w: 3, h: 3, art: 'heavy' },
     m33:    { name: 'Power 3×3 ngẫu nhiên', type: 'scatter', n: 4, w: 3, h: 3, art: 'heavy' },
+    p66:    { name: 'Siêu bom 6×6',   type: 'area', w: 6, h: 6, art: 'mega' },   // máy bay ném bom thả
     rain:   { name: 'Mưa đạn',        type: 'rain', n: 16, art: 'bomb' },
     cannon: { name: 'Pháo 3×3 bốn phát', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };
-  CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'm33', 'rain'];   // giấu trong nhà
+  CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'm33', 'p66', 'rain'];   // giấu trong các ô
   CTC.BONUS = 'cannon';                                                 // thưởng khi hạ thủ lĩnh
 
   // cap: số người tối đa trong một công trình (mỗi ô luôn chỉ chứa một người)
@@ -37,13 +38,13 @@
     depth: 6,              // số hàng đất của mỗi đội
     randomMap: false,      // true: xếp nhà ngẫu nhiên mỗi trận
     hpPerCell: 1,          // số lần trúng để hỏng một ô
-    death: 'building',     // 'building': nhà sập mới chết | 'cell': trúng ô đang đứng là chết
+    death: 'cell',         // 'cell': trúng ô đang đứng là chết | 'building': nhà sập mới chết
     first: 'alternate',    // 'alternate': đội vừa bắn xong thì nhường đội kia trả lời trước | 'a': đội A luôn trả lời trước
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
-    skillHouses: 13,       // số nhà trống mỗi đội có giấu kỹ năng, mỗi loại có ít nhất một
-    skillWeights: { r4: 28, r6: 18, r8: 10, s4: 20, s6: 10, s8: 5, p33: 6, m33: 3, rain: 3 },   // cho các suất còn lại
-    start: { shot: -1, r4: 1, r6: 1, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, rain: 0, cannon: 0 },   // -1: vô hạn
+    skillCells: 20,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất một
+    skillWeights: { r4: 26, r6: 18, r8: 11, s4: 19, s6: 11, s8: 6, p33: 7, m33: 4, p66: 2, rain: 4 },   // cho các suất còn lại
+    start: { shot: -1, r4: 1, r6: 1, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, cannon: 0 },   // -1: vô hạn
   };
 
   CTC.NAMES = {
