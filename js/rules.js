@@ -136,7 +136,7 @@
     killed.forEach(u => log(s, team, (u.type === 'leader' ? 'Thủ lĩnh ' : 'Lính ') + u.name + ' của ' + tl(foe) + ' bị loại.'));
     if (bonus) log(s, team, T(team) + ' được thưởng ' + W[bonus].name + ' vì hạ thủ lĩnh.');
     items.forEach(i => log(s, team, T(team) + ' nhặt được ' + W[i].name + '.'));
-    s.last = { seq: (s.last ? s.last.seq : 0) + 1, team, weapon, cells, groups, hits, bonus, razed: razed.map(b => b.id), killed: killed.map(u => u.id), items };
+    s.last = { seq: (s.last ? s.last.seq : 0) + 1, team, weapon, cells, groups, from: launchPads(s, team, groups.length, ctx.rng), hits, bonus, razed: razed.map(b => b.id), killed: killed.map(u => u.id), items };
     s.attack = null; s.q = null; s.step = 'idle';
 
     if (lead && s.cfg.leader === 'win') end(s, team, 'Thủ lĩnh ' + lead.name + ' của ' + tl(foe) + ' bị loại.');
@@ -179,6 +179,13 @@
       const c = pool[Math.floor(rnd() * pool.length)]; used.add(M.key(c)); out.push(c);
     }
     return rain ? out.sort((a, b) => a[0] - b[0]) : out;
+  }
+
+  // Nơi phóng: ô đất trống ngẫu nhiên của đội bắn. Không bao giờ là nhà, và không dựa vào vị trí quân, nên không lộ ai đang trốn ở đâu.
+  function launchPads(s, team, n, rnd) {
+    const land = M.cells({ x: 0, y: team === 'a' ? 0 : s.cfg.depth + 1, w: s.cfg.cols, h: s.cfg.depth }), open = land.filter(c => !M.at(s, c));
+    const pads = mix(open.length ? open : land, rnd);
+    return Array.from({ length: n }, (_, i) => pads[i % pads.length]);
   }
 
   const need = (s, phase, step) => { if (s.phase !== phase || (step && s.step !== step)) no('Chưa tới lúc làm việc này.'); };

@@ -217,6 +217,10 @@
         cx.strokeStyle = '#fff'; cx.lineWidth = 3.4; const x = q.e[0], y = q.e[1];
         for (const [c, w] of [['#fff', 3.6], ['#ff2d1f', 1.9]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(x + a * (r - 4), y + b * (r - 4)); cx.lineTo(x + a * (r + 4), y + b * (r + 4)); } cx.stroke(); }
       }
+      for (const q of rockets) if (q.pad && now > q.t0 - 350) {   // bệ phóng dã chiến
+        const [x, y] = q.s, r = q.big ? 9 : 7; cx.fillStyle = 'rgba(8,16,28,.35)'; cx.beginPath(); cx.arc(x + 1.5, y + 2, r, 0, 6.3); cx.fill();
+        cx.fillStyle = '#3a4350'; cx.strokeStyle = '#fff'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill(); cx.stroke(); cx.fillStyle = q.c[0]; cx.beginPath(); cx.arc(x, y, r * .45, 0, 6.3); cx.fill();
+      }
       cx.lineCap = 'round';
       for (const q of rockets) {
         const t = (now - q.t0) / q.dur; if (t < 0) continue;
@@ -270,13 +274,12 @@
       const l = s.last, w = CTC.WEAPONS[l.weapon], big = !!w.w, rain = w.type === 'rain', job = busy = {};
       pend = new Map(l.cells.map(c => [M.key(c), l.hits.some(h => M.key(h) === M.key(c)) ? 1 : 0]));
       const col = l.team === 'a' ? ['#1f5fe0', '#123f9e'] : ['#e02f2f', '#941616'], mid = c => [c[0] * C + 10, c[1] * C + 10];
-      const base = s.buildings.filter(b => b.team === l.team && !R.dead(s, b)).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 3).map(b => [(b.x + b.w / 2) * C, (b.y + b.h / 2) * C]);
       const groups = l.groups, gap = w.type === 'multi' ? 750 : Math.min(320, 3400 / groups.length), t0 = performance.now() + 150; let last = 0;
       rockets = groups.map((g, i) => {
-        const a = mid(g[0]), z = mid(g[g.length - 1]), e = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], src = base.slice().sort((p, q) => Math.abs(p[0] - e[0]) - Math.abs(q[0] - e[0]))[0] || [W / 2, l.team === 'a' ? 10 : H - 10];
-        const dx = e[0] - src[0], side = dx < 0 ? -1 : 1, bow = Math.abs(dx) < 60 ? 70 * side : 0, dur = big ? 2300 : 1650;
+        const a = mid(g[0]), z = mid(g[g.length - 1]), e = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], src = mid(l.from[i]);
+        const dx = e[0] - src[0], side = dx < 0 ? -1 : 1, bow = Math.abs(dx) < 60 ? 70 * side : 0, dur = (big ? 2100 : 1500) + Math.hypot(dx, e[1] - src[1]) * 1.3;
         last = Math.max(last, i * gap + dur + (big ? g.length * 70 : 0));
-        return { s: src, e, m: [src[0] + dx * .5 + bow, (src[1] + e[1]) / 2 - 62], cells: g, big, c: col, t0: t0 + i * gap, dur, job };
+        return { pad: !rain, s: src, e, m: [src[0] + dx * .5 + bow, (src[1] + e[1]) / 2 - 62], cells: g, big, c: col, t0: t0 + i * gap, dur, job };
       });
       if (rain) {   // mỗi quả rời trực thăng khi máy bay ngang qua cột mục tiêu
         const d = s.cfg.depth * C, y = l.team === 'a' ? d + C + d * .45 : d * .45, dur = 5600, x0 = -60, x1 = W + 60;

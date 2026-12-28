@@ -90,6 +90,15 @@ test('hạ thủ lĩnh: được thưởng pháo và chơi tiếp; bật luật 
     s.units.forEach(x => { if (x.bid === b.id) x.bid = x.cell = null; }); Object.assign(s.units.find(x => x.id === 'bu0'), { bid: b.id, cell: [b.x, b.y] });
     s = shoot(s, c, M.cells(b)); assert.equal(s.phase, leader === 'win' ? 'over' : 'battle'); assert.equal(s.inv.a.cannon, leader === 'win' ? 0 : 1); }
 });
+test('nơi phóng ngẫu nhiên, trên đất trống của đội bắn, không phụ thuộc vị trí quân', () => {
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    let { s, c } = start({}, 3); s = toAttack(s, c); const r = seed => { let q = R.reduce(s, { type: 'aim', cell: [0, 12] }, c); return R.reduce(q, { type: 'fire' }, { ...c, rng: M.rng(seed) }).last.from; };
+    const f = r(i); assert.equal(f.length, 1); assert.equal(M.teamAt(s.cfg, f[0]), 'a'); assert.equal(M.at(s, f[0]), null); seen.add(M.key(f[0]));
+    s.units.filter(u => u.team === 'a').forEach((u, k) => { u.cell = [14 + k % 4, k >> 2]; u.bid = 'a0'; }); assert.deepEqual(r(i), f);
+  }
+  assert.ok(seen.size > 60);
+});
 test('màn chiếu không nhận vị trí quân hay đáp án', () => {
   let { s, c } = start(); s = R.reduce(s, { type: 'ask' }, c); const p = R.publicView(s);
   assert.ok(p.units.every(u => !u.cell && !u.bid)); assert.ok(!('correctAnswer' in p.q));
