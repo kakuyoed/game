@@ -26,6 +26,7 @@
     return s;
   };
 
+  R.nick = v => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 16) : '';
   const log = (s, team, text) => s.log.unshift({ n: s.qn, team, text });
   const unitAt = (s, c) => s.units.find(u => u.cell && M.key(u.cell) === M.key(c));
   R.unitAt = unitAt;
@@ -204,6 +205,7 @@
     place(s, a) { need(s, 'setup'); place(s, a.unit, a.cell); },
     lift(s, a) { need(s, 'setup'); const u = s.units.find(x => x.id === a.unit && x.team === s.setupTeam); if (u) u.cell = u.bid = null; },
     scatter(s, a, c) { need(s, 'setup'); scatter(s, c.rng); },
+    names(s, a) { for (const t of ['a', 'b']) s.units.filter(u => u.team === t).forEach((u, i) => { u.name = R.nick(a.names && a.names[t] && a.names[t][i]) || CTC.NAMES[t][i]; }); },   // để trống thì dùng tên có sẵn
     clear(s) { need(s, 'setup'); s.units.forEach(u => { if (u.team === s.setupTeam) u.cell = u.bid = null; }); },
     back(s) { need(s, 'setup'); s.setupTeam = 'a'; s.setupDone.a = false; },
     ready(s, a, c) {

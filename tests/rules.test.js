@@ -171,3 +171,8 @@ test('hết 30 lượt thì dừng và so quân còn sống', () => {
   assert.ok(R.lastTurn(s)); s.units.find(u => u.team === 'b').alive = false; s = R.reduce(s, { type: 'ask' }, c);
   assert.equal(s.phase, 'over'); assert.equal(s.winner, 'a'); assert.match(s.reason, /Hết 30 lượt/); assert.equal(s.qn, 30);
 });
+
+test('đặt tên người chơi: nhận tên đã nhập, ô trống dùng tên có sẵn, cắt tên quá dài', () => {
+  const c = { rng: M.rng(1), now: 0, bank: [] }, s = R.reduce(R.create(CTC.DEFAULTS, 1), { type: 'names', names: { a: ['  Chị   Bảy ', '', 'x'.repeat(40)], b: null } }, c), n = t => s.units.filter(u => u.team === t).map(u => u.name);
+  assert.equal(n('a')[0], 'Chị Bảy'); assert.equal(n('a')[1], CTC.NAMES.a[1]); assert.equal(n('a')[2].length, 16); assert.deepEqual(n('b'), CTC.NAMES.b);
+});

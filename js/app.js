@@ -61,7 +61,7 @@
   function report(l) {
     const p = [], one = u => S.units.find(x => x.id === u);
     if (l.razed.length) p.push('phá ' + l.razed.length + ' nhà');
-    const lead = l.killed.map(one).find(u => u && u.type === 'leader'); if (lead) p.push('hạ thủ lĩnh ' + lead.name); else if (l.killed.length) p.push('hạ ' + l.killed.length + ' lính');
+    const lead = l.killed.map(one).find(u => u && u.type === 'leader'); if (lead) p.push('hạ thủ lĩnh ' + lead.name); if (l.killed.length > (lead ? 1 : 0)) { const o = l.killed.map(one).filter(u => u && u !== lead); p.push('hạ ' + (o.length > 3 ? o.length + ' lính' : o.map(u => u.name).join(', '))); }
     say(T(l.team) + ' ' + (p.length ? p.join(', ') : l.hits.length ? 'trúng ' + l.hits.length + ' ô nhà' : l.items.length ? 'nhặt được kỹ năng' : 'bắn trượt hết'));
   }
   function commit(n) { rev = Math.max(rev + 1, Date.now()); accept(n); if (!store.set('auto', S)) say('Trình duyệt không cho lưu trận. Hãy dùng Xuất trận.', true); link.send({ state: R.publicView(S), rev }); }
@@ -70,14 +70,15 @@
     if (board.busy() && type !== 'timeout') return false;
     try { commit(R.reduce(S, { type, ...a }, { bank, now: Date.now(), rng: Math.random })); if ($('say').className === 'err') $('say').hidden = true; return true; } catch (e) { say(e.message, true); return false; }
   }
-  const fresh = () => { board.stop(); sel = null; winHidden = false; commit(R.create(cfg, Math.floor(Math.random() * 1e9))); };
+  const fresh = () => { board.stop(); sel = null; winHidden = false; commit(R.reduce(R.create(cfg, Math.floor(Math.random() * 1e9)), { type: 'names', names: store.get('names', null) }, { bank, now: Date.now(), rng: Math.random })); };
+  const newGame = () => { fresh(); askNames(); };
 
   /* ---------- Vẽ giao diện ---------- */
   const cellOf = u => u.cell ? M.label(u.cell) : 'Chưa đặt';
   const have = (s, t) => Object.values(s.inv[t]).reduce((n, v) => n + Math.max(0, v), 0);
-  function team(s, t) {
-    const sol = s.units.filter(u => u.team === t && u.type !== 'leader').sort((a, b) => b.alive - a.alive), n = sol.filter(u => u.alive).length, l = s.units.find(u => u.team === t && u.type === 'leader');
-    return `<section class="team ${t}" aria-label="${T(t)}">${face(1, 'chief' + (l.alive ? '' : ' gone'))}<h2>${T(t)}</h2><ul class="squad" aria-label="Còn ${n} lính trên ${sol.length}">${sol.map(u => `<li class="${u.alive ? '' : 'dead'}">${face(0)}</li>`).join('')}</ul><p class="homes men"><b>${n}</b>/${sol.length} lính</p><p class="homes"><b>${R.homes(s, t)}</b>/${s.buildings.filter(b => b.team === t).length} nhà</p>${PROJ ? `<p class="kit own">Kỹ năng <b>${have(s, t)}</b></p>` : `<button type="button" class="kit" popovertarget="kit-${t}">Kỹ năng <b>${have(s, t)}</b></button>`}</section>`;
+  function team(s, t) {   // ai bị loại thì hình mờ đi và mất tên
+    const us = s.units.filter(u => u.team === t);
+    return `<section class="team ${t}" aria-label="${T(t)}"><h2>${T(t)}</h2><p class="homes"><b>${us.filter(u => u.alive).length}</b>/${us.length} quân</p><p class="homes"><b>${R.homes(s, t)}</b>/${s.buildings.filter(b => b.team === t).length} nhà</p>${PROJ ? `<p class="kit own">Kỹ năng <b>${have(s, t)}</b></p>` : `<button type="button" class="kit" popovertarget="kit-${t}">Kỹ năng <b>${have(s, t)}</b></button>`}<ul class="squad">${us.map(u => `<li class="${u.type === 'leader' ? 'boss ' : ''}${u.alive ? '' : 'dead'}">${face(u.type === 'leader')}<span>${esc(u.name)}</span></li>`).join('')}</ul></section>`;
   }
   function render() {
     if (!S) return;
@@ -176,7 +177,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     else if (d.pick) act('pick', { i: +d.pick }); else if (d.weapon) act('weapon', { id: d.weapon });
     else if (d.act) { if (d.act === 'clear' || d.act === 'scatter' || d.act === 'ready' || d.act === 'back') sel = null; act(d.act); }
     else if (d.do === 'hideq') act('hide', { on: true }); else if (d.do === 'showq') act('hide', { on: false });
-    else if (d.do === 'hidewin') { winHidden = true; render(); } else if (d.do === 'result') { winHidden = false; render(); } else if (d.do === 'new') fresh();
+    else if (d.do === 'hidewin') { winHidden = true; render(); } else if (d.do === 'result') { winHidden = false; render(); } else if (d.do === 'new') newGame();
   });
   document.addEventListener('keydown', e => {
     if (PROJ || !S || !S.q || S.q.hidden || $('dlg').open || !$('bank').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -199,7 +200,17 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     open('<h2>Mở màn chiếu</h2><p>Trình duyệt không cho trang tự mở cửa sổ. Hãy mở chính trang này ở một tab hoặc cửa sổ thứ hai, bấm <b>Màn chiếu</b>, rồi chọn nút dưới đây trong tab đó.</p><p>Hai tab tự nối với nhau. Chấm xanh cạnh nút Màn chiếu nghĩa là đã nối.</p><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="mk">Biến tab này thành màn chiếu</button></div>');
     $('mk').onclick = () => { shut(); beProj(); };
   };
-  $('b-new').onclick = () => ask('Chơi lại từ đầu?', 'Trận này sẽ mất. Hai đội giấu quân lại, kỹ năng được chia lại. Câu hỏi và cài đặt giữ nguyên.', 'Chơi lại', () => { if (!$('bank').hidden) $('q-back').click(); fresh(); });
+  /* Nhập tên người chơi: hiện mỗi khi mở trận mới, sửa lại lúc nào cũng được */
+  function askNames() {
+    const saved = store.get('names', null) || {}, col = t => `<fieldset class="${t}"><legend>${T(t)}</legend>${S.units.filter(u => u.team === t).map((u, i) => `<label>${face(!i)}<input data-t="${t}" maxlength="16" autocomplete="off" aria-label="${T(t)}, ${i ? 'lính ' + i : 'thủ lĩnh'}" placeholder="${esc(CTC.NAMES[t][i])}" value="${esc((saved[t] || [])[i] || '')}"></label>`).join('')}</fieldset>`;
+    open(`<form class="names"><h2>Tên người chơi</h2><p>Người đội vương miện là thủ lĩnh. Ô để trống sẽ dùng tên có sẵn. Có thể dán cả danh sách, mỗi dòng một tên.</p><div class="cols">${col('a')}${col('b')}</div><p class="err" role="alert"></p><div class="mc"><button class="go" id="nm-ok">${S.phase === 'setup' ? 'Xong, vào giấu quân' : 'Lưu tên'}</button></div></form>`);
+    const f = dlg.querySelector('form'), all = [...f.querySelectorAll('input')], read = () => ({ a: all.filter(e => e.dataset.t === 'a').map(e => e.value), b: all.filter(e => e.dataset.t === 'b').map(e => e.value) });
+    f.oninput = () => store.set('names', read());
+    f.onpaste = e => { const l = e.clipboardData.getData('text').split(/[\r\n\t]+/).map(R.nick).filter(Boolean), i = all.indexOf(e.target); if (l.length < 2 || i < 0) return; e.preventDefault(); l.forEach((v, k) => { if (all[i + k]) all[i + k].value = v; }); f.oninput(); };
+    f.onsubmit = e => { e.preventDefault(); if (board.busy()) { f.querySelector('.err').textContent = 'Đang bắn, chờ xong rồi bấm lại nhé.'; return; } f.oninput(); if (act('names', { names: read() })) shut(); };
+  }
+  $('b-names').onclick = askNames;
+  $('b-new').onclick = () => ask('Chơi lại từ đầu?', 'Trận này sẽ mất. Hai đội giấu quân lại, kỹ năng được chia lại. Câu hỏi và cài đặt giữ nguyên.', 'Chơi lại', () => { if (!$('bank').hidden) $('q-back').click(); newGame(); });
   $('b-game').onclick = () => {
     const slot = store.get('slot', null);
     open(`<h2>Lưu, tải trận</h2><p>Trận đang chơi tự lưu trong trình duyệt này. File lưu có vị trí quân, đừng mở khi đang chiếu.</p><div class="mc" style="justify-content:flex-start"><button type="button" id="g-save">Lưu trận</button><button type="button" id="g-load" ${slot ? '' : 'disabled'}>Tải trận đã lưu</button><button type="button" id="g-exp">Xuất trận</button><button type="button" id="g-imp">Nhập trận</button></div><div class="mc"><button type="button" data-x>Đóng</button></div>`);
@@ -263,5 +274,5 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   $('b-full').onclick = () => { sound.unlock(); $('b-full').hidden = true; const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); };
   setInterval(() => { if (PROJ) hello(); else dot(); }, 2000); setInterval(clock, 200);
   if (PROJ) beProj();
-  else { const a = store.get('auto', null); try { if (!a) throw 0; load(a); } catch (e) { fresh(); } }
+  else { const a = store.get('auto', null); try { if (!a) throw 0; load(a); } catch (e) { newGame(); } }
 }
