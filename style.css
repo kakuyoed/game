@@ -56,7 +56,7 @@ nav button{border:0;background:none;color:#fff;padding:8px 12px;min-height:44px;
 .mc .go{background:var(--ink);color:#fff}.mc .fire{background:var(--b);border-color:var(--b);font-size:19px;padding-inline:30px}
 button:hover,.btn:hover{filter:brightness(.93)}
 .arms{display:flex;flex-wrap:wrap;gap:6px;flex:1;padding:2px}.arms{align-items:center}.arms button{flex:0 1 auto;min-width:max-content;align-self:stretch}.whose{flex:none;border-left:6px solid var(--t);padding:0 12px 0 9px;font-size:13px;line-height:1.2}.arms .whose b{display:block;font:800 22px/1 var(--head);color:var(--t)}
-.lack{flex:none;width:42px;height:46px;display:grid;place-items:center;border:1.5px dashed #a9b1be;border-radius:9px;color:#7d8593}.lack svg{width:24px;display:block}
+.arms .lacks{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin:0;font-size:13px;color:#566072}.arms .lacks b{font-size:13px;color:var(--ink)}.lacks span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.lacks svg{width:17px}
 .kit b{display:inline-block;min-width:26px;margin-left:4px;padding:0 6px;border-radius:13px;background:var(--hot);color:var(--ink);text-align:center}.kit.own{display:flex;align-items:center;background:none;padding:0}
 .arms button{color:inherit;text-align:left;display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;background:#eef2f8;border:2px solid transparent;border-radius:9px;padding:3px 9px;cursor:pointer;line-height:1.25}
 .arms svg{width:28px;grid-row:span 2}.arms b{font-size:14px;white-space:nowrap}.arms span{font-size:13px}.none{opacity:.45}
