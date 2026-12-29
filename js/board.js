@@ -363,6 +363,9 @@
     function move(c, out, end) { const m = cam = { x: c[0] * C + 10, y: c[1] * C + 10, out, t0: performance.now(), dur: out ? 950 : DIVE }; m.end = () => { if (cam !== m || m.over) return; m.over = true; clearTimeout(m.id); end(); }; m.id = setTimeout(m.end, m.dur + 160); host.parentElement.style.overflow = 'hidden'; tempo(out ? .4 : .56); wake(); }
     function level() { if (cam) clearTimeout(cam.id); cam = null; host.parentElement.style.overflow = ''; host.style.transform = ''; if (rate !== 1) tempo(1); }
     const side = p => (p[0] / W - .5) * 1.3;   // nổ bên nào loa bên đó to hơn
+    function scope(x, y, r, n) {   // tâm ngắm tròn đỏ viền trắng, dùng chung cho mọi loại đạn
+      for (const [c, w] of [['#fff', 3.6], ['#ff2d1f', 1.9]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(x + a * (r - n), y + b * (r - n)); cx.lineTo(x + a * (r + n), y + b * (r + n)); } cx.stroke(); }
+    }
     function land1(q) {
       const nuke = q.art === 'nuke' || q.art === 'mega'; eye = q.e;
       if (q.mark) { q.mark.hit = clock(); sound.boom(false, side(q.e), 'bomb'); blast(q.e); q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); }); return; }
@@ -542,8 +545,7 @@
         if (q.mark) continue;
         if (q.late && now < q.t0 - 200) continue;
         const p = .5 + .5 * Math.sin(now / 90), r = (q.art === 'mega' ? 54 : q.art === 'meteor' ? 18 : q.big ? 26 : 8.5) + p * 2;
-        cx.strokeStyle = '#fff'; cx.lineWidth = 3.4; const x = q.e[0], y = q.e[1];
-        for (const [c, w] of [['#fff', 3.6], ['#ff2d1f', 1.9]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(x + a * (r - 4), y + b * (r - 4)); cx.lineTo(x + a * (r + 4), y + b * (r + 4)); } cx.stroke(); }
+        scope(q.e[0], q.e[1], r, 4);
       }
       for (const q of rockets) if (q.pad && now > q.t0 - 350) {   // bệ phóng dã chiến
         const [x, y] = q.s, r = q.big ? 9 : 7; cx.fillStyle = 'rgba(8,16,28,.35)'; cx.beginPath(); cx.arc(x + 1.5, y + 2, r, 0, 6.3); cx.fill();
@@ -599,11 +601,9 @@
       }
       shine(now, dt); cx = sky2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, tv.width, tv.height); cx.setTransform(k, 0, 0, k, PX * k, PY * k); cx.lineCap = 'round';
       cx.globalAlpha = 1; for (const q of tops) sprite(...q); if (heli) plane(now, dt);   // đạn vẽ trên cùng, khói và ánh sáng không phủ mờ được
-      if (busy && busy.marks && now > busy.marks.t0) for (const m of busy.marks.list) {   // bom rải: đỏ là đang ngắm, vàng là đã trúng, giữ đủ mọi ô tới hết lượt
-        const a = m.hit ? Math.min(1, (now - m.hit - 900) / 400) : 1, x = m.x - 9, y = m.y - 9; if (a <= 0) continue; cx.globalAlpha = a;   // lúc đang nổ thì ẩn khung cho thấy trọn cầu lửa
-        cx.fillStyle = m.hit ? 'rgba(255,190,40,.14)' : 'rgba(255,30,20,.2)'; cx.fillRect(x, y, 18, 18);
-        cx.lineJoin = 'miter'; for (const [c, z] of [['#14181f', 3.4], [m.hit ? '#ffd21f' : '#ff3b2b', 1.8]]) { cx.strokeStyle = c; cx.lineWidth = z; cx.strokeRect(x, y, 18, 18); }
-      }
+      if (busy && busy.marks) busy.marks.list.forEach((m, i) => {   // bom rải: tâm ngắm lần lượt khóa vào từng ô, trúng rồi thì tắt
+        const u = Math.min(1, (now - busy.marks.t0 - i * 14) / 260); if (u <= 0 || m.hit) return; cx.globalAlpha = u; scope(m.x, m.y, 7.6 + (.5 + .5 * Math.sin(now / 90 + i)) * 1.6 + (1 - u) * 16, 3.2);
+      });
       for (const p of parts) if (p.t === 'text' && p.age >= 0 && p.age < p.life) { const u = p.age / p.life; cx.globalAlpha = Math.min(1, 2.4 * (1 - u)); const z = p.z * (1 + .5 * Math.max(0, 1 - p.age * 7)); cx.font = `800 ${z}px "Saira Condensed","Arial Narrow",sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 4; cx.lineJoin = 'round'; cx.strokeStyle = '#14181f'; cx.strokeText(p.s, p.x, p.y); cx.fillStyle = p.c; cx.fillText(p.s, p.x, p.y); }
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
