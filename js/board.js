@@ -172,7 +172,7 @@
     }
 
     /* ---------- Đạn, tên lửa, nổ ---------- */
-    let last0 = 0, eye = [0, 0], rockets = [], parts = [], burn = [], tags = [], falls = [], dusk = 0, low = false, punch = 0, Q = 1, slow = 0, heli = null, gas = [], stale = true, shotAt = 0, hell = 0, raf = 0, prev = 0, shake = 0;
+    let last0 = 0, eye = [0, 0], rockets = [], parts = [], burn = [], tags = [], falls = [], tops = [], low = false, punch = 0, Q = 1, slow = 0, heli = null, gas = [], stale = true, shotAt = 0, hell = 0, raf = 0, prev = 0, shake = 0;
     const add = (n, f) => { n = calm ? n / 3 : n <= 2 ? n : Math.ceil(n * Q * (parts.length > 1100 ? .4 : 1)); for (let i = 0; i < n; i++) parts.push({ age: 0, ...f(i) }); };
     const rnd = (a, b) => a + Math.random() * (b - a);
     function size() {
@@ -194,7 +194,7 @@
     const cloud = (c, v, x, y, r, a, rot, tall = 1) => { if (a <= .01) return; cx.globalAlpha = Math.min(1, a); cx.translate(x, y); cx.rotate(rot); cx.drawImage(puff(c)[v], -r * 1.6, -r * 1.6 * tall, r * 3.2, r * 3.2 * tall); cx.rotate(-rot); cx.translate(-x, -y); };
     const blob = o => ({ v: Math.floor(rnd(0, 5)), rot: rnd(0, 6.3), spin: rnd(-.5, .5), ...o });
     const spray = (v0, v1, up) => { const a = rnd(0, 6.3), v = rnd(v0, v1); return { vx: Math.cos(a) * v, vy: Math.sin(a) * v - up }; };
-    // Quầng sáng cộng màu: đặt lên nền đã tối để lửa và vụ nổ thật sự rực lên
+    // Quầng sáng cộng màu: để lửa và vụ nổ thật sự rực lên
     const lamp = document.createElement('canvas'); { lamp.width = lamp.height = 128; const g = lamp.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,214,130,1)'); q.addColorStop(.25, 'rgba(255,150,50,.55)'); q.addColorStop(.6, 'rgba(255,90,20,.16)'); q.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
     const glow = (x, y, r, a) => { if (a <= .01) return; cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = Math.min(1, a); cx.drawImage(lamp, x - r, y - r, r * 2, r * 2); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; };
     const chunks = (x, y, n, v, tint) => add(n, () => { const a = rnd(0, 6.3), s = rnd(v * .35, v); return { t: 'chunk', x, y, h: rnd(0, 6), vh: rnd(45, 105), vx: Math.cos(a) * s, vy: Math.sin(a) * s * .75, r: rnd(1.6, 3.6), rot: rnd(0, 6), spin: rnd(-12, 12), hot: Math.random() < .55, life: 3, c: tint || ['#4a3b32', '#7d6a55', '#c9bda6', '#2b2420'][Math.floor(rnd(0, 4))] }; });
@@ -222,7 +222,7 @@
         if (!hot || i % step || (id && wait.has(id))) return; const s = x * 7.3 + y * 3.1, b = .9 + .1 * Math.sin(now / 90 + s);
         const v = (s * 7.77) % 1; for (const [dx, dy, z] of [[-3.5 + v * 3, 1, .8 + v * .35], [3 - v * 2, 4, 1.3 - v * .3]]) quads.push([x + dx, y + dy - 13 * z, 11 * z, 17 * z * b, 0, 0, 0, (s + dx * 9) % 50, .95 * Math.min(1, hot + .15), .95, 0, 0]);
         dye(x + rnd(-4, 4), y - 12, 11, [dt * 1.1 * hot, dt * .4, 0, 0]);
-        if (i % Math.max(1, Math.ceil(burn.length / 14)) === 0) lights.push([x, y - 3, 46, (.24 + dusk * .7) * b]);
+        if (i % Math.max(1, Math.ceil(burn.length / 14)) === 0) lights.push([x, y - 3, 46, .45 * b]);
       });
       for (const g of gas) { g.age += dt; if (g.age < 0) continue; const u = g.age / g.life; if (u >= 1) continue;
         if (!g.born) { g.born = true; if (g.k === 3) { dye(g.x, g.y, g.r * .95, [0, 0, .75 * g.al, 0]); push(g.x, g.y, g.r, g.vx, g.vy, 2); g.age = g.life; continue; } if (g.k === 1) { dye(g.x, g.y, g.r, [.15, .2 * g.heat, 0, 0]); push(g.x, g.y, g.r * 1.3, g.vx * 1.2, g.vy, 5); } }
@@ -233,7 +233,7 @@
       for (const p of parts) if (p.age >= 0 && p.age < p.life) { const u = p.age / p.life;
         if (p.t === 'light') lights.push([p.x, p.y, p.r * 1.15, 1.5 * (1 - u) * (1 - u) * rnd(.9, 1)]);
         else if (p.t === 'wave' && p.r > 34) shocks.push([p.x, p.y, p.r * 1.35 * (1 - Math.pow(1 - u, 2.2)) + 2, Math.pow(1 - u, 1.4) * Math.min(1.15, .3 + p.r / 150)]); }
-      fx.draw({ src: cv, view: [-PX, -PY, W + PX, H + PY], land: [W, H], river: (S ? S.cfg.depth : 6) * C, time: now / 1000 % 1000, dt, steps: Math.round(8 + 12 * Q), push: pushes, dye: dyes, dusk: [.035 + hell * .2, .05 - hell * .03, .15 - hell * .12, dusk], quads: under.concat(quads), lights, shocks }); dyes = []; pushes = [];
+      fx.draw({ src: cv, view: [-PX, -PY, W + PX, H + PY], land: [W, H], river: (S ? S.cfg.depth : 6) * C, time: now / 1000 % 1000, dt, steps: Math.round(8 + 12 * Q), push: pushes, dye: dyes, dusk: [.035 + hell * .2, .05 - hell * .03, .15 - hell * .12, 0], quads: under.concat(quads), lights, shocks }); dyes = []; pushes = [];
     }
     function fires(dt) {   // cháy âm ỉ trên các ô đã trúng
       if (calm || !burn.length) return; const k = Math.min(1, 34 / burn.length);
@@ -394,7 +394,12 @@
     };
     const steel = (w, a, b, c) => { const g = cx.createLinearGradient(0, -w, 0, w); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, c); return g; };
     const poly = (p, f) => { cx.fillStyle = f; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); cx.fill(); cx.stroke(); };
-    const SP = CTC.SPRITES, sheet = SP && new Image(); if (sheet) sheet.src = SP.src;   // hình đạn 3D chụp sẵn (tools/dan.js); chưa nạp xong thì dùng hình vẽ bên dưới
+    const SP = CTC.SPRITES, sheet = SP && new Image(); let art = null;
+    if (sheet) { sheet.onload = () => {   // viền đậm quanh viên đạn và màu tươi hơn, làm sẵn một lần
+      const w = sheet.naturalWidth, h = sheet.naturalHeight, mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, [ink, a] = mk(), [out, b] = mk();
+      a.drawImage(sheet, 0, 0); a.globalCompositeOperation = 'source-in'; a.fillStyle = '#10141c'; a.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) b.drawImage(ink, Math.cos(i * Math.PI / 8) * 2.6, Math.sin(i * Math.PI / 8) * 2.6); b.filter = 'saturate(1.35) contrast(1.12)'; b.drawImage(sheet, 0, 0); art = out;
+    }; sheet.src = SP.src; }   // hình đạn 3D chụp sẵn (tools/dan.js); chưa nạp xong thì dùng hình vẽ bên dưới
     function sprite(q, x, y, a, z) {
       const A = ART[q.art], { L, w } = A, [hot, dark] = q.c; cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(z, z); cx.strokeStyle = '#14181f'; cx.lineWidth = .9; cx.lineJoin = 'round';
       const both = f => { f(1); cx.scale(1, -1); f(-1); cx.scale(1, -1); };
@@ -403,11 +408,11 @@
         cx.fillStyle = fill; cx.beginPath(); cx.moveTo(-L, -w); cx.lineTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.lineTo(-L, w); cx.closePath(); cx.fill(); cx.stroke();
         cx.fillStyle = nose; cx.beginPath(); cx.moveTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.closePath(); cx.fill();
       };
-      const at = sheet && sheet.complete && sheet.naturalWidth ? SP.ids.indexOf(q.id) : -1;
+      const at = art ? SP.ids.indexOf(q.id) : -1;
       if (at >= 0) {
         const n = at + (q.team === 'b' ? SP.ids.length : 0), [len, wide] = SP.fit[q.id], sky = q.art === 'meteor', k = (sky ? w * 2.5 : L * 2.35) / len, W2 = wide * k, H2 = W2 * SP.h / SP.w; if (sky) cx.rotate(clock() / 260 + q.seed);
         if (A.fl) { jet(-L * 1.02, 0, w * .75, L * A.fl * rnd(1, 1.6)); if (q.art === 'heavy') both(() => jet(-L * .95, w * 1.35, w * .3, L * rnd(.5, .8))); }
-        cx.imageSmoothingQuality = 'high'; cx.drawImage(sheet, n % SP.cols * SP.w, Math.floor(n / SP.cols) * SP.h, SP.w, SP.h, -W2 / 2, -H2 / 2, W2, H2); cx.restore(); return;
+        cx.imageSmoothingQuality = 'high'; cx.drawImage(art, n % SP.cols * SP.w, Math.floor(n / SP.cols) * SP.h, SP.w, SP.h, -W2 / 2, -H2 / 2, W2, H2); cx.restore(); return;
       }
       if (q.art === 'meteor') {   // tảng đá nứt nẻ rực lửa, vừa bay vừa xoay
         cx.rotate(clock() / 260 + q.seed); const R0 = M.rng(Math.floor(q.seed * 99)), pts = Array.from({ length: 11 }, (_, i) => { const a2 = i / 11 * 6.283, d = w * (.78 + R0() * .4); return [Math.cos(a2) * d, Math.sin(a2) * d]; });
@@ -479,14 +484,13 @@
       const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; const k = size();
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
       if (act) { slow += ((now - last0) - slow) * .06; Q = Math.max(.4, Math.min(1, Q + (slow > 30 ? -.02 : slow < 21 ? .01 : 0))); if (slow > 38 && !CTC.fxForce) { if (!low) { low = true; slow = 25; } else if (fx && slow > 45) { fx.kill(); fx = null; } } } else slow = Math.min(slow, 25); last0 = now;   // máy yếu thì tự bớt hạt
-      punch *= Math.pow(.004, dt); hell += ((busy && busy.hell ? 1 : 0) - hell) * Math.min(1, dt * 2.5); dusk += ((busy && !calm ? .42 + hell * .16 : 0) - dusk) * Math.min(1, dt * 3.2);
+      punch *= Math.pow(.004, dt); hell += ((busy && busy.hell ? 1 : 0) - hell) * Math.min(1, dt * 2.5); tops = [];
       shake *= Math.pow(.02, dt); const sx = shake > .2 ? rnd(-shake, shake) : 0, sy = shake > .2 ? rnd(-shake, shake) : 0;
       const eye1 = cam ? [cam.x, cam.y] : eye; host.style.transformOrigin = punch > .001 || cam ? `${((eye1[0] + PX) / (W + PX) * 100).toFixed(1)}% ${((eye1[1] + PY) / (H + PY) * 100).toFixed(1)}%` : '';
       host.style.transform = shake > .2 || punch > .001 || cam ? `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${((1 + (calm ? 0 : punch)) * zoom).toFixed(4)})` : '';
       cx.setTransform(k, 0, 0, k, PX * k, PY * k);
-      if (dusk > .01) { cx.fillStyle = `rgba(${Math.round(9 + hell * 51)},${Math.round(13 - hell * 8)},${Math.round(38 - hell * 30)},${dusk.toFixed(3)})`; cx.fillRect(0, 0, W, H); }   // trời sập tối khi giao tranh
-      for (const p of parts) if (p.age >= 0) { const u = p.age / p.life; if (p.t === 'light') glow(p.x, p.y, p.r * (.75 + .25 * u), (1 - u) * (1 - u) * (.45 + dusk) * rnd(.88, 1) * (fx ? .45 : 1)); else if (p.t === 'wave' && u < 1) { const r = p.r * (1 - Math.pow(1 - u, 2.4)), g = cx.createRadialGradient(p.x, p.y, r * .55, p.x, p.y, r); g.addColorStop(0, `rgba(${DUST},0)`); g.addColorStop(.75, `rgba(${DUST},${.5 * (1 - u)})`); g.addColorStop(.93, `rgba(255,240,214,${.6 * (1 - u)})`); g.addColorStop(1, `rgba(${DUST},0)`); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.3); cx.fill(); } }
-      for (const [x, y, hot] of burn) if (hot) glow(x, y - 4, 27 + rnd(-2, 2), (.26 + dusk * .6 + rnd(-.05, .05)) * (fx ? .4 : 1));
+      for (const p of parts) if (p.age >= 0) { const u = p.age / p.life; if (p.t === 'light') glow(p.x, p.y, p.r * (.75 + .25 * u), (1 - u) * (1 - u) * .75 * rnd(.88, 1) * (fx ? .45 : 1)); else if (p.t === 'wave' && u < 1) { const r = p.r * (1 - Math.pow(1 - u, 2.4)), g = cx.createRadialGradient(p.x, p.y, r * .55, p.x, p.y, r); g.addColorStop(0, `rgba(${DUST},0)`); g.addColorStop(.75, `rgba(${DUST},${.5 * (1 - u)})`); g.addColorStop(.93, `rgba(255,240,214,${.6 * (1 - u)})`); g.addColorStop(1, `rgba(${DUST},0)`); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.3); cx.fill(); } }
+      for (const [x, y, hot] of burn) if (hot) glow(x, y - 4, 27 + rnd(-2, 2), (.44 + rnd(-.05, .05)) * (fx ? .4 : 1));
       for (const q of rockets) {   // tâm ngắm trên ô sắp trúng
         if (q.mark) continue;
         if (q.late && now < q.t0 - 200) continue;
@@ -504,8 +508,8 @@
         if (!q.fired) { q.fired = true; if (q.mark) { if (Math.random() < .35) sound.whistle(q.dur / 1000); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
         if (t >= 1) { q.done = true; land1(q); continue; }
         const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), A = ART[q.art], sky = q.art === 'meteor', fall = q.art === 'bomb' || q.art === 'mega', z = sky ? 1.9 - e * .9 : fall ? (q.art === 'mega' ? 2 - e * 1.15 : 1.9 - e * 1.05) : 1 + up * .55;
-        if (A.fl) glow(x, y, (q.big ? 52 : 30) * z, .35 + dusk * .7);
-        q.now = [x, y, Math.atan2(y2 - y, x2 - x), z]; if (q.mark) { cx.fillStyle = `rgba(8,16,28,${(.12 + e * .3).toFixed(2)})`; cx.beginPath(); cx.ellipse(q.e[0] + (1 - e) * 30, q.e[1] + (1 - e) * 12, 9 - e * 3, 4 - e, 0, 0, 6.3); cx.fill(); sprite(q, x, y, q.now[2], z); continue; }
+        if (A.fl) glow(x, y, (q.big ? 52 : 30) * z, .55);
+        q.now = [x, y, Math.atan2(y2 - y, x2 - x), z]; if (q.mark) { cx.fillStyle = `rgba(8,16,28,${(.12 + e * .3).toFixed(2)})`; cx.beginPath(); cx.ellipse(q.e[0] + (1 - e) * 30, q.e[1] + (1 - e) * 12, 9 - e * 3, 4 - e, 0, 0, 6.3); cx.fill(); tops.push([q, x, y, q.now[2], z]); continue; }
         // đường bay còn lại (đứt) và vệt lửa phía sau
         if (!sky) cx.setLineDash([5, 5]); cx.strokeStyle = sky ? 'rgba(255,150,60,0)' : 'rgba(255,255,255,.75)'; cx.lineWidth = 1.3; cx.beginPath(); for (let i = 0; i <= 24; i++) { const p = at(q, e + (1 - e) * i / 24); i ? cx.lineTo(...p) : cx.moveTo(...p); } cx.stroke(); cx.setLineDash([]);
         const from = Math.max(0, e - .42), n = 18;
@@ -514,7 +518,7 @@
         if (fall || sky) { const r = (q.art === 'mega' ? 26 : sky ? 15 : 8) * (.35 + .65 * e); cx.fillStyle = `rgba(6,10,20,${.12 + .42 * e})`; cx.beginPath(); cx.ellipse(q.e[0], q.e[1], r, r * .8, 0, 0, 6.3); cx.fill(); }   // bóng bom đậm và rõ dần khi sắp chạm đất
         else { cx.fillStyle = 'rgba(8,16,28,.34)'; cx.beginPath(); cx.ellipse(g[0], g[1], q.big ? 15 : 8, q.big ? 6 : 3.4, 0, 0, 6.3); cx.fill(); }
         if (Math.random() < dt * (A.fl || sky ? 55 : q.pad ? 22 : 0)) { const b = at(q, Math.max(0, e - .05)); parts.push(blob({ t: 'smoke', x: b[0], y: b[1], vx: rnd(-4, 4), vy: rnd(-5, 2), wind: 3, r: rnd(2.4, 4) * (q.big ? 1.9 : 1) * (A.fl ? 1 : .6), life: rnd(.7, 1.5), age: 0, c: '232,228,222', a: .6 })); }
-        sprite(q, x, y, Math.atan2(y2 - y, x2 - x) + (q.art === 'bomb' ? Math.sin(now / 70 + q.e[0]) * .16 * (1 - e) : 0), z);
+        tops.push([q, x, y, Math.atan2(y2 - y, x2 - x) + (q.art === 'bomb' ? Math.sin(now / 70 + q.e[0]) * .16 * (1 - e) : 0), z]);
         if (fall) for (let i = 1; i < 4; i++) { const b = at(q, Math.max(0, e - i * .05)), w = ART[q.art].w * z; cx.strokeStyle = `rgba(255,255,255,${.34 - i * .09})`; cx.lineWidth = 1; for (const s of [-1, 1]) { cx.beginPath(); cx.moveTo(b[0] + s * w, b[1] - 4); cx.lineTo(b[0] + s * w * .8, b[1] - 13 * z); cx.stroke(); } }
       }
       rockets = rockets.filter(q => !q.done);
@@ -547,7 +551,7 @@
         else if (p.t === 'bit') { cx.fillStyle = p.c; cx.globalAlpha = 1 - u * u; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot + p.age * 9); cx.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); cx.restore(); }
       }
       shine(now, dt); cx = sky2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, tv.width, tv.height); cx.setTransform(k, 0, 0, k, PX * k, PY * k); cx.lineCap = 'round';
-      cx.globalAlpha = 1; if (heli) plane(now, dt);
+      cx.globalAlpha = 1; for (const q of tops) sprite(...q); if (heli) plane(now, dt);   // đạn vẽ trên cùng, khói và ánh sáng không phủ mờ được
       if (busy && busy.marks && now > busy.marks.t0) for (const m of busy.marks.list) {   // bom rải: đỏ là đang ngắm, vàng là đã trúng, giữ đủ mọi ô tới hết lượt
         const a = m.hit ? Math.min(1, (now - m.hit - 900) / 400) : 1, x = m.x - 9, y = m.y - 9; if (a <= 0) continue; cx.globalAlpha = a;   // lúc đang nổ thì ẩn khung cho thấy trọn cầu lửa
         cx.fillStyle = m.hit ? 'rgba(255,190,40,.14)' : 'rgba(255,30,20,.2)'; cx.fillRect(x, y, 18, 18);
@@ -557,7 +561,7 @@
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
       cx = ground2; parts = parts.filter(p => p.age < p.life);
-      if (heli || busy || cam || fx || gas.length || dusk > .01 || falls.length || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
+      if (heli || busy || cam || fx || gas.length || falls.length || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
       else { raf = 0; sky2.setTransform(1, 0, 0, 1, 0, 0); sky2.clearRect(0, 0, tv.width, tv.height); host.style.transform = ''; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); }
     }
 
