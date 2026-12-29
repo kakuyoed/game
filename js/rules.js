@@ -261,7 +261,7 @@
     const p = structuredClone(s);
     if (s.phase !== 'over') p.units.forEach(u => { if (u.alive) { u.cell = null; u.bid = null; } });
     p.stock = R.stock(s); p.loot = [];
-    if (p.q && p.step !== 'reveal') delete p.q.correctAnswer;
+    if (p.q && p.step !== 'reveal') { delete p.q.correctAnswer; delete p.q.note; }
     delete p.used;
     return p;
   };

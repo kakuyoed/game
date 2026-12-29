@@ -7,6 +7,7 @@
   const pickKeys = (d, c) => Object.fromEntries(Object.keys(d).map(k => [k, c && c[k] !== undefined ? c[k] : d[k]]));
   const cfgOf = c => ({ ...pickKeys(DEFAULTS, c), ...Object.fromEntries(['start', 'skillWeights'].map(k => [k, pickKeys(DEFAULTS[k], (c || {})[k])])) });
   let PROJ = location.hash === '#chieu';
+  if (store.get('set', 0) < 1) { store.set('bank', Q.upgrade(store.get('bank', null))); const a = store.get('auto', null); if (a) store.set('auto', { ...a, used: [] }); store.set('set', 1); }   // thay bộ câu mẫu cũ bằng bộ mới, một lần
   let bank = store.get('bank', null) || Q.sample(), cfg = cfgOf(store.get('cfg8', null) || { ...(store.get('cfg7', null) || { ...(store.get('cfg6', null) || { ...(store.get('cfg5', null) || { ...(store.get('cfg4', null) || { ...store.get('cfg3', {}), first: undefined, skillHouses: undefined }), start: undefined }), death: undefined }), skillCells: undefined, skillWeights: undefined }), skillCells: undefined });
   let S = null, rev = 0, sel = null, hover = null, eye = false, zoom = 1, projAt = 0, winHidden = false, view = null;
   const sound = new CTC.Sound(), board = new CTC.Board($('world'), sound);
@@ -159,7 +160,7 @@
     html('ask', `<div class="top"><p><b>Câu hỏi ${q.n}</b> ${esc(q.category)}</p>${PROJ ? '' : '<button type="button" class="x" id="q-hide" data-do="hideq" aria-label="Ẩn câu hỏi"></button>'}</div>
 <div class="line"><p class="quest">${esc(q.question)}</p>${rev ? '' : '<p class="clock"><b id="sec"></b>giây</p>'}</div>${rev ? '' : `<div class="time ${t}"><i id="bar"></i></div>`}
 <p class="who ${t || ''}">${who}</p>
-<div class="ans">${q.answers.map((a, i) => { const o = q.out.find(x => x.pick === i), ok = rev && i === q.correctAnswer; return `<button type="button" id="a-${i}" data-pick="${i}" class="${ok ? 'ok' : o ? 'bad' : q.pick === i ? 'pick' : ''}" ${PROJ || rev || o ? 'disabled' : ''}><b>${'ABCD'[i]}</b>${o ? `<s>${esc(a)}</s><small>${T(o.team)} đã chọn</small>` : esc(a)}</button>`; }).join('')}</div>
+<div class="ans">${q.answers.map((a, i) => { const o = q.out.find(x => x.pick === i), ok = rev && i === q.correctAnswer; return `<button type="button" id="a-${i}" data-pick="${i}" class="${ok ? 'ok' : o ? 'bad' : q.pick === i ? 'pick' : ''}" ${PROJ || rev || o ? 'disabled' : ''}><b>${'ABCD'[i]}</b>${o ? `<s>${esc(a)}</s><small>${T(o.team)} đã chọn</small>` : esc(a)}</button>`; }).join('')}</div>${rev && q.note ? `<p class="why">${esc(q.note)}</p>` : ''}
 ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next" data-act="next">${q.winner ? 'Chọn mục tiêu' : 'Về bản đồ'}</button></div>` : `<div class="mc"><button type="button" id="q-pause" data-act="pause">${q.left === null ? 'Tạm dừng' : 'Chạy tiếp'}</button><button type="button" id="q-skip" data-act="skip">Bỏ câu này</button><button type="button" class="go" id="q-ok" data-act="answer" ${q.pick === null ? 'disabled' : ''}>${q.pick === null ? 'Chọn đáp án' : 'Chốt đáp án ' + 'ABCD'[q.pick]}</button></div>`}`);
     clock();
   }
@@ -309,7 +310,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   $('q-new').onclick = () => { edit(null); $('fq').focus(); };
   const pickQ = e => { const l = e.target.closest('[data-q]'); if (l) edit(Number(l.dataset.q)); }; $('qlist').onclick = pickQ; $('qlist').onkeydown = e => { if (e.key === 'Enter') pickQ(e); };
   $('qform').onsubmit = e => {
-    e.preventDefault(); try { const q = Q.check({ id: cur === null ? Q.nextId(bank) : cur, question: $('fq').value, answers: [0, 1, 2, 3].map(i => $('an' + i).value), correctAnswer: [0, 1, 2, 3].find(i => $('ok' + i).checked), timeLimit: $('ft').value, category: $('fc').value }); bank = cur === null ? [...bank, q] : bank.map(x => x.id === cur ? q : x); saveBank(); edit(q.id); $('qerr').textContent = ''; $('qtitle').textContent = 'Đã lưu câu ' + q.id; } catch (err) { $('qerr').textContent = 'Chưa lưu được: ' + err.message + '.'; }
+    e.preventDefault(); try { const q = Q.check({ id: cur === null ? Q.nextId(bank) : cur, question: $('fq').value, answers: [0, 1, 2, 3].map(i => $('an' + i).value), correctAnswer: [0, 1, 2, 3].find(i => $('ok' + i).checked), timeLimit: $('ft').value, category: $('fc').value, note: (bank.find(q => q.id === cur) || {}).note }); bank = cur === null ? [...bank, q] : bank.map(x => x.id === cur ? q : x); saveBank(); edit(q.id); $('qerr').textContent = ''; $('qtitle').textContent = 'Đã lưu câu ' + q.id; } catch (err) { $('qerr').textContent = 'Chưa lưu được: ' + err.message + '.'; }
   };
   $('q-del').onclick = () => ask('Xóa câu ' + cur + '?', 'Câu hỏi này sẽ bị xóa khỏi ngân hàng.', 'Xóa', () => { bank = bank.filter(q => q.id !== cur); saveBank(); edit((bank[0] || {}).id); });
   $('q-exp').onclick = () => copyBox('Xuất ' + bank.length + ' câu hỏi', 'Sao chép đoạn này và cất vào một file .json.', JSON.stringify(bank, null, 2));
