@@ -90,6 +90,7 @@
       view = old; remote = afar(); $('say').hidden = true;
       board.cross(null); board.play(S, { ...opts(), dive: !!plays(n.last), cut: (go, cell) => { if (S === n) playFilm(n.last, go, cell); else go(false); } }, () => { view = null; if (!film && !wipe) hideFilm(); if (S === n) { if (S.phase === 'over') sound.win(); else report(S.last); } render(); }); if (plays(n.last)) readyFilm(n.last);
     } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; document.querySelectorAll('.loot').forEach(e => e.remove()); }
+    if (old && old.phase === 'battle' && n.phase === 'over' && !isBusy()) sound.win();   // hết câu hỏi, không có phát bắn cuối
     render(); if (S.phase === 'battle') prime();
   }
   function report(l) {
