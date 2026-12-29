@@ -362,10 +362,11 @@
     const DIVE = 700, SLOWED = DIVE * .56, ZOOM = 1.7;
     function move(c, out, end) { const m = cam = { x: c[0] * C + 10, y: c[1] * C + 10, out, t0: performance.now(), dur: out ? 950 : DIVE }; m.end = () => { if (cam !== m || m.over) return; m.over = true; clearTimeout(m.id); end(); }; m.id = setTimeout(m.end, m.dur + 160); host.parentElement.style.overflow = 'hidden'; tempo(out ? .4 : .56); wake(); }
     function level() { if (cam) clearTimeout(cam.id); cam = null; host.parentElement.style.overflow = ''; host.style.transform = ''; if (rate !== 1) tempo(1); }
+    const side = p => (p[0] / W - .5) * 1.3;   // nổ bên nào loa bên đó to hơn
     function land1(q) {
       const nuke = q.art === 'nuke' || q.art === 'mega'; eye = q.e;
-      if (q.mark) { q.mark.hit = clock(); sound.boom(false); blast(q.e); q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); }); return; }
-      sound[nuke ? 'nuke' : 'boom'](q.big);
+      if (q.mark) { q.mark.hit = clock(); sound.boom(false, side(q.e), 'bomb'); blast(q.e); q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); }); return; }
+      if (nuke) sound.nuke(); else sound.boom(q.big, side(q.e), q.art === 'bomb' ? 'bomb' : 'shell');
       if (nuke) mushroom(q.e, q.art === 'mega' ? 1.55 : 1); else if (q.art === 'meteor') impact(q.e); else if (q.big) fireball(q.e);
       q.cells.forEach((c, i) => later(() => { if (busy === q.job) strike(c, q.big); }, q.big ? 60 + Math.hypot(c[0] * C + 10 - q.e[0], c[1] * C + 10 - q.e[1]) * 9 : 0));   // sóng nổ lan từ tâm ra
     }
@@ -551,7 +552,7 @@
       cx.lineCap = 'round';
       for (const q of rockets) {
         const t = (now - q.t0) / q.dur; if (t < 0) continue;
-        if (!q.fired) { q.fired = true; if (q.mark) { if (Math.random() < .35) sound.whistle(q.dur / 1000); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
+        if (!q.fired) { q.fired = true; if (q.mark) { if (Math.random() < .5) sound.whistle(q.dur / 1000); } else if (q.art === 'meteor') sound.roar(q.dur / 1000); else if (q.art === 'bomb' || q.art === 'mega') sound.whistle(q.dur / 1000, q.art === 'mega'); else sound.launch(q.big); if (q.pad) { if (q.art === 'shell') parts.push({ t: 'flash', x: q.s[0], y: q.s[1], r: 24, life: .18, age: 0 }); add(q.big ? 14 : 8, () => blob({ t: 'smoke', x: q.s[0], y: q.s[1], vx: rnd(-30, 30), vy: rnd(-18, 12), r: rnd(4, 8), life: rnd(.7, 1.4), c: '226,222,216', a: .7 })); } }
         if (t >= 1) { q.done = true; land1(q); continue; }
         const e = t * t * (3 - 2 * t) * .45 + t * .55, [x, y] = at(q, e), [x2, y2] = at(q, Math.min(1, e + .01)), up = Math.sin(Math.PI * e), A = ART[q.art], sky = q.art === 'meteor', fall = q.art === 'bomb' || q.art === 'mega', z = sky ? 1.9 - e * .9 : fall ? (q.art === 'mega' ? 2 - e * 1.15 : 1.9 - e * 1.05) : 1 + up * .55;
         if (A.fl) glow(x, y, (q.big ? 52 : 30) * z, .55);
@@ -690,8 +691,8 @@ if (tKill) {
 
   /* ---------- Âm thanh ---------- */
   CTC.Sound = function () {
-    let ac = null, out = null; this.on = true;
-    const start = () => { if (!ac) { const A = root.AudioContext || root.webkitAudioContext; if (A) { ac = new A(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); } } if (ac && ac.state === 'suspended') ac.resume(); };
+    let ac = null, out = null, blasts = null; this.on = true;
+    const start = () => { if (!ac) { const A = root.AudioContext || root.webkitAudioContext; if (A) { ac = new A(); out = ac.createDynamicsCompressor(); const m = ac.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024 * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .75 ? a : .75 + .25 * Math.tanh((a - .75) / .25)); } m.curve = cv; const half = ac.createGain(); half.gain.value = .5; out.connect(half); half.connect(m).connect(ac.destination); if (CTC.Blast) blasts = new CTC.Blast(ac, half); } } if (ac && ac.state === 'suspended') ac.resume(); };
     const noise = (dur, f0, f1, vol) => {
       if (!this.on || !ac || ac.state !== 'running') return;
       const n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -704,7 +705,7 @@ if (tKill) {
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
     };
     let hiss = null; const hit = (when, v, d, f, type = 'lowpass') => { if (!this.on || !ac || ac.state !== 'running') return; if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const q = hiss.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + when; s.buffer = hiss; b.type = type; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(b).connect(g).connect(out); s.start(t, Math.random() * .4, d + .02); };
-    this.unlock = start; this.line = () => this.on && ac && ac.state === 'running' ? { ac, out } : null; this.launch = big => noise(big ? 1.3 : .7, 700, 3200, big ? .22 : .12); this.boom = big => { noise(big ? 1.5 : .7, big ? 900 : 1500, 60, big ? .7 : .4); tone(big ? 46 : 70, big ? .9 : .4, .5, 0, 'sine'); };
+    this.unlock = start; this.line = () => this.on && ac && ac.state === 'running' ? { ac, out } : null; this.launch = big => noise(big ? 1.3 : .7, 700, 3200, big ? .22 : .12); this.boom = (big, pan = 0, kind = 'shell') => { if (!this.on || !ac || ac.state !== 'running') return; if (blasts && blasts.play(big ? 'bomb' : kind, big ? .75 : 1, pan, big ? .68 : 1) && !big) return; noise(big ? 1.5 : .7, big ? 900 : 1500, 60, big ? .7 : .4); tone(big ? 46 : 70, big ? .9 : .4, .5, 0, 'sine'); };
     this.nuke = () => { noise(.25, 6000, 900, .6); noise(3.6, 700, 35, 1); tone(38, 2.6, .7, 0, 'sine'); tone(27, 3.2, .6, .15, 'sine'); };
     // Tiếng kêu: giọng răng cưa đi qua ba dải cộng hưởng của nguyên âm "a", cao vọt lên rồi tụt xuống
     this.scream = (lead, when = 0) => {
@@ -719,7 +720,7 @@ if (tKill) {
     };
     this.collapse = z => { noise(1.9, 520, 45, .75); tone(34, 1.5, .5, .4, 'sine'); for (let i = 0; i < 5 + z * 2; i++) setTimeout(() => noise(.12 + Math.random() * .2, 900 + Math.random() * 1800, 120, .28), 350 + Math.random() * 1100); };
     this.whistle = (d, big) => { if (!this.on || !ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(big ? 1300 : 1700 + Math.random() * 400, t); o.frequency.exponentialRampToValueAtTime(big ? 260 : 520, t + d); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(big ? .22 : .07, t + d * .85); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); };
-    this.jet = d => { if (!this.on || !ac || ac.state !== 'running') return; const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), v = b.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1500, t + d * .45); f.frequency.linearRampToValueAtTime(180, t + d); g.gain.setValueAtTime(.01, t); g.gain.linearRampToValueAtTime(.65, t + d * .48); g.gain.linearRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(out); s.start(); };
+    this.jet = d => { if (!this.on || !ac || ac.state !== 'running') return; const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), v = b.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1500, t + d * .45); f.frequency.linearRampToValueAtTime(180, t + d); g.gain.setValueAtTime(.01, t); g.gain.linearRampToValueAtTime(.65, t + d * .48); g.gain.linearRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(out); s.start(); const h = ac.createGain(), l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = 420; h.gain.setValueAtTime(.001, t); h.gain.linearRampToValueAtTime(.3, t + d * .45); h.gain.linearRampToValueAtTime(.001, t + d); l.connect(h).connect(out); for (const [q, k] of [[58, 1], [61.5, 1], [87, .5], [116, .4]]) { const o = ac.createOscillator(), z = ac.createGain(); o.type = 'sawtooth'; z.gain.value = k; o.frequency.setValueAtTime(q * 1.06, t); o.frequency.linearRampToValueAtTime(q * .93, t + d); o.connect(z).connect(l); o.start(t); o.stop(t + d); } };   // bốn động cơ ù ù
     this.dive = out => { noise(out ? .8 : .75, out ? 2600 : 240, out ? 160 : 3600, .2); tone(out ? 90 : 58, .8, .28, 0, 'sine'); };   // vút vào, vút ra lúc chuyển cảnh
     this.roar = d => { noise(d, 180, 1500, .3); };
     // Còi báo động: hú lên xuống khớp với nhịp chớp đỏ, kèm tiếng trầm rền
@@ -729,7 +730,7 @@ if (tKill) {
     this.clap = (d = 2.2) => { for (let i = 0; i < d * 60; i++) { const t = Math.random() * d; hit(t, (.03 + Math.random() * .05) * Math.min(1, (d - t) * 1.4), .028, 1500 + Math.random() * 1800, 'bandpass'); } };
     this.heart = (n = 4) => { for (let i = 0; i < n; i++) { tone(58, .22, .8, i * .85, 'sine'); tone(50, .26, .6, i * .85 + .24, 'sine'); hit(i * .85, .3, .06, 260); } };
     this.pop = () => { noise(.5, 2400, 90, .22); hit(.12, .08, .5, 5200, 'highpass'); };
-    this.chop = () => noise(.07, 420, 120, .16);
+    this.chop = () => { noise(.1, 1100, 90, .34); tone(74, .1, .34, 0, 'sine'); tone(148, .06, .1); };
     this.good = () => [523, 659, 784].forEach((f, i) => tone(f, .3, .2, i * .1)); this.bad = () => [220, 165].forEach((f, i) => tone(f, .35, .2, i * .16)); this.win = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .45, .22, i * .15)); this.tick = () => tone(880, .06, .1);
   };
 })(window);

@@ -108,6 +108,10 @@
       const q = Q.sample()[0], p = id === 'right' ? q.correctAnswer : (q.correctAnswer + 1) % 4; m.qn = 1; m.step = 'question'; m.q = { ...q, n: 1, turn: 'a', pick: p, out: [], winner: null, endsAt: Date.now() + 20000, left: null, hidden: false }; put(m);
       later(1500, () => accept(copy(c => { c.q.endsAt += 9000; if (id === 'right') { c.step = 'reveal'; c.q.winner = 'a'; } else { c.q.out = [{ team: 'a', pick: p }]; c.q.pick = null; c.q.turn = 'b'; } }), true)); later(8500, endTry);
     } else if (id === 'lone') { m.units.forEach(u => { if (u.team === 'a' && u.type !== 'leader') u.alive = false; }); put(m); alarm('a', m.units.find(u => u.team === 'a' && u.alive).name); later(8000, endTry); }
+    else if (id === 'raid' || id === 'heli') {   // bom 1 × 1 rơi liên tục, để nghe tiếng nổ
+      const d = m.cfg.depth, all = M.cells({ x: 0, y: d + 1, w: m.cfg.cols, h: d }), k = id === 'raid' ? 'arrow' : 'rain', cs = Array.from({ length: W[k].n }, (_, i) => all[(i * 67 + 13) % all.length]);
+      put(m); accept(copy(c => { c.last = { seq: (S.last ? S.last.seq : 0) + 1, team: 'a', weapon: k, cells: cs, groups: cs.map(z => [z]), from: cs.map((_, i) => [i % m.cfg.cols, 2]), hits: [], razed: [], killed: [], items: [], got: [], bonus: null }; }), true); later(18000, endTry);
+    }
     else if (id === 'boom') {   // bắn giả bốn vùng 3 × 3 xuống đất đội B, không trúng ai
       const d = m.cfg.depth, n = m.cfg.cols, g = [.14, .4, .64, .88].map((p, i) => M.cells({ x: Math.round(n * p) - 1, y: d + 1 + i * 2 % (d - 2), w: 3, h: 3 }));
       put(m); accept(copy(c => { c.last = { seq: (S.last ? S.last.seq : 0) + 1, team: 'a', weapon: 'm33', cells: g.flat(), groups: g, from: g.map((_, i) => [Math.round(n * (.2 + i * .2)), 2]), hits: [], razed: [], killed: [], items: [], got: [], bonus: null }; }), true); later(16000, endTry);
@@ -164,8 +168,8 @@
     $('b-eye').hidden = setup; $('b-eye').setAttribute('aria-pressed', eye); $('b-snd').setAttribute('aria-pressed', soundOn);
     if (PROJ && setup) html('cover', ['a', 'b'].map(t => `<div class="${t}">${face(1)}<h2>${T(t)}</h2><p>${S.setupDone[t] ? 'Đã giấu quân xong' : S.setupTeam === t ? 'Đang giấu quân' : 'Chuẩn bị giấu quân'}</p></div>`).join('') + '<p>Trận đấu sắp bắt đầu</p>');
     if (!setup) {
-      const q = S.q, l = S.last, m = busy ? [l.team, 'Câu ' + S.qn + turns(S), T(l.team) + ' đang bắn'] : S.phase === 'over' ? [S.winner, 'Kết thúc', S.winner ? T(S.winner) + ' thắng' : 'Người sống sót thắng'] : S.attack ? [S.attack.team, 'Câu ' + S.qn + turns(S), T(S.attack.team) + ' được bắn'] : q && S.step === 'question' ? [q.turn, 'Câu ' + q.n + turns(S), T(q.turn) + ' trả lời'] : q ? [q.winner, 'Câu ' + q.n + turns(S), q.winner ? T(q.winner) + ' đúng' : 'Cả hai đều sai'] : R.lastTurn(S) ? [null, 'Hết ' + S.cfg.turns + ' câu', 'Xem ai sống sót'] : [null, 'Câu ' + (S.qn + 1) + turns(S), 'Sắp bắt đầu'];
-      html('score', team(s, 'a') + `<div class="mid"><p class="${m[0] ? 'on' : ''}"><b>${m[1]}</b>${m[2]}</p></div>` + team(s, 'b'));
+      const q = S.q, l = S.last, m = busy ? [l.team, 'Câu ' + S.qn + turns(S), film ? 'Đang chiếu phim' : T(l.team) + ' dùng ' + W[l.weapon].name] : S.phase === 'over' ? [S.winner, 'Kết thúc', S.winner ? T(S.winner) + ' thắng' : 'Người sống sót thắng'] : S.attack ? [S.attack.team, 'Câu ' + S.qn + turns(S), T(S.attack.team) + ' được bắn'] : q && S.step === 'question' ? [q.turn, 'Câu ' + q.n + turns(S), T(q.turn) + ' trả lời'] : q ? [q.winner, 'Câu ' + q.n + turns(S), q.winner ? T(q.winner) + ' đúng' : 'Cả hai đều sai'] : R.lastTurn(S) ? [null, 'Hết ' + S.cfg.turns + ' câu', 'Xem ai sống sót'] : [null, 'Câu ' + (S.qn + 1) + turns(S), 'Sắp bắt đầu'];
+      html('score', team(s, 'a') + `<div class="mid"><p class="${m[0] ? 'on' : ''}"><b>${m[1]}</b>${m[2]}</p>${mainBtn(busy)}</div>` + team(s, 'b'));
       for (const t of ['a', 'b']) html('kit-' + t, `<h3>Kho kỹ năng ${tl(t)}</h3><ul class="inv">${Object.keys(W).map(k => `<li class="${s.inv[t][k] ? '' : 'none'}">${icon(k)}<span>${W[k].name}<small>${W[k].note}</small></span><b>${s.inv[t][k] < 0 ? 'Vô hạn' : s.inv[t][k]}</b></li>`).join('')}</ul>`);
       html('loglist', s.log.map(x => `<li class="${x.team || ''}"><b>${x.n ? 'Câu ' + x.n : ''}</b><span>${esc(x.text)}</span></li>`).join(''));
     } else html('secret', `Màn riêng của MC, đừng chiếu màn này. Đang giấu quân cho ${tl(S.setupTeam)}: chọn một người, rồi bấm vào đúng ô nhà.`);
@@ -179,25 +183,27 @@
     const why = g.why === 'bag' ? T(g.to[0].team) + ' đang có ít đạn hơn' : g.why === 'units' ? 'Hai đội có số đạn bằng nhau, ' + tl(g.to[0].team) + ' còn ít người hơn' : 'Hai đội đang ngang nhau, cùng được quà';
     html('gift', `<h2>Quà mốc câu ${g.n}</h2><p>${why}. Số đạn đang có: Đội A ${g.bag.a}, Đội B ${g.bag.b}.</p><div class="gs">${g.to.map(q => { const i = Object.keys(W).indexOf(q.item); return `<section class="${q.team}"><h3>Tặng ${tl(q.team)}</h3><div class="stage"><svg class="box" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 44h72v46H14z" fill="#ffd21f"/><path d="M44 44h12v46H44z" fill="#e02f2f"/><g class="lid"><path d="M8 28h84v18H8z" fill="#ffe26a"/><path d="M44 28h12v18H44z" fill="#e02f2f"/><path d="M50 28C40 6 18 8 24 22q3 6 26 6zM50 28C60 6 82 8 76 22q-3 6-26 6z" fill="none" stroke="#e02f2f" stroke-width="7"/></g></svg><i style="background-position:${i % 7 / 6 * 100}% ${(i / 7 | 0) * 100}%"></i></div><b>${W[q.item].name}</b><em>${W[q.item].note}</em></section>`; }).join('')}</div>${PROJ ? '' : `<div class="mc"><button type="button" class="go" id="gf-ok" data-act="take">Trao quà</button></div>`}`);
   }
+  // Nút chính của MC nằm ngay ô giữa, dưới số câu
+  function mainBtn(busy) {
+    const b = (id, at, t) => `<button type="button" id="${id}" ${at}>${t}</button>`; if (PROJ || S.phase === 'setup') return '';
+    if (film) return b('d-skip', 'data-do="skipfilm"', 'Bỏ qua phim'); if (busy || S.attack) return '';
+    if (S.phase === 'over') return winHidden ? b('d-res', 'data-do="result"', 'Xem kết quả') : '';
+    return S.q ? S.q.hidden ? b('d-show', 'data-do="showq"', 'Hiện câu hỏi') : '' : S.gift && S.gift.open ? '' : R.giftDue(S) ? b('d-gift', 'data-act="gift"', 'Mở quà') : b('d-ask', 'data-act="ask"', R.lastTurn(S) ? 'Xem ai sống sót' : 'Mở câu ' + (S.qn + 1));
+  }
+  // Bảng nổi lúc giấu quân và lúc ngắm bắn, luôn nằm bên nửa bản đồ không cần nhìn
   function dock(s, busy) {
-    let h = '';
-    const lastLog = s.log[0] ? `<p class="last"><b>${s.log[0].n ? 'Câu ' + s.log[0].n + ' ' : ''}</b>${esc(s.log[0].text)}</p>` : '<p></p>', logB = '<button type="button" popovertarget="log">Nhật ký</button>';
+    let h = '', low = false;
     if (S.phase === 'setup') {
+      low = S.setupTeam === 'a';
       const mine = S.units.filter(u => u.team === S.setupTeam), left = mine.filter(u => !u.cell).length;
       if (!mine.some(u => u.id === sel)) sel = (mine.find(u => !u.cell) || {}).id || null;
       h = `<div class="roster">${mine.map(u => `<button type="button" id="u-${u.id}" class="${u.team}2" data-unit="${u.id}" aria-pressed="${sel === u.id}">${face(u.type === 'leader')}<b>${esc(u.name)}</b><em>${cellOf(u)}</em></button>`).join('')}</div><div class="mc">${S.setupTeam === 'b' ? '<button type="button" id="d-back" data-act="back">Lại đội A</button>' : ''}<button type="button" id="d-clear" data-act="clear">Xóa hết</button><button type="button" id="d-scatter" data-act="scatter">Xếp ngẫu nhiên</button><button type="button" id="d-ready" class="go" data-act="ready">${left ? 'Còn ' + left + ' người' : S.setupTeam === 'a' ? 'Xong đội A' : 'Bắt đầu trận'}</button></div>`;
-    } else if (film) h = `<p class="last"><b>Đang chiếu phim</b> Ai vừa trúng đạn? Coi hết phim sẽ rõ</p>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="d-skip" data-do="skipfilm">Bỏ qua phim</button></div>'}`;
-    else if (busy) h = `<p class="last"><b>${T(S.last.team)}</b> đang dùng ${W[S.last.weapon].name}</p>`;
-    else if (S.attack) {
-      const a = S.attack, w = W[a.weapon], auto = R.auto(w), multi = w.type === 'multi';
-      const n = multi ? a.spots.length : a.cells.length, max = w.type === 'area' ? w.w * w.h : w.n;
-      const info = auto ? `<p class="count"><b>${w.n}</b> ${w.w ? 'vùng ' + w.w + '×' + w.h : 'ô'} ngẫu nhiên</p>` : `<p class="count"><b>${n}</b>/${max} ${multi ? 'vị trí' : 'ô'}</p>`;
-      const own = Object.keys(W).filter(k => S.inv[a.team][k]), none = Object.keys(W).filter(k => !S.inv[a.team][k]);
-      h = PROJ ? `<p class="last"><b>${T(a.team)}</b> chọn ${w.name}</p><p class="count">${w.note}</p>` : `<div class="arms"><p class="whose ${a.team}">Kho của<b>${T(a.team)}</b></p>${own.map(k => `<button type="button" id="w-${k}" data-weapon="${k}" aria-pressed="${k === a.weapon}">${icon(k)}<b>${W[k].name}</b><span>${W[k].note}, ${S.inv[a.team][k] < 0 ? 'vô hạn' : 'còn ' + S.inv[a.team][k]}</span></button>`).join('')}${none.length ? `<p class="lacks"><b>Chưa nhặt được</b>${none.map(k => `<span title="${W[k].note}">${icon(k)}${W[k].name}</span>`).join('')}</p>` : ''}</div>${info}<div class="mc">${auto || w.n === 1 ? '' : '<button type="button" id="d-reset" data-act="reset">Chọn lại</button>'}<button type="button" id="d-fire" class="go fire" data-act="fire" ${auto || n ? '' : 'disabled'}>Khai hỏa</button></div>`;
-    } else if (PROJ) h = lastLog;
-    else if (S.phase === 'over') h = lastLog + `<div class="mc">${logB}${winHidden ? '<button type="button" id="d-res" data-do="result">Xem kết quả</button>' : ''}<button type="button" class="go" id="d-new" data-do="new">Chơi lại</button></div>`;
-    else h = lastLog + `<div class="mc">${logB}${S.q ? '<button type="button" class="go" id="d-show" data-do="showq">Hiện câu hỏi</button>' : S.gift && S.gift.open ? '' : R.giftDue(S) ? `<button type="button" class="go" id="d-gift" data-act="gift">Mở quà mốc câu ${S.qn}</button>` : `<button type="button" class="go" id="d-ask" data-act="ask">${R.lastTurn(S) ? 'Kết thúc, xem ai sống sót' : 'Mở câu hỏi ' + (S.qn + 1)}</button>`}</div>`;
-    html('dock', h);
+    } else if (S.attack && !busy) {
+      const a = S.attack, w = W[a.weapon], auto = R.auto(w), multi = w.type === 'multi', n = multi ? a.spots.length : a.cells.length, max = w.type === 'area' ? w.w * w.h : w.n; low = a.team === 'b';
+      const info = `<p class="count">${auto ? 'Máy chọn ngẫu nhiên' : `<b>${n}</b>/${max} ${multi ? 'vị trí' : 'ô'}`}</p>`, own = Object.keys(W).filter(k => S.inv[a.team][k]);
+      h = PROJ ? `<p class="last"><b>${T(a.team)}</b> chọn <b>${w.name}</b>, ${w.note}</p>` : `<div class="arms" role="group" aria-label="Kho đạn ${tl(a.team)}">${own.map(k => `<button type="button" id="w-${k}" data-weapon="${k}" aria-pressed="${k === a.weapon}">${icon(k)}<b>${W[k].name}</b><span>${W[k].note}</span>${S.inv[a.team][k] < 0 ? '' : `<i>${S.inv[a.team][k]}</i>`}</button>`).join('')}</div>${info}<div class="mc">${auto || w.n === 1 ? '' : '<button type="button" id="d-reset" data-act="reset">Chọn lại</button>'}<button type="button" id="d-fire" class="go fire" data-act="fire" ${auto || n ? '' : 'disabled'}>Khai hỏa</button></div>`;
+    }
+    $('dock').hidden = !h; $('dock').className = 'dock' + (low ? ' low' : ''); html('dock', h);
   }
   const secs = q => Math.max(0, (q.left === null ? q.endsAt - Date.now() : q.left) / 1000);
   function question() {
@@ -252,7 +258,7 @@ ${PROJ || h ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q
     if (PROJ || !S || isBusy() || (drag && drag.moved)) return; const c = board.cell(e); if (!c) return; cross(c);
     if (S.phase === 'setup') {
       const u = R.unitAt(S, c); if (u && u.team === S.setupTeam && u.id !== sel) { sel = u.id; render(); return; }
-      if (!sel) { say('Hãy chọn một người ở thanh dưới trước.', true); return; }
+      if (!sel) { say('Hãy chọn một người trong bảng tên trước.', true); return; }
       const id = sel; if (act('place', { unit: id, cell: c })) { sel = (S.units.find(x => x.team === S.setupTeam && !x.cell) || {}).id || null; render(); }
     } else if (S.attack) act('aim', { cell: c });
   });
@@ -267,7 +273,8 @@ ${PROJ || h ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q
   
   document.addEventListener('pointerdown', () => sound.unlock(), true); document.addEventListener('keydown', () => sound.unlock(), true);
   $('b-snd').onclick = () => { soundOn = !soundOn; sound.on = soundOn; tellMusic(); render(); };
-  const tellMusic = () => { const e = $('b-mus'); e.textContent = 'Nhạc: ' + (music.vol >= 1 ? 'vừa' : music.vol > 0 ? 'nhỏ' : 'tắt'); e.setAttribute('aria-pressed', music.vol > 0); link.send({ music: music.vol, sound: soundOn }); }; tellMusic();
+  const tip = (e, t, lv) => { e.dataset.tip = t; e.setAttribute('aria-label', t); e.dataset.lv = lv; e.setAttribute('aria-pressed', lv > 0); };
+  const tellMusic = () => { const e = $('b-mus'); tip(e, 'Nhạc: ' + (music.vol >= 1 ? 'vừa' : music.vol > 0 ? 'nhỏ' : 'tắt'), music.vol >= 1 ? 2 : music.vol > 0 ? 1 : 0); tip($('b-snd'), 'Tiếng: ' + (soundOn ? 'bật' : 'tắt'), soundOn ? 2 : 0); link.send({ music: music.vol, sound: soundOn }); }; tellMusic();
   $('b-mus').onclick = () => { music.vol = music.vol >= 1 ? .4 : music.vol > 0 ? 0 : 1; store.set('music', music.vol); tellMusic(); };
   $('b-eye').onclick = () => { eye = !eye; render(); };
   $('battle').addEventListener('click', e => {
@@ -338,7 +345,7 @@ ${PROJ || h ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q
     ['h', 'Độ dễ gặp của kỹ năng khi còn dư ô'], ...CTC.SKILLS.map(k => ['skillWeights.' + k, W[k].name + ' (' + W[k].note + ')', 0, 100])];
   const val = k => k.split('.').reduce((o, p) => o[p], cfg);
   $('b-try').onclick = () => {
-    if (isBusy() || hold) return; const L = [['boom', 'Nổ, người chạy tán loạn'], ['right', 'Trả lời đúng'], ['wrong', 'Trả lời sai'], ['lone', 'Người cuối cùng'], ['gift', 'Hộp quà'], ['end', 'Kết thúc: ai còn sống thắng'], ['win', 'Kết thúc: một đội thắng']], N = [['m:calm', 'Bình thường'], ['m:tense', 'Đang trả lời'], ['m:hurry', 'Sắp hết giờ'], ['m:aim', 'Ngắm bắn'], ['m:danger', 'Còn 1 người'], ['m:win', 'Chiến thắng']], grid = l => `<div class="tries">${l.map(([k, n]) => `<button type="button" data-try="${k}">${n}</button>`).join('')}</div>`;
+    if (isBusy() || hold) return; const L = [['boom', 'Nổ, người chạy tán loạn'], ['raid', 'Máy bay rải thảm'], ['heli', 'Trực thăng oanh tạc'], ['right', 'Trả lời đúng'], ['wrong', 'Trả lời sai'], ['lone', 'Người cuối cùng'], ['gift', 'Hộp quà'], ['end', 'Kết thúc: ai còn sống thắng'], ['win', 'Kết thúc: một đội thắng']], N = [['m:calm', 'Bình thường'], ['m:tense', 'Đang trả lời'], ['m:hurry', 'Sắp hết giờ'], ['m:aim', 'Ngắm bắn'], ['m:danger', 'Còn 1 người'], ['m:win', 'Chiến thắng']], grid = l => `<div class="tries">${l.map(([k, n]) => `<button type="button" data-try="${k}">${n}</button>`).join('')}</div>`;
     open(`<h2>Xem thử hiệu ứng</h2><p>Màn chiếu đang mở thì chạy theo luôn, tiện thử loa. Trận đang chơi giữ nguyên. Bấm chỗ nào trên màn hình cũng dừng.</p><h3>Màn diễn</h3>${grid(L)}<h3>Nhạc nền</h3>${grid(N)}<div class="mc"><button type="button" data-x>Đóng</button></div>`);
     dlg.querySelectorAll('[data-try]').forEach(b => { b.onclick = () => { const id = b.dataset.try; if (id[0] !== 'm') shut(); dlg.querySelectorAll('[data-try]').forEach(x => x.setAttribute('aria-pressed', x === b)); setTimeout(() => { if (!PROJ) { link.send({ demo: id }); runTry(id); } }, 0); }; });
   };
