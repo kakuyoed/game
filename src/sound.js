@@ -15,5 +15,9 @@ export function score(ac, out, C, kind) {
   if (kind === 'duo') { noise(0, C.end, 5200, 5000, [[.3, .06], [C.face, .06], [C.sky, .16], [C.end - .5, .15], [C.end - .02, 0]], 'highpass', .3); for (const t of [.9, C.relic + .7]) noise(t, 2.6, 260, 60, [[.05, .4], [.5, .2], [2.5, 0]]); }
   if (kind === 'squad') for (let t = .1; t < C.sky; t += .12 + Math.random() * .05) noise(t, .07, 300 + Math.random() * 200, 120, [[.004, .22], [.06, 0]]);   // tiếng chân chạy
   if (kind === 'king') { noise(0, C.face, 1700, 1500, [[.1, .025], [C.face - .1, .03], [C.face - .01, 0]], 'bandpass', 4); for (let t = .4; t < C.face - .3; t += .55) for (let k = 0; k < 3; k++) if (Math.random() > .35) tone(t + k * .11, .07, 760, 755, [[.005, .035], [.06, 0]], 'square'); }   // máy điện đài
+  // tiếng hoạt hình: giật mình, bay vèo lên trời, sao lóe, nón rơi, hồn ma chui lên
+  const pop = (t, f = 500, v = .16) => tone(t, .13, f, f * 2.1, [[.006, v], [.12, 0]], 'triangle'), bell = (t, f, v = .11) => { tone(t, .9, f, f * .999, [[.005, v], [.85, 0]]); tone(t, .5, f * 2.01, f * 2, [[.004, v * .4], [.45, 0]]); };
+  if (kind !== 'squad') { pop(C.far[0] + .06, 420); pop(C.far[0] + .16, 640); } tone(C.hit + .75, 1.35, 420, 2300, [[.05, .1], [1.1, .07], [1.33, 0]], 'triangle'); [1568, 2093, 2637].forEach((f, i) => bell(C.hit + 2.12 + i * .07, f, .09));
+  for (let i = 0; i < 4; i++) tone(C.relic + .42 + i * .24, .09, 330 - i * 25, 190, [[.003, .2 / (i + 1)], [.08, 0]], 'square'); pop(C.relic + .8, 380, .2); [659, 784, 988, 1319].forEach((f, i) => bell(C.relic + 1.05 + i * .13, f));
   return () => { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => { all.forEach(n => { try { n.stop(); } catch (e) { /* đã dừng */ } }); bus.disconnect(); }, 300); };
 }

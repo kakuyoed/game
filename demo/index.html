@@ -22,12 +22,12 @@ small{color:#9aa4b3;font-size:12px;text-align:center}:focus-visible{outline:3px 
 <div class="row" id="row"></div>
 <form id="f"><label>Tên người bị loại (cách nhau dấu phẩy)<input type="text" id="n" maxlength="80"></label>
 <label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label><button>Xem phim này</button></form>
-<small>Khuôn mặt nhân vật: open-anatomy-3d (CC BY 4.0), gốc MakeHuman (CC0), đã chỉnh sửa. Đồ họa: three.js (MIT).</small>
+<small>Đồ họa: three.js (MIT)</small>
 <script src="../js/scene.js"></script>
 <script>
 const $ = i => document.getElementById(i), L = [
-  ['solo', 'Một mình', 'Đêm trăng, ngồi coi ảnh gia đình', 'b', ['Khoa']], ['duo', 'Hai người chung nhà', 'Đêm mưa, đang đánh bài thì lao qua che cho bạn', 'a', ['Minh', 'Bích Ngọc']],
-  ['king', 'Thủ lĩnh', 'Bình minh, giơ tay chào bên bàn bản đồ', 'b', ['Long']], ['squad', 'Cả nhóm', 'Sáng sương mù, chạy ào ra cửa mà không kịp', 'a', ['An', 'Tuấn', 'Hải', 'Phúc']]];
+  ['solo', 'Một mình', 'Đang ngồi nhớ nhà thì bom rơi', 'b', ['Khoa']], ['duo', 'Hai người chung nhà', 'Đang đánh bài, ôm nhau khóc', 'a', ['Minh', 'Bích Ngọc']],
+  ['king', 'Thủ lĩnh', 'Rưng rưng giơ tay chào lần cuối', 'b', ['Long']], ['squad', 'Cả nhóm', 'La làng, chạy tán loạn', 'a', ['An', 'Tuấn', 'Hải', 'Phúc']]];
 let s, au, cur, busy = false;
 const pick = i => { cur = L[i]; $('n').value = cur[4].join(', '); $('t').value = cur[3]; [...$('row').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
 const stop = m => { if (s) s.stop(); $('film').classList.remove('on'); $('skip').hidden = true; $('box').style.backgroundImage = `url(${cur[0]}.jpg)`; $('msg').textContent = m; $('msg').hidden = false; };

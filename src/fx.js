@@ -1,56 +1,29 @@
-/* Khói lửa, tia lửa, mưa và phần xử lý hình cuối (bóng khe, nhoè xa gần, hạt phim) */
+/* Hiệu ứng truyện tranh: cụm khói tròn, ngôi sao văng, vòng sóng nổ, mưa */
 import * as T from 'three';
-import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { noiseTexture } from './surf.js';
-import { V, rng } from './util.js';
-export class Puffs {   // mỗi mảng khói tự cháy rồi nguội
-  constructor(max = 620) {
-    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    for (const k of ['A', 'B', 'K']) { this[k] = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute(k, this[k]); } this.max = max;
-    this.mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
-      uniforms: { nz: { value: noiseTexture() }, fire: { value: V() }, fireI: { value: 0 }, amb: { value: new T.Color(.2, .22, .32) }, sun: { value: new T.Color(.3, .33, .45) }, sdir: { value: V(-.5, .75, .35) } },
-      vertexShader: `attribute vec4 A,B,K;varying vec2 q;varying vec4 b,k;varying vec3 w;void main(){float c=cos(B.x),s=sin(B.x);q=position.xy;b=B;k=K;vec2 p=mat2(c,s,-s,c)*position.xy*A.w;vec4 m=viewMatrix*vec4(A.xyz,1.);w=A.xyz+(vec4(p,0,0)*viewMatrix).xyz;m.xy+=p;gl_Position=projectionMatrix*m;}`,
-      fragmentShader: `uniform sampler2D nz;uniform vec3 fire,amb,sun,sdir;uniform float fireI;varying vec2 q;varying vec4 b,k;varying vec3 w;
-        float N(vec2 p){vec2 s=b.y*vec2(.37,.71);vec2 wp=(texture2D(nz,p*.09+s*2.).rb-.5)*.35;return texture2D(nz,p*.15+wp+s+vec2(0,-b.z*.12)).r*.55+texture2D(nz,p*.36-s+wp+vec2(b.z*.15,-b.z*.2)).r*.27+texture2D(nz,p*.8+s*2.).b*.18;}
-        void main(){float r=length(q);if(r>1.)discard;float n=N(q);float e=(1.-r)*1.55+(n-.5)*3.1-.32-b.z*.35;float d=smoothstep(0.,.62,e);if(d<.004)discard;
-        float nx=N(q+vec2(.1,0))-n,ny=N(q+vec2(0,.1))-n;vec3 nor=normalize(vec3(q.x*.7-nx*6.,q.y*.7-ny*6.,.75));float c=cos(b.x),s=sin(b.x);nor.xy=mat2(c,s,-s,c)*nor.xy;
-        float dif=clamp(dot(nor,(viewMatrix*vec4(normalize(sdir),0.)).xyz)*.65+.35,0.,1.);vec3 L=fire-w;float dl=length(L);float warm=fireI/(1.+dl*dl*.35)*clamp(dot(nor,vec3(normalize((viewMatrix*vec4(L,0.)).xyz)))*.6+.5,0.,1.);
-        vec3 smoke=k.rgb*(amb*(.65+.35*nor.y)+sun*dif*(.6+.5*n)+vec3(1.,.4,.11)*warm)*(.72+.5*n);
-        float h=b.w*(e*.95+(n-.42)*2.1);vec3 f=vec3(1.5,.22,.012)*smoothstep(.04,.6,h)+vec3(1.7,.8,.05)*smoothstep(.5,1.25,h)+vec3(1.3,1.5,.7)*smoothstep(1.35,2.5,h);
-        float a=d*k.a*smoothstep(0.,.35,w.y+.12);gl_FragColor=vec4(smoke*a+f*a*smoothstep(0.,.25,b.w),a);}` });
-    this.mesh = new T.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
-  }
-  draw(list, cam) {
-    const f = cam.getWorldDirection(V()), n = Math.min(this.max, list.length); for (const p of list) p.z = (p.x - cam.position.x) * f.x + (p.y - cam.position.y) * f.y + (p.w - cam.position.z) * f.z;
-    list.sort((a, b) => b.z - a.z); if (list.length > n) list.splice(0, list.length - n);
-    for (let i = 0; i < n; i++) { const p = list[i], near = Math.min(1, Math.max(0, (p.z - .4) / (1 + p.r))); this.A.setXYZW(i, p.x, p.y, p.w, p.r); this.B.setXYZW(i, p.rot, p.seed, p.u, p.heat); this.K.setXYZW(i, p.c[0], p.c[1], p.c[2], p.al * near); }
-    this.A.needsUpdate = this.B.needsUpdate = this.K.needsUpdate = true; this.mesh.geometry.instanceCount = n;
-  }
+import { V, mix, clamp, rng } from './util.js';
+import { G, swarm, toon } from './toon.js';
+const HOT = ['#fffbe0', '#ffe14a', '#ffb52e', '#ff8a2a', '#e0694a', '#a98c98', '#c3bccb'].map(c => new T.Color(c)), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), C = new T.Color();
+export class Puffs {
+  constructor(n = 420) { this.o = swarm(G.ball(1, 18, 13), n, 1.1, '#3b2020', toon({ emissive: '#2a1a12' })); this.o.castShadow = false; this.o.receiveShadow = false; this.n = n; }
+  /* p: {x,y,z,r,h}; h: 0 nóng trắng → 1 khói xám; hoặc c: màu riêng */
+  draw(l) { const n = Math.min(this.n, l.length); for (let i = 0; i < n; i++) { const p = l[i], h = clamp(p.h || 0) * (HOT.length - 1), k = Math.min(HOT.length - 2, Math.floor(h)); this.o.setMatrixAt(i, M.makeScale(p.r, p.r * (p.sq || .92), p.r).setPosition(p.x, p.y, p.z)); this.o.setColorAt(i, p.c ? C.set(p.c) : C.copy(HOT[k]).lerp(HOT[k + 1], h - k)); } this.o.show(n); }
 }
-export function rain() {   // hạt mưa quanh ống kính + vòng nước dưới đất
-  const g = new T.InstancedBufferGeometry(), n = 5200, r = rng(3), a = new Float32Array(n * 4).map(r); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('R', new T.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
-  const u = { t: { value: 0 }, c: { value: V() }, k: { value: 1 }, col: { value: new T.Color(.5, .58, .72) } }, base = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: u };
-  const m = new T.Mesh(g, new T.ShaderMaterial({ ...base, side: T.DoubleSide, vertexShader: `attribute vec4 R;uniform float t;uniform vec3 c;varying float y,al;void main(){vec3 B=vec3(18.,12.,18.);vec3 p=R.xyz*B;p.y-=t*(11.+R.w*4.);p.x-=t*1.6;p=mod(p-c+B*.5,B)-B*.5+c;vec4 v=viewMatrix*vec4(p,1.);vec4 v2=viewMatrix*vec4(p+vec3(.05,.36,0.)*(.7+R.w*.6),1.);vec4 q=mix(v,v2,position.y);float w=.0016+.00055*-v.z;q.x+=position.x*w;y=position.y;al=smoothstep(.5,2.,-v.z)*step(0.,p.y)*(.0036/w);gl_Position=projectionMatrix*q;}`, fragmentShader: 'uniform vec3 col;uniform float k;varying float y,al;void main(){gl_FragColor=vec4(col*al*k*.32*y*(1.-y)*4.,1.);}' })); m.frustumCulled = false; m.renderOrder = 6;
-  const g2 = new T.InstancedBufferGeometry(); g2.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), 3)); g2.setIndex([0, 2, 1, 0, 3, 2]); g2.setAttribute('R', new T.InstancedBufferAttribute(a.slice(0, 900 * 4), 4)); g2.instanceCount = 900;
-  const s = new T.Mesh(g2, new T.ShaderMaterial({ ...base, side: T.DoubleSide, vertexShader: `attribute vec4 R;uniform float t;uniform vec3 c;varying vec2 q;varying float a;void main(){float T=t*2.6+R.w*9.;a=fract(T);float i=floor(T);vec2 h=fract(sin(vec2(dot(R.xy,vec2(12.9,78.2)),dot(R.zy,vec2(39.3,11.1)))+i*vec2(1.7,2.3))*4375.5);vec2 p=(h-.5)*13.+c.xz;q=position.xz;float s=.02+.09*a;gl_Position=projectionMatrix*viewMatrix*vec4(p.x+position.x*s,.03,p.y+position.z*s,1.);}`, fragmentShader: 'uniform vec3 col;uniform float k;varying vec2 q;varying float a;void main(){float r=length(q);float w=smoothstep(.28,.0,abs(r-.7));gl_FragColor=vec4(col*w*(1.-a)*k*.5,1.);}' })); s.frustumCulled = false; s.renderOrder = 4;
-  const G = new T.Group(); G.add(m, s); G.u = u; return G;
+export class Stars {
+  constructor(n = 70) { this.o = swarm(G.ext(G.star(4, 1, .36), .25, .05), n, .9, '#a34a00', toon({ emissive: '#7a5200' })); this.o.castShadow = false; const r = rng(21); this.l = Array.from({ length: n }, (_, i) => { const a = r() * 6.283, e = r() * 1.3, s = 4 + r() * 9; this.o.setColorAt(i, C.set(['#ffe14a', '#fff6c0', '#ff9a2a'][i % 3])); return { v: V(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 2, Math.sin(a) * Math.cos(e) * s), l: .7 + r() * 1.1, r: .1 + r() * .16, w: r() * 8 }; }); }
+  draw(e) { this.o.visible = e > 0 && e < 1.9; if (!this.o.visible) return; this.l.forEach((s, i) => { const u = e / s.l, k = (1 - Math.exp(-1.4 * e)) / 1.4, r = u < 1 ? s.r * Math.sin(Math.min(1, (1 - u) * 1.6) * 1.57) : 0; M.compose(V(s.v.x * k, 1.2 + s.v.y * k - 2.2 * e * e, s.v.z * k), Q.setFromEuler(E.set(0, 0, s.w + e * 7)), V(r, r, r)); this.o.setMatrixAt(i, M); }); this.o.show(this.l.length); }
 }
-const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-export class LensPass extends Pass {   // bóng khe + nhoè hậu cảnh
-  constructor(cam) {
-    super(); this.cam = cam; const o = { type: T.HalfFloatType, depthBuffer: false }; this.a = new T.WebGLRenderTarget(8, 8, { ...o, type: T.UnsignedByteType }); this.b = this.a.clone();
-    const dep = 'uniform sampler2D dep;uniform vec4 P;float Z(vec2 u){float d=texture2D(dep,u).x*2.-1.;return P.w/(d+P.z);}vec3 pos(vec2 u){float z=Z(u);return vec3((u*2.-1.)*P.xy*z,-z);}';
-    this.ao = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { dep: { value: null }, P: { value: new T.Vector4() }, R: { value: .4 } }, vertexShader: VS, fragmentShader: `${dep}uniform float R;varying vec2 v;void main(){vec3 p=pos(v);float z=-p.z;if(z>60.){gl_FragColor=vec4(1.);return;}vec2 px=1./vec2(textureSize(dep,0));vec3 a=pos(v+vec2(px.x,0.))-p,a2=p-pos(v-vec2(px.x,0.)),b=pos(v+vec2(0.,px.y))-p,b2=p-pos(v-vec2(0.,px.y));vec3 n=normalize(cross(abs(a.z)<abs(a2.z)?a:a2,abs(b.z)<abs(b2.z)?b:b2));
-      float r0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283,o=0.;float rs=min(R/(z*P.x*2.),.22);vec2 asp=vec2(1.,P.x/P.y);for(int i=0;i<18;i++){float f=(float(i)+.5)/18.;float an=r0+float(i)*2.4;vec2 u=v+vec2(cos(an),sin(an))*asp*rs*f;vec3 d=pos(u)-p;float l=length(d);float c=dot(n,d)/(l+.0001);o+=max(0.,c-.07-z*.005)*smoothstep(R*1.6,R*.25,l);}gl_FragColor=vec4(clamp(1.-o/18.*2.6,0.,1.));}` });
-    this.bl = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { dep: { value: null }, P: { value: new T.Vector4() }, s: { value: null }, d: { value: new T.Vector2() } }, vertexShader: VS, fragmentShader: `${dep}uniform sampler2D s;uniform vec2 d;varying vec2 v;void main(){float z=Z(v),o=0.,w=0.;for(int i=-4;i<=4;i++){vec2 u=v+d*float(i);float k=exp(-abs(Z(u)-z)*9./(1.+z*.15))*exp(-float(i*i)*.06);o+=texture2D(s,u).r*k;w+=k;}gl_FragColor=vec4(o/w);}` });
-    this.mx = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { dep: { value: null }, P: { value: new T.Vector4() }, c: { value: null }, s: { value: null }, foc: { value: 2 }, ap: { value: 0 }, k: { value: 1 } }, vertexShader: VS, fragmentShader: `${dep}uniform sampler2D c,s;uniform float foc,ap,k;varying vec2 v;float coc(float z){return clamp(ap*abs(z-foc)/max(z,.05),0.,.016);}vec3 C(vec2 u){vec3 q=min(texture2D(c,u).rgb,vec3(7.));float l=dot(q,vec3(.3,.6,.1));return q*mix(mix(1.,texture2D(s,u).r,k),1.,smoothstep(.7,2.,l));}
-      void main(){float z=Z(v),R=coc(z);vec3 o=C(v);float w=1.;float mr=max(R,.0);vec2 asp=vec2(1.,P.x/P.y);float r0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;float big=max(mr,min(ap*.6,.012));if(ap>0.)for(int i=0;i<48;i++){float f=sqrt((float(i)+.5)/48.);float a=r0+float(i)*2.39996;vec2 u=v+vec2(cos(a),sin(a))*asp*big*f;float zs=Z(u),rs=coc(zs);if(zs>z+.1)rs=min(rs,R);float m=smoothstep(big*f-.0012,big*f+.0012,rs);vec3 q=C(u);o+=q*m;w+=m;}gl_FragColor=vec4(o/w,1.);}` });
-    this.q = new FullScreenQuad();
-  }
-  setSize(w, h) { this.a.setSize(w >> 1, h >> 1); this.b.setSize(w >> 1, h >> 1); }
-  render(R, out, inp) {
-    const c = this.cam, e = c.projectionMatrix.elements, n = c.near, f = c.far, P = new T.Vector4(1 / e[0], 1 / e[5], -(f + n) / (f - n), -2 * f * n / (f - n)), go = (m, t) => { m.uniforms.dep.value = inp.depthTexture; m.uniforms.P.value.copy(P); this.q.material = m; R.setRenderTarget(t); this.q.render(R); };
-    go(this.ao, this.a); this.bl.uniforms.s.value = this.a.texture; this.bl.uniforms.d.value.set(1.3 / this.a.width, 0); go(this.bl, this.b); this.bl.uniforms.s.value = this.b.texture; this.bl.uniforms.d.value.set(0, 1.3 / this.a.height); go(this.bl, this.a);
-    this.mx.uniforms.c.value = inp.texture; this.mx.uniforms.s.value = this.a.texture; go(this.mx, this.renderToScreen ? null : out);
-  }
+export function rain() {
+  const n = 420, o = new T.InstancedMesh(new T.BoxGeometry(.018, .5, .018), new T.MeshBasicMaterial({ color: '#dff1ff', transparent: true, opacity: .75 }), n), d = new T.InstancedMesh(new T.RingGeometry(.55, 1, 14).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: .8 }), 90), r = rng(3), l = Array.from({ length: n }, () => [r(), r(), r(), r()]), g = new T.Group(); o.frustumCulled = d.frustumCulled = false; g.add(o, d); const f = (x, m) => ((x % m) + m) % m;
+  g.draw = (t, c) => { Q.setFromEuler(E.set(0, 0, -.16)); l.forEach((q, i) => { const y = f(q[1] * 11 - t * (13 + q[3] * 4), 11), x = f(q[0] * 15 - t * 2 - c.x + 7.5, 15) - 7.5 + c.x, z = f(q[2] * 13 - c.z + 6.5, 13) - 6.5 + c.z, s = .6 + q[3] * .7; M.compose(V(x, y - 5.5 + Math.max(5.4, c.y), z), Q, V(s, s, s)); o.setMatrixAt(i, M); if (i < 90) { const T1 = t * 2.4 + q[3] * 9, u = f(T1, 1), k = Math.floor(T1) * 1.7; M.makeScale(.03 + .13 * u, 1, .03 + .13 * u).setPosition(f(q[0] * 97 + k * 3.1, 11) - 5.5 + c.x, .03, f(q[2] * 91 + k * 2.3, 9) - 4.5 + c.z); if (u > .85) M.makeScale(0, 0, 0); d.setMatrixAt(i, M); } }); o.instanceMatrix.needsUpdate = d.instanceMatrix.needsUpdate = true; }; return g;
+}
+/* Danh sách cụm khói cho cả phim, định sẵn theo hạt giống nên tua đâu cũng y nhau */
+export function plan(spots) {
+  const q = rng(77), L = [], put = (n, f) => { for (let i = 0; i < n; i++) L.push(f(i)); }, dir = () => { const a = q() * 6.283, e = Math.asin(q()); return V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); };
+  put(66, () => { const d = dir(); return { t0: q() * .06, life: 1 + q() * .9, p: V(d.x * .5, 1.1 + d.y * .5, d.z * .5), v: d.multiplyScalar(4 + q() * 8), drag: 3, rise: .8 + q(), r: .5 + q() * .65, h0: q() * .12, h1: .95 }; });
+  put(46, i => { const a = i / 46 * 6.283; return { t0: .03, life: 1.1 + q() * .7, p: V(Math.cos(a) * 1.4, .25, Math.sin(a) * 1.4), v: V(Math.cos(a) * (8 + q() * 5), .5, Math.sin(a) * (8 + q() * 5)), drag: 2.6, rise: .3, r: .38 + q() * .38, c: '#fff1d6' }; });
+  put(44, i => { const top = i > 16, a = q() * 6.283, w = top ? .5 + q() * 1.1 : .3 * q(); return { t0: .25 + (top ? .25 + q() * .3 : i * .035), life: 2 + q() * .9, p: V(Math.cos(a) * w * .6, top ? 1.6 : .6, Math.sin(a) * w * .6), v: V(Math.cos(a) * w * 1.6, (top ? 4.4 : 2.6) + q() * .8, Math.sin(a) * w * 1.6), drag: .95, rise: .25, r: top ? .6 + q() * .45 : .5 + q() * .2, h0: top ? .3 : .22, h1: 1 }; });   // nấm khói tròn
+  for (const [x, z, a] of [[-1.3, -.5, 1], [.6, -.8, 1.25], [1.6, .3, .8], [-.3, .5, .75]]) put(9, i => ({ loop: 1, t0: .7 + i / 9 * .95, every: .95, life: .95, p: V(x + (q() - .5) * .6 * a, .15, z + (q() - .5) * .4), v: V((q() - .5) * .3, 1.4 * a + q() * .4, 0), drag: .4, rise: .6, r: .36 * a, h0: .12, h1: .58 }));
+  for (const [x, z] of [[1.5, -.6]]) put(14, i => ({ loop: 1, t0: 1.2 + i / 14 * 2.4, every: 2.4, life: 2.4, p: V(x, 1.4, z), v: V(.4 + q() * .2, 1.3, 0), drag: .1, rise: .2, r: .5, grow: 1, h0: .85, h1: 1 }));
+  for (const [t0, x, z] of spots || []) { put(14, () => { const d = dir(); return { real: t0, t0: q() * .04, life: .7 + q() * .5, p: V(x, .4, z), v: d.multiplyScalar(2 + q() * 4), drag: 3, rise: .7, r: .4 + q() * .35, h0: .05, h1: .95 }; }); put(8, i => ({ real: t0, t0: .03, life: .8, p: V(x, .2, z), v: V(Math.cos(i * .785) * 5, .4, Math.sin(i * .785) * 5), drag: 3, rise: .2, r: .3, c: '#fff1d6' })); }
+  return (t, e, dead) => { const o = []; for (const p of L) { let a = (p.real != null ? t - p.real : dead ? e : -1) - p.t0; if (a < 0 || p.real != null && dead) continue; if (p.loop) a %= p.every; if (a > p.life) continue; const u = a / p.life, k = (1 - Math.exp(-p.drag * a)) / p.drag, g = p.grow ? Math.min(1, u * 2 + .3) : Math.min(1, a / .1 * .6 + .4), s = u > .55 ? Math.cos((u - .55) / .45 * 1.57) : 1; o.push({ x: p.p.x + p.v.x * k, y: Math.max(.08, p.p.y + p.v.y * k + p.rise * a), z: p.p.z + p.v.z * k, r: p.r * g * s, h: p.c ? 0 : mix(p.h0, p.h1, Math.pow(u, .75)), c: p.c }); } return o; };
 }
