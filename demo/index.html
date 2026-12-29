@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Demo phim lính bị loại</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Condensed:wght@600;800&display=swap">
+<link rel="stylesheet" href="scene.css">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#14181f;color:#fff;font:16px/1.5 "Be Vietnam Pro",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+#box{position:relative;width:min(100%,calc((100dvh - 130px)*16/9));aspect-ratio:16/9;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #ffd21f}
+#film{width:100%;height:100%}
+#go{position:absolute;inset:0;width:100%;border:0;background:#0005;color:#fff;cursor:pointer;display:grid;place-items:center}
+#go span{display:flex;align-items:center;gap:.5em;font:800 clamp(24px,3.4vw,48px)/1 "Saira Condensed","Arial Narrow",sans-serif;background:#ffd21f;color:#14181f;padding:.5em .9em .55em;border-radius:.35em}#go svg{width:.8em}
+form{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;justify-content:center}label{display:grid;gap:3px;font-size:14px;font-weight:600}
+input[type=text],select{min-height:46px;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-size:16px;color:#14181f;background:#fff}input[type=text]{width:min(340px,80vw)}
+.ck{display:flex;align-items:center;gap:8px;min-height:46px}.ck input{width:22px;height:22px}
+form button{min-height:46px;border:0;border-radius:8px;padding:8px 20px;font:inherit;font-weight:700;background:#ffd21f;color:#14181f;cursor:pointer}
+:focus-visible{outline:3px solid #6fb1ff;outline-offset:2px}[hidden]{display:none!important}
+</style></head><body>
+<div id="box"><div id="film"></div><button type="button" id="go"><span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg>Xem phim</span></button></div>
+<form id="f"><label>Ai bị loại (nhiều người thì cách nhau dấu phẩy)<input type="text" id="n" value="Khoa" maxlength="80"></label>
+<label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label>
+<label class="ck"><input type="checkbox" id="l">Người đầu là thủ lĩnh</label><button>Phát</button></form>
+<script src="../js/scene.js"></script>
+<script>
+const $ = i => document.getElementById(i); let s, au;
+const make = () => { const u = $('n').value.split(',').map(x => x.trim().slice(0, 16)).filter(Boolean).slice(0, 7).map((name, i) => ({ name, leader: !i && $('l').checked })); if (!u.length) u.push({ name: 'Khoa' }); s.setup({ team: $('t').value, units: u, left: 7 - u.length }); };
+const run = () => { if (!au) { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ac = new A(), out = ac.createDynamicsCompressor(), g = ac.createGain(); g.gain.value = .8; out.connect(g).connect(ac.destination); au = { ac, out }; } } if (au) au.ac.resume(); make(); s.warm(); $('go').hidden = true; s.play(() => { s.seek(1.8); $('go').hidden = false; $('go').querySelector('span').lastChild.textContent = 'Xem lại'; }, au); };
+try { s = new CTC.Scene($('film')); make(); s.seek(1.8); $('go').onclick = run; $('f').onsubmit = e => { e.preventDefault(); run(); }; } catch (e) { $('go').disabled = true; $('go').textContent = 'Trình duyệt này không chạy được đồ họa 3D. Bạn mở bằng Chrome hoặc Edge nhé.'; }
+</script></body></html>

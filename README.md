@@ -20,3 +20,7 @@ Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là m�
 | `js/app.js` | Giao diện và thao tác |
 
 Kiểm thử luật chơi: `node --test`
+
+## Đoạn phim lính bị loại (đang demo, chưa gắn vào trận)
+
+Mở `demo/index.html` để xem. Mã nguồn ở `src/scene.js` (three.js), sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`.
