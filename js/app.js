@@ -65,7 +65,7 @@
   const cast = l => { const by = new Map(); for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (u) by.set(u.bid || id, [...(by.get(u.bid || id) || []), { name: u.name, leader: u.type === 'leader' }]); } return [...by.values()]; };
   const afar = () => !PROJ && Date.now() - projAt < 5000, plays = l => l.killed.length && S.cfg.film !== false && !calm && CTC.Show && !remote;
   // Dựng phim ngầm từ lúc đạn rời bệ, tới lúc chuyển cảnh là có liền
-  function readyFilm(l) { try { const foe = l.team === 'a' ? 'b' : 'a', b = $('film'); hideFilm(); b.style.visibility = 'hidden'; b.hidden = false; reel = { seq: l.seq, o: { team: foe, left: R.alive(S, foe).length, groups: cast(l) } }; screen().prepare(reel.o); } catch (e) { console.warn('Không dựng được phim:', e.message); reel = null; hideFilm(); } }
+  function readyFilm(l) { try { const foe = l.team === 'a' ? 'b' : 'a', b = $('film'); hideFilm(); b.style.visibility = 'hidden'; b.hidden = false; reel = { seq: l.seq, o: { team: foe, left: R.alive(S, foe).length, groups: cast(l), gun: { id: l.weapon, name: CTC.WEAPONS[l.weapon].name } } }; screen().prepare(reel.o); } catch (e) { console.warn('Không dựng được phim:', e.message); reel = null; hideFilm(); } }
   const lootRun = k => document.querySelectorAll('.loot').forEach(e => e.getAnimations().forEach(a => a[k]()));   // thẻ kỹ năng đang bay cũng dừng theo
   function playFilm(l, done, cell) {
     const by = cast(l), far = remote;

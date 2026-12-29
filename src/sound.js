@@ -26,7 +26,7 @@ function shout(ac, out, T0, C, kind, men, alt, all) {
   each((w, i) => { const t = C.sky + .2 + i * .06; yell(w, t, C.hit - t, 1, far); say(w, C.hit + .62 + i * .1, 1.5, { p: [[0, 480], [.3, 660], [1, 1050]], g: .75 * m, air: .2, vib: 22, att: .12, hold: .3 }); say(w, C.relic + 1.35 + i * .16, 1, { p: [[0, 430], [.4, 600], [1, 480]], v: [[0, 'u']], g: .24 * m, air: .5, vib: 18, att: .2, hold: .4 }); });   // kêu dưới bóng quả bom, bị thổi bay lên trời, rồi hồn ma "ú u"
 }
 /* Tiếng của đoạn phim, tạo bằng WebAudio, đặt lịch một lần theo đúng mốc cắt cảnh */
-export function score(ac, out, C, kind, delay = 0, vol = 1, men = 1, alt = 0) {
+export function score(ac, out, C, kind, delay = 0, vol = 1, men = 1, alt = 0, art = 'bomb') {
   const T0 = ac.currentTime + .02 + delay, bus = ac.createGain(), all = []; bus.gain.value = vol; bus.connect(out); const buf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const env = (g, at, pts) => { g.gain.setValueAtTime(.0001, T0 + at); for (const [t, v] of pts) g.gain.linearRampToValueAtTime(Math.max(.0001, v), T0 + at + t); };
   const noise = (at, len, f0, f1, pts, type = 'lowpass', q = .7) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, T0 + at); f.frequency.exponentialRampToValueAtTime(f1, T0 + at + len); env(g, at, pts); s.connect(f).connect(g).connect(bus); s.start(T0 + at, Math.random() * 2); s.stop(T0 + at + len); all.push(s); };
@@ -35,7 +35,9 @@ export function score(ac, out, C, kind, delay = 0, vol = 1, men = 1, alt = 0) {
   noise(0, C.sky, 320, 420, [[.4, .05], [C.sky - .5, .05], [C.sky - .05, 0]]);
   for (let t = .3; t < C.hit - .1; t += t < C.face ? .82 : t < C.sky ? .5 : .34) { tone(t, .16, 62, 42, [[.012, .5], [.15, 0]]); tone(t + .17, .14, 54, 38, [[.012, .34], [.13, 0]]); }   // tim đập nhanh dần
   for (const b of C.far || []) boom(b, .3, .45);
-  tone(C.face, C.hit - C.face, 2300, 640, [[.5, .05], [(C.hit - C.face) * .55, .11], [C.hit - C.face - .06, .2], [C.hit - C.face - .01, 0]]); noise(C.sky, C.hit - C.sky, 700, 2600, [[.2, .14], [C.hit - C.sky - .1, .3], [C.hit - C.sky - .01, 0]], 'bandpass', .8); boom(C.hit, 1);
+  // bom thì rít, tên lửa thì gầm, thiên thạch thì ầm ầm
+  const fly = art === 'meteor' ? 2 : /shell|bomb|mega/.test(art) ? 0 : 1, wv = [1, .4, .15][fly], D = C.hit - C.sky; if (fly) { noise(C.sky, D, fly > 1 ? 160 : 900, fly > 1 ? 700 : 2600, [[.12, .35], [D - .08, .75], [D - .01, 0]]); tone(C.sky, D, fly > 1 ? 40 : 75, fly > 1 ? 62 : 150, [[.12, .2], [D - .08, .4], [D - .01, 0]], 'sawtooth'); }
+  tone(C.face, C.hit - C.face, 2300, 640, [[.5, .05 * wv], [(C.hit - C.face) * .55, .11 * wv], [C.hit - C.face - .06, .2 * wv], [C.hit - C.face - .01, 0]]); noise(C.sky, C.hit - C.sky, 700, 2600, [[.2, .14], [C.hit - C.sky - .1, .3], [C.hit - C.sky - .01, 0]], 'bandpass', .8); boom(C.hit, 1);
   for (let i = 0; i < 26; i++) { const t = C.hit + 1.2 + Math.random() * 2.1, v = .05 + Math.random() * .13; noise(t, .13, 500 + Math.random() * 1900, 160, [[.004, v], [.12, 0]], 'bandpass', 2); }   // gạch ngói rơi
   noise(C.hit + 1, C.end - C.hit - 1, 900, 700, [[.8, .09], [C.end - C.hit - 2, .08], [C.end - C.hit - 1.1, 0]], 'bandpass', .5); for (let i = 0; i < 46; i++) noise(C.hit + 1.4 + Math.random() * 4.2, .03, 2600 + Math.random() * 3000, 1500, [[.002, .04 + Math.random() * .1], [.028, 0]], 'bandpass', 3);
   const L = C.end - C.relic, ch = { king: [146.8, 220, 174.6], squad: [98, 146.8, 185], trio: [123.5, 185, 146.8] }[kind] || [110, 164.8, 196]; ch.forEach((f, i) => tone(C.relic, L, f, f * .995, [[.7, .1 - i * .022], [L - 1, .1 - i * .022], [L - .1, 0]], 'triangle'));

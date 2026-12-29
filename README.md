@@ -36,4 +36,4 @@ Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền
 | `king` Thủ lĩnh | Thủ lĩnh | Bình minh, bên bàn bản đồ, giơ tay chào |
 | `squad` Cả nhóm | Từ 4 người | Ban ngày, chạy tán loạn khỏi nhà |
 
-Mã nguồn ở `src/`: `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`. Đồ họa dùng three.js (giấy phép MIT).
+Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`. Đồ họa dùng three.js (giấy phép MIT).

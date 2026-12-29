@@ -21,7 +21,7 @@ small{color:#9aa4b3;font-size:12px;text-align:center}:focus-visible{outline:3px 
 <div id="box"><div id="film"></div><button type="button" id="msg">Chọn một phim để xem</button><button type="button" id="skip" hidden>Bỏ qua</button></div>
 <div class="row" id="row"></div>
 <form id="f"><label><span id="nl"></span><input type="text" id="n" maxlength="140"></label>
-<label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label><button>Xem phim này</button></form>
+<label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label><label>Loại đạn rơi<select id="g"></select></label><button>Xem phim này</button></form>
 <small>Đồ họa: three.js (MIT)</small>
 <script src="../js/scene.js"></script>
 <script>
@@ -30,10 +30,11 @@ const $ = i => document.getElementById(i), L = [
   ['trio', 'Ba người', 'Đang nấu mì, lấy nắp nồi che đầu', 'a', ['Bảo', 'Sơn', 'Vy']],
   ['king', 'Thủ lĩnh', 'Rưng rưng giơ tay chào lần cuối', 'b', ['Long']], ['squad', 'Cả nhóm', 'La làng, chạy tán loạn', 'a', ['An', 'Tuấn', 'Hải', 'Phúc']],
   ['multi', 'Nhiều nhà cùng lúc', 'Mỗi nhà một ô, chạy chung một khung', 'b', ['Long', 'Hải, Nam', 'Tâm', 'Quân, Việt, Hòa']]];
+const GUN = { solo: 's4', duo: 'r6', trio: 'cannon', king: 's8', squad: 'arrow', multi: 'doom' };
 let s, au, cur, busy = false;
-const pick = i => { cur = L[i]; $('n').value = cur[4].join(cur[0] === 'multi' ? ' / ' : ', '); $('nl').textContent = cur[0] === 'multi' ? 'Tên người bị loại (mỗi nhà cách nhau dấu /)' : 'Tên người bị loại (cách nhau dấu phẩy)'; $('t').value = cur[3]; [...$('row').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
+const pick = i => { cur = L[i]; $('n').value = cur[4].join(cur[0] === 'multi' ? ' / ' : ', '); $('nl').textContent = cur[0] === 'multi' ? 'Tên người bị loại (mỗi nhà cách nhau dấu /)' : 'Tên người bị loại (cách nhau dấu phẩy)'; $('t').value = cur[3]; $('g').value = GUN[cur[0]]; [...$('row').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
 const stop = m => { if (s) s.stop(); $('film').classList.remove('on'); $('skip').hidden = true; $('box').style.backgroundImage = `url(${cur[0]}.jpg)`; $('msg').textContent = m; $('msg').hidden = false; };
-const go = o => { s = s || new CTC.Show($('film')); s.play(o, () => stop('Hết phim. Bấm để xem lại hoặc chọn phim khác'), au); $('film').classList.add('on'); $('msg').hidden = true; $('skip').hidden = false; };
+const go = o => { o.gun = { id: $('g').value }; s = s || new CTC.Show($('film')); s.play(o, () => stop('Hết phim. Bấm để xem lại hoặc chọn phim khác'), au); $('film').classList.add('on'); $('msg').hidden = true; $('skip').hidden = false; };
 const run = async () => {
   if (busy) return; busy = true; const c = cur; stop('Đang dựng phim…');
   if (!au) { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ac = new A(), out = ac.createDynamicsCompressor(), g = ac.createGain(); g.gain.value = .8; out.connect(g).connect(ac.destination); au = { ac, out }; } } if (au) au.ac.resume();
@@ -45,6 +46,7 @@ const run = async () => {
   } catch (e) { console.error(e); stop('Trình duyệt này không chạy được đồ họa 3D. Bạn mở bằng Chrome hoặc Edge nhé.'); }
   busy = false;
 };
+$('g').innerHTML = Object.entries(CTC.GUNS || {}).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
 $('row').innerHTML = L.map(f => `<button type="button"><img src="${f[0]}.jpg" alt="" width="640" height="360"><b>${f[1]}</b><span>${f[2]}</span></button>`).join(''); [...$('row').children].forEach((b, i) => { b.onclick = () => { if (busy) return; pick(i); run(); }; });
 pick(0); $('box').style.backgroundImage = 'url(solo.jpg)'; $('f').onsubmit = e => { e.preventDefault(); run(); }; $('msg').onclick = run; $('skip').onclick = () => stop('Đã bỏ qua');
 </script></body></html>
