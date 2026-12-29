@@ -3,25 +3,44 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Condensed:wght@600;800&display=swap">
 <link rel="stylesheet" href="scene.css">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#14181f;color:#fff;font:16px/1.5 "Be Vietnam Pro",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
-#box{position:relative;width:min(100%,calc((100dvh - 130px)*16/9));aspect-ratio:16/9;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px #ffd21f}
-#film{width:100%;height:100%}
-#go{position:absolute;inset:0;width:100%;border:0;background:#0005;color:#fff;cursor:pointer;display:grid;place-items:center}
-#go span{display:flex;align-items:center;gap:.5em;font:800 clamp(24px,3.4vw,48px)/1 "Saira Condensed","Arial Narrow",sans-serif;background:#ffd21f;color:#14181f;padding:.5em .9em .55em;border-radius:.35em}#go svg{width:.8em}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#14181f;color:#fff;font:16px/1.5 "Be Vietnam Pro",sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px}
+#box{position:relative;width:min(100%,calc((100dvh - 290px)*16/9));min-width:min(100%,560px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000 center/cover}
+#film{width:100%;height:100%}#film:not(.on){visibility:hidden}
+#msg{position:absolute;inset:0;width:100%;border:0;color:#fff;cursor:pointer;display:grid;place-items:center;text-align:center;padding:16px;background:#0008;font:800 clamp(22px,3vw,40px)/1.15 "Saira Condensed","Arial Narrow",sans-serif}
+#skip{position:absolute;right:2.5%;bottom:11%;min-height:44px;padding:6px 18px;border:0;border-radius:8px;background:#000a;color:#fff;font:600 15px "Be Vietnam Pro",sans-serif;cursor:pointer}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:min(100%,1180px)}
+.row button{position:relative;display:flex;flex-direction:column;padding:0;border:0;border-radius:10px;overflow:hidden;background:#232a35;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.row button[aria-pressed=true]{box-shadow:0 0 0 3px #ffd21f}.row img{display:block;width:100%;height:auto;aspect-ratio:16/8;object-fit:cover}
+.row b{display:block;font:800 22px/1.1 "Saira Condensed","Arial Narrow",sans-serif;padding:9px 12px 0}.row span{display:block;font-size:14px;line-height:1.35;color:#c3cbd8;padding:2px 12px 11px}
 form{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;justify-content:center}label{display:grid;gap:3px;font-size:14px;font-weight:600}
-input[type=text],select{min-height:46px;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-size:16px;color:#14181f;background:#fff}input[type=text]{width:min(340px,80vw)}
-.ck{display:flex;align-items:center;gap:8px;min-height:46px}.ck input{width:22px;height:22px}
-form button{min-height:46px;border:0;border-radius:8px;padding:8px 20px;font:inherit;font-weight:700;background:#ffd21f;color:#14181f;cursor:pointer}
-:focus-visible{outline:3px solid #6fb1ff;outline-offset:2px}[hidden]{display:none!important}
+input,select{min-height:46px;border:0;border-radius:8px;padding:8px 12px;font:inherit;font-size:16px;color:#14181f;background:#fff}input{width:min(420px,86vw)}
+form button{min-height:46px;border:0;border-radius:8px;padding:8px 22px;font:inherit;font-weight:700;background:#ffd21f;color:#14181f;cursor:pointer}
+small{color:#9aa4b3;font-size:12px;text-align:center}:focus-visible{outline:3px solid #6fb1ff;outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:760px){.row{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<div id="box"><div id="film"></div><button type="button" id="go"><span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg>Xem phim</span></button></div>
-<form id="f"><label>Ai bị loại (nhiều người thì cách nhau dấu phẩy)<input type="text" id="n" value="Khoa" maxlength="80"></label>
-<label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label>
-<label class="ck"><input type="checkbox" id="l">Người đầu là thủ lĩnh</label><button>Phát</button></form>
+<div id="box"><div id="film"></div><button type="button" id="msg">Chọn một phim để xem</button><button type="button" id="skip" hidden>Bỏ qua</button></div>
+<div class="row" id="row"></div>
+<form id="f"><label>Tên người bị loại (cách nhau dấu phẩy)<input type="text" id="n" maxlength="80"></label>
+<label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label><button>Xem phim này</button></form>
+<small>Khuôn mặt nhân vật: open-anatomy-3d (CC BY 4.0), gốc MakeHuman (CC0), đã chỉnh sửa. Đồ họa: three.js (MIT).</small>
 <script src="../js/scene.js"></script>
 <script>
-const $ = i => document.getElementById(i); let s, au;
-const make = () => { const u = $('n').value.split(',').map(x => x.trim().slice(0, 16)).filter(Boolean).slice(0, 7).map((name, i) => ({ name, leader: !i && $('l').checked })); if (!u.length) u.push({ name: 'Khoa' }); s.setup({ team: $('t').value, units: u, left: 7 - u.length }); };
-const run = () => { if (!au) { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ac = new A(), out = ac.createDynamicsCompressor(), g = ac.createGain(); g.gain.value = .8; out.connect(g).connect(ac.destination); au = { ac, out }; } } if (au) au.ac.resume(); make(); s.warm(); $('go').hidden = true; s.play(() => { s.seek(1.8); $('go').hidden = false; $('go').querySelector('span').lastChild.textContent = 'Xem lại'; }, au); };
-try { s = new CTC.Scene($('film')); make(); s.seek(1.8); $('go').onclick = run; $('f').onsubmit = e => { e.preventDefault(); run(); }; } catch (e) { $('go').disabled = true; $('go').textContent = 'Trình duyệt này không chạy được đồ họa 3D. Bạn mở bằng Chrome hoặc Edge nhé.'; }
+const $ = i => document.getElementById(i), L = [
+  ['solo', 'Một mình', 'Đêm trăng, ngồi coi ảnh gia đình', 'b', ['Khoa']], ['duo', 'Hai người chung nhà', 'Đêm mưa, đang đánh bài thì lao qua che cho bạn', 'a', ['Minh', 'Bích Ngọc']],
+  ['king', 'Thủ lĩnh', 'Bình minh, giơ tay chào bên bàn bản đồ', 'b', ['Long']], ['squad', 'Cả nhóm', 'Sáng sương mù, chạy ào ra cửa mà không kịp', 'a', ['An', 'Tuấn', 'Hải', 'Phúc']]];
+let s, au, cur, busy = false;
+const pick = i => { cur = L[i]; $('n').value = cur[4].join(', '); $('t').value = cur[3]; [...$('row').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
+const stop = m => { if (s) s.stop(); $('film').classList.remove('on'); $('skip').hidden = true; $('box').style.backgroundImage = `url(${cur[0]}.jpg)`; $('msg').textContent = m; $('msg').hidden = false; };
+const run = async () => {
+  if (busy) return; busy = true; const c = cur; stop('Đang dựng phim…');
+  if (!au) { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ac = new A(), out = ac.createDynamicsCompressor(), g = ac.createGain(); g.gain.value = .8; out.connect(g).connect(ac.destination); au = { ac, out }; } } if (au) au.ac.resume();
+  await new Promise(r => setTimeout(r, 60));
+  try {
+    const min = c[4].length, v = $('n').value.split(',').map(x => x.trim().slice(0, 16)).filter(Boolean), n = c[0] === 'squad' ? Math.min(7, Math.max(3, v.length)) : min, u = Array.from({ length: n }, (_, i) => ({ name: v[i] || c[4][i], leader: c[0] === 'king' }));
+    s = s || new CTC.Scene($('film')); s.setup({ film: c[0], team: $('t').value, units: u, left: 7 - n }); s.warm(); $('film').classList.add('on'); $('msg').hidden = true; $('skip').hidden = false; s.play(() => stop('Hết phim. Bấm để xem lại hoặc chọn phim khác'), au);
+  } catch (e) { console.error(e); stop('Trình duyệt này không chạy được đồ họa 3D. Bạn mở bằng Chrome hoặc Edge nhé.'); }
+  busy = false;
+};
+$('row').innerHTML = L.map(f => `<button type="button"><img src="${f[0]}.jpg" alt="" width="640" height="360"><b>${f[1]}</b><span>${f[2]}</span></button>`).join(''); [...$('row').children].forEach((b, i) => { b.onclick = () => { if (busy) return; pick(i); run(); }; });
+pick(0); $('box').style.backgroundImage = 'url(solo.jpg)'; $('f').onsubmit = e => { e.preventDefault(); run(); }; $('msg').onclick = run; $('skip').onclick = () => stop('Đã bỏ qua');
 </script></body></html>

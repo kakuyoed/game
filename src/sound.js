@@ -1,0 +1,19 @@
+/* Tiếng của đoạn phim, tạo bằng WebAudio, đặt lịch một lần theo đúng mốc cắt cảnh */
+export function score(ac, out, C, kind) {
+  const T0 = ac.currentTime + .02, bus = ac.createGain(), all = []; bus.connect(out); const buf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const env = (g, at, pts) => { g.gain.setValueAtTime(.0001, T0 + at); for (const [t, v] of pts) g.gain.linearRampToValueAtTime(Math.max(.0001, v), T0 + at + t); };
+  const noise = (at, len, f0, f1, pts, type = 'lowpass', q = .7) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, T0 + at); f.frequency.exponentialRampToValueAtTime(f1, T0 + at + len); env(g, at, pts); s.connect(f).connect(g).connect(bus); s.start(T0 + at, Math.random() * 2); s.stop(T0 + at + len); all.push(s); };
+  const tone = (at, len, f0, f1, pts, type = 'sine') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, T0 + at); o.frequency.exponentialRampToValueAtTime(f1, T0 + at + len); env(g, at, pts); o.connect(g).connect(bus); o.start(T0 + at); o.stop(T0 + at + len); all.push(o); };
+  const boom = (t, v, L = 1) => { noise(t, 4.5 * L, 5200 * (v > .6 ? 1 : .2), 55, [[.006, 1.1 * v], [.18, .8 * v], [1.1 * L, .4 * v], [4.4 * L, 0]]); tone(t, 2.4 * L, 96, 21, [[.008, 1.1 * v], [.5 * L, .75 * v], [2.3 * L, 0]]); if (v > .6) tone(t, .3, 190, 40, [[.004, .8], [.28, 0]], 'triangle'); };
+  noise(0, C.sky, 320, 420, [[.4, .05], [C.sky - .5, .05], [C.sky - .05, 0]]);
+  for (let t = .3; t < C.hit - .1; t += t < C.face ? .82 : t < C.sky ? .5 : .34) { tone(t, .16, 62, 42, [[.012, .5], [.15, 0]]); tone(t + .17, .14, 54, 38, [[.012, .34], [.13, 0]]); }   // tim đập nhanh dần
+  for (const b of C.far || []) boom(b, .3, .45);
+  tone(C.face, C.hit - C.face, 2300, 640, [[.5, .05], [(C.hit - C.face) * .55, .11], [C.hit - C.face - .06, .2], [C.hit - C.face - .01, 0]]); noise(C.sky, C.hit - C.sky, 700, 2600, [[.2, .14], [C.hit - C.sky - .1, .3], [C.hit - C.sky - .01, 0]], 'bandpass', .8); boom(C.hit, 1);
+  for (let i = 0; i < 26; i++) { const t = C.hit + 1.2 + Math.random() * 2.1, v = .05 + Math.random() * .13; noise(t, .13, 500 + Math.random() * 1900, 160, [[.004, v], [.12, 0]], 'bandpass', 2); }   // gạch ngói rơi
+  noise(C.hit + 1, C.end - C.hit - 1, 900, 700, [[.8, .09], [C.end - C.hit - 2, .08], [C.end - C.hit - 1.1, 0]], 'bandpass', .5); for (let i = 0; i < 46; i++) noise(C.hit + 1.4 + Math.random() * 4.2, .03, 2600 + Math.random() * 3000, 1500, [[.002, .04 + Math.random() * .1], [.028, 0]], 'bandpass', 3);
+  const L = C.end - C.relic, ch = { king: [146.8, 220, 174.6], squad: [98, 146.8, 185] }[kind] || [110, 164.8, 196]; ch.forEach((f, i) => tone(C.relic, L, f, f * .995, [[.7, .1 - i * .022], [L - 1, .1 - i * .022], [L - .1, 0]], 'triangle'));
+  if (kind === 'duo') { noise(0, C.end, 5200, 5000, [[.3, .06], [C.face, .06], [C.sky, .16], [C.end - .5, .15], [C.end - .02, 0]], 'highpass', .3); for (const t of [.9, C.relic + .7]) noise(t, 2.6, 260, 60, [[.05, .4], [.5, .2], [2.5, 0]]); }
+  if (kind === 'squad') for (let t = .1; t < C.sky; t += .12 + Math.random() * .05) noise(t, .07, 300 + Math.random() * 200, 120, [[.004, .22], [.06, 0]]);   // tiếng chân chạy
+  if (kind === 'king') { noise(0, C.face, 1700, 1500, [[.1, .025], [C.face - .1, .03], [C.face - .01, 0]], 'bandpass', 4); for (let t = .4; t < C.face - .3; t += .55) for (let k = 0; k < 3; k++) if (Math.random() > .35) tone(t + k * .11, .07, 760, 755, [[.005, .035], [.06, 0]], 'square'); }   // máy điện đài
+  return () => { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => { all.forEach(n => { try { n.stop(); } catch (e) { /* đã dừng */ } }); bus.disconnect(); }, 300); };
+}

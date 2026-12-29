@@ -23,4 +23,18 @@ Kiểm thử luật chơi: `node --test`
 
 ## Đoạn phim lính bị loại (đang demo, chưa gắn vào trận)
 
-Mở `demo/index.html` để xem. Mã nguồn ở `src/scene.js` (three.js), sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`.
+Mở `demo/index.html` để xem. Có 4 phim, mỗi phim khoảng 12 giây:
+
+| Phim | Khi nào dùng | Bối cảnh |
+|---|---|---|
+| `solo` Một mình | 1 lính bị loại | Đêm trăng, coi ảnh gia đình |
+| `duo` Hai người chung nhà | 2 người | Đêm mưa, đánh bài, lao qua che cho bạn |
+| `king` Thủ lĩnh | Thủ lĩnh | Bình minh, bàn bản đồ, giơ tay chào |
+| `squad` Cả nhóm | Từ 3 người | Sáng sương mù, chạy ra cửa |
+
+Mã nguồn ở `src/`: `scene.js` (trình phát), `films.js` (kịch bản 4 phim), `human.js` (nhân vật), `house.js`, `world.js`, `surf.js` (chất liệu), `fx.js` (khói, mưa, ống kính), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`.
+
+### Ghi công
+
+- Khuôn mặt nhân vật: open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0, từ mô hình MakeHuman (CC0). Đã cắt lấy phần đầu, nén lại và thêm biểu cảm.
+- three.js, giấy phép MIT.
