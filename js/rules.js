@@ -64,7 +64,17 @@
     if (!s.gift || !s.gift.open) no('Không có quà để trao.');
     s.gift.open = false; for (const { team, item } of s.gift.to) { if (s.inv[team][item] >= 0) s.inv[team][item]++; log(s, team, T(team) + ' được tặng ' + W[item].name + ' ở mốc câu ' + s.gift.n + '.'); }
   }
+  /* ---------- Vòng quay: mỗi đội quay một lần, đội ít đạn hơn quay trước ---------- */
+  R.wheelDue = s => s.phase === 'battle' && s.step === 'idle' && s.cfg.wheel !== false && s.qn === CTC.WHEEL.at && !R.lastTurn(s) && !(s.wheel && s.wheel.n === s.qn);
+  function spin(s, ctx) {
+    const w = s.wheel; if (!w || !w.open || w.item) no('Chưa tới lượt quay.'); w.item = CTC.WHEEL.items[Math.floor(ctx.rng() * CTC.WHEEL.items.length)]; w.turns++;
+  }
+  function keep(s) {   // nhận đồ vừa quay, rồi tới đội kia hoặc đóng vòng quay
+    const w = s.wheel; if (!w || !w.open || !w.item) no('Chưa quay.'); const t = w.order[w.got.length], k = w.item; if (s.inv[t][k] >= 0) s.inv[t][k]++; w.got.push({ team: t, item: k }); w.item = null; if (w.got.length === w.order.length) w.open = false;
+    log(s, t, T(t) + (k === 'shot' ? ' quay hụt, không được gì thêm.' : ' quay trúng ' + W[k].name + '.'));
+  }
   function ask(s, ctx) {
+    if (s.wheel && s.wheel.open) no('Hãy quay xong đã.');
     if (s.gift && s.gift.open) no('Hãy trao quà trước.');
     s.arms = false;
     if (R.lastTurn(s)) return survive(s, 'Hết ' + s.cfg.turns + ' câu hỏi');
@@ -229,6 +239,9 @@
     },
     gift(s, a, c) { need(s, 'battle', 'idle'); gift(s, c); },
     take(s) { need(s, 'battle', 'idle'); take(s); },
+    wheel(s) { need(s, 'battle', 'idle'); if (!R.wheelDue(s)) no('Chưa tới lúc quay.'); s.arms = false; s.wheel = { n: s.qn, open: true, order: R.bag(s, 'b') < R.bag(s, 'a') ? ['b', 'a'] : ['a', 'b'], item: null, turns: 0, got: [] }; },
+    spin(s, a, c) { need(s, 'battle', 'idle'); spin(s, c); },
+    keep(s) { need(s, 'battle', 'idle'); keep(s); },
     ask(s, a, c) { need(s, 'battle', 'idle'); ask(s, c); },
     pick(s, a) {
       need(s, 'battle', 'question');

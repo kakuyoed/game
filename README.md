@@ -1,6 +1,6 @@
 # Công Thành Chiến
 
-Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng Thảm họa hạt nhân, đội nào hết người trước thì thua. Hết 30 câu hỏi, ai còn sống sót là người đó thắng, không phân biệt đội. Xong câu 10, 20 và 25, đội đang có ít đạn hơn được tặng một viên (danh sách ở `CTC.GIFTS` trong `js/config.js`) (số câu đổi được trong Cài đặt). Đất mỗi bên giấu đủ mọi loại đạn, kể cả Thảm họa hạt nhân. Bảng **Các loại đạn** hiện lúc vào trận và mở lại được từ thanh trên cùng; hình trong bảng nằm ở `img/dan.webp`.
+Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng Thảm họa hạt nhân, đội nào hết người trước thì thua. Hết 30 câu hỏi, ai còn sống sót là người đó thắng, không phân biệt đội. Xong câu 10, 20 và 25, đội đang có ít đạn hơn được tặng một viên (danh sách ở `CTC.GIFTS` trong `js/config.js`). Xong câu 15, mỗi đội quay vòng quay 14 ô một lần (`CTC.WHEEL`) (số câu đổi được trong Cài đặt). Đất mỗi bên giấu đủ mọi loại đạn, kể cả Thảm họa hạt nhân. Bảng **Các loại đạn** hiện lúc vào trận và mở lại được từ thanh trên cùng; hình trong bảng nằm ở `img/dan.webp`.
 
 ## Chạy
 

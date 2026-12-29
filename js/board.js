@@ -730,6 +730,7 @@ if (tKill) {
     this.clap = (d = 2.2) => { for (let i = 0; i < d * 60; i++) { const t = Math.random() * d; hit(t, (.03 + Math.random() * .05) * Math.min(1, (d - t) * 1.4), .028, 1500 + Math.random() * 1800, 'bandpass'); } };
     this.heart = (n = 4) => { for (let i = 0; i < n; i++) { tone(58, .22, .8, i * .85, 'sine'); tone(50, .26, .6, i * .85 + .24, 'sine'); hit(i * .85, .3, .06, 260); } };
     this.pop = () => { noise(.5, 2400, 90, .22); hit(.12, .08, .5, 5200, 'highpass'); };
+    this.peg = v => { hit(0, .16 + .2 * v, .03, 2300, 'bandpass'); tone(1250 + 500 * v, .035, .07); };   // kim gạt qua chốt vòng quay
     this.chop = () => { noise(.1, 1100, 90, .34); tone(74, .1, .34, 0, 'sine'); tone(148, .06, .1); };
     this.good = () => [523, 659, 784].forEach((f, i) => tone(f, .3, .2, i * .1)); this.bad = () => [220, 165].forEach((f, i) => tone(f, .35, .2, i * .16)); this.win = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .45, .22, i * .15)); this.tick = () => tone(880, .06, .1);
   };

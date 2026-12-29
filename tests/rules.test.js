@@ -181,8 +181,8 @@ test('mỗi trận hỏi 30 câu khác nhau trong 40 câu, thứ tự ngẫu nhi
   for (let i = 0; i < 60; i++) { let { s, c } = start({}, i); const ids = []; for (let k = 0; k < 30; k++) { s = R.reduce(s, { type: 'ask' }, c); ids.push(s.q.id); s = R.reduce(s, { type: 'skip' }, c); } assert.equal(new Set(ids).size, 30); orders.add(ids.join()); ids.forEach(x => seen.add(x)); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.phase, 'over'); }
   assert.equal(orders.size, 60); assert.equal(seen.size, 40);
 });
-test('đầu trận mỗi đội có 1 đạn 4 ô ngẫu nhiên, 1 đạn 6 ô ngẫu nhiên và 1 đạn 4 ô tự chọn, mỗi loại giấu ít nhất 2 ô, siêu phẩm 1 ô', () => {
-  const { s } = start({ start: DEFAULTS.start }); for (const t of ['a', 'b']) { assert.deepEqual(Object.entries(s.inv[t]).filter(e => e[1] > 0), [['r4', 1], ['r6', 1], ['s4', 1]]); for (const k of CTC.SKILLS) { assert.equal(s.deal[t][k], ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : ['r4', 'r6', 's4'].includes(k) ? 3 : 2, k); } assert.equal(s.loot.filter(o => o.team === t).length, 25); }
+test('đầu trận mỗi đội chỉ có 1 đạn 4 ô tự chọn, mỗi loại giấu ít nhất 2 ô, siêu phẩm 1 ô', () => {
+  const { s } = start({ start: DEFAULTS.start }); for (const t of ['a', 'b']) { assert.deepEqual(Object.entries(s.inv[t]).filter(e => e[1] > 0), [['s4', 1]]); for (const k of CTC.SKILLS) { assert.equal(s.deal[t][k], ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : ['r4', 'r6', 's4'].includes(k) ? 3 : 2, k); } assert.equal(s.loot.filter(o => o.team === t).length, 25); }
 });
 test('quà mốc câu 10, 20, 25: đúng đội, đúng danh sách, phải trao mới hỏi tiếp', () => {
   const LIST = { 10: ['r8', 's6', 's8', 'p33'], 20: ['m33', 'rain', 'p66'], 25: ['p66', 'arrow', 'doom', 'cannon'] }, seen = {};
@@ -195,4 +195,12 @@ test('quà mốc câu 10, 20, 25: đúng đội, đúng danh sách, phải trao 
     } assert.deepEqual(at, [10, 20, 25]); }
   for (const k in LIST) assert.equal(seen[k].size, LIST[k].length);
   let { s } = start({ gifts: false }); s.qn = 10; assert.ok(!R.giftDue(s)); s = start({ turns: 10 }).s; s.qn = 10; assert.ok(!R.giftDue(s));
+});
+test('vòng quay sau câu 15: đủ 14 ô, mỗi đội một lần, đội ít đạn quay trước, phải quay xong mới hỏi tiếp', () => {
+  const items = globalThis.CTC.WHEEL.items, seen = new Set(); assert.deepEqual([...items].sort(), Object.keys(W).sort());
+  for (let i = 0; i < 80; i++) { const { s: s0, c } = start({ gifts: false }, i); let s = s0; s.qn = 15; if (i % 2) s.inv.a.r4 = 2; assert.ok(R.wheelDue(s)); const act = t => { s = R.reduce(s, { type: t }, c); };
+    act('wheel'); assert.deepEqual(s.wheel.order, i % 2 ? ['b', 'a'] : ['a', 'b']); assert.throws(() => act('ask')); assert.throws(() => act('keep')); assert.throws(() => act('wheel'));
+    for (const t of s.wheel.order) { const b = structuredClone(s.inv); act('spin'); const k = s.wheel.item; seen.add(k); assert.deepEqual(s.inv, b); assert.throws(() => act('spin')); act('keep'); if (k !== 'shot') b[t][k]++; assert.deepEqual(s.inv, b); }
+    assert.ok(!s.wheel.open && !R.wheelDue(s)); act('ask'); assert.equal(s.qn, 16); }
+  assert.equal(seen.size, 14); const { s } = start({ wheel: false }); s.qn = 15; assert.ok(!R.wheelDue(s));
 });
