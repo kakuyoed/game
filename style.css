@@ -103,6 +103,7 @@ button:hover,.btn:hover{filter:brightness(.93)}
 .loot{position:fixed;left:0;top:0;z-index:45;pointer-events:none;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 7px;background:var(--hot);color:var(--ink);border:2px solid var(--t);border-radius:9px;box-shadow:0 4px 14px #0008;will-change:transform}
 .loot svg{width:clamp(18px,1.5vw,30px)}.loot b{font:700 clamp(15px,1.15vw,24px)/1.2 var(--head);white-space:nowrap}
 #say.err{border-color:#ff5a4d;font-size:clamp(18px,1.5vw,26px)}
+#b-mc{position:fixed;z-index:9;right:14px;top:14px;min-height:44px;border:0;border-radius:10px;padding:8px 18px;background:#fff;color:#14181f;font-weight:700;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s}.wake #b-mc,#cover:not([hidden])~#b-mc,#b-mc:focus-visible{opacity:1;pointer-events:auto}
 #b-full{position:fixed;z-index:9;right:14px;bottom:14px;min-height:48px;border:0;border-radius:10px;padding:10px 20px;background:var(--hot);font-weight:700;cursor:pointer}
 .proj .dock{justify-content:center;text-align:center}.proj .last{font-size:clamp(17px,1.5vw,28px)}
 dialog{border:0;border-radius:16px;padding:24px;width:min(620px,94vw);max-height:92dvh;color:var(--ink);background:#fff}dialog::backdrop{background:#0b1018a6}

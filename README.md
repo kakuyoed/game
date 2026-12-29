@@ -4,7 +4,7 @@ Game chiến thuật hai đội: trả lời đúng câu hỏi thì được b�
 
 ## Chạy
 
-Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là màn của MC. Bấm **Màn chiếu** để mở cửa sổ thứ hai, kéo sang máy chiếu.
+Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là màn của MC. Bấm **Màn chiếu** để mở cửa sổ thứ hai, kéo sang máy chiếu. Lỡ biến nhầm cửa sổ thành màn chiếu thì rê chuột, bấm **Quay lại màn điều khiển** ở góc trên.
 
 ## Cấu trúc
 

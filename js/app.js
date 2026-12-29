@@ -21,6 +21,7 @@
 
   /* ---------- Trạng thái và đồng bộ ---------- */
   const link = new CTC.Link((m, reply) => {
+    if ('take' in m) { if (!PROJ) { if (dlg.open) dlg.close(); beProj(); } return; }   // cửa sổ kia vừa nhận quyền điều khiển, cửa sổ này thành màn chiếu
     if (PROJ && 'cross' in m) { board.cross(S && S.attack && !isBusy() ? m.cross : null); return; }
     if ('film' in m) { if (PROJ && m.film === 'skip') { skipped = m.seq; if (film && film.seq === m.seq) film.end(); } else if (!PROJ && m.film === 'end') { ended = m.seq; if (film && film.far && film.seq === m.seq) film.end(); } return; }
     if (PROJ) { if (m.state && m.rev > rev) { rev = m.rev; accept(m.state); } else if (m.state && !S) { rev = m.rev; accept(m.state); } }
@@ -247,7 +248,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   $('b-proj').onclick = () => {
     let w = null; try { w = window.open(location.href.split('#')[0] + '#chieu', 'ctc-chieu', 'width=1280,height=760'); } catch (e) { /* bị chặn */ }
     if (w) { link.add(w); w.focus(); return; }
-    open('<h2>Mở màn chiếu</h2><p>Trình duyệt không cho trang tự mở cửa sổ. Hãy mở chính trang này ở một tab hoặc cửa sổ thứ hai, bấm <b>Màn chiếu</b>, rồi chọn nút dưới đây trong tab đó.</p><p>Hai tab tự nối với nhau. Chấm xanh cạnh nút Màn chiếu nghĩa là đã nối.</p><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="mk">Biến tab này thành màn chiếu</button></div>');
+    open('<h2>Mở màn chiếu</h2><p>Trình duyệt không cho trang tự mở cửa sổ. <b>Giữ nguyên tab này để điều khiển.</b> Mở thêm một tab nữa của chính trang này, rồi bấm Màn chiếu và chọn nút dưới đây <b>ở tab mới đó</b>.</p><p>Màn chiếu chỉ để khán giả xem, không có nút điều khiển. Lỡ bấm nhầm thì chọn Quay lại màn điều khiển ở góc trên.</p><p>Hai tab tự nối với nhau. Chấm xanh cạnh nút Màn chiếu nghĩa là đã nối.</p><div class="mc"><button type="button" data-x>Đóng</button><button type="button" class="go" id="mk">Biến tab này thành màn chiếu</button></div>');
     $('mk').onclick = () => { shut(); beProj(); };
   };
   /* Nhập tên người chơi: hiện mỗi khi mở trận mới, sửa lại lúc nào cũng được */
@@ -320,9 +321,18 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   $('q-imp').onclick = () => pasteBox('Nhập câu hỏi', 'Mỗi câu cần question, 4 answers và correctAnswer từ 0 đến 3. Có thể thêm timeLimit và category.', '<p><label><input type="checkbox" id="rep"> Xóa hết câu cũ, chỉ giữ câu mới nhập</label></p>', t => { bank = Q.merge(bank, t, $('rep').checked); saveBank(); shut(); edit(bank[bank.length - 1].id); });
 
   /* ---------- Khởi động ---------- */
-  function beProj() { PROJ = true; stopFilm(); board.stop(); stopFilm(); S = null; rev = 0; document.body.classList.add('proj'); $('bank').hidden = true; $('battle').hidden = true; $('cover').hidden = false; html('cover', `<div class="a">${face(1)}<h2>Đội A</h2></div><div class="b">${face(1)}<h2>Đội B</h2></div><p>Đang chờ màn điều khiển của MC</p>`); $('b-full').hidden = false; hello(); }
+  function beProj() { PROJ = true; stopFilm(); board.stop(); stopFilm(); S = null; rev = 0; document.body.classList.add('proj'); $('bank').hidden = true; $('battle').hidden = true; $('cover').hidden = false; html('cover', `<div class="a">${face(1)}<h2>Đội A</h2></div><div class="b">${face(1)}<h2>Đội B</h2></div><p>Đang chờ màn điều khiển của MC</p>`); $('b-full').hidden = false; $('b-mc').hidden = false; hello(); }
+  // Từ màn chiếu quay lại điều khiển, giữ nguyên trận đang chơi. Mỗi lúc chỉ một cửa sổ được điều khiển
+  function beMC() {
+    PROJ = false; stopFilm(); board.stop(); stopFilm(); S = null; rev = 0; projAt = 0; eye = false; board.cross(null); document.body.classList.remove('proj'); for (const i of ['cover', 'b-full', 'b-mc']) $(i).hidden = true;
+    if (location.hash) try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* khung bị giới hạn, bỏ qua */ }
+    up({ take: 1 }); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); resume();
+  }
+  function resume() { const a = store.get('auto', null); try { if (!a) throw 0; load(a); } catch (e) { newGame(); } }
+  $('b-mc').onclick = () => ask('Điều khiển ở màn này?', 'Màn này sẽ hiện các nút của MC và chỗ giấu quân, đừng để khán giả thấy. Trận đang chơi giữ nguyên. Nếu đang mở màn điều khiển ở cửa sổ khác thì cửa sổ đó thành màn chiếu.', 'Điều khiển ở đây', beMC);
+  let still = 0; const wake = () => { document.body.classList.add('wake'); clearTimeout(still); still = setTimeout(() => document.body.classList.remove('wake'), 3000); }; for (const n of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(n, wake);
   $('b-full').onclick = () => { sound.unlock(); $('b-full').hidden = true; const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); };
   setInterval(() => { if (PROJ) hello(); else dot(); }, 2000); setInterval(clock, 200);
   if (PROJ) beProj();
-  else { const a = store.get('auto', null); try { if (!a) throw 0; load(a); } catch (e) { newGame(); } }
+  else resume();
 }
