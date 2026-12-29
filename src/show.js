@@ -4,11 +4,13 @@ import * as T from 'three';
 import { clamp } from './util.js';
 import { Post } from './fx.js';
 import { score } from './sound.js';
-import { FILMS, pickFilm } from './films.js';
+import { FILMS, pickFilm, hash } from './films.js';
 import { Scene, renderer } from './scene.js';
 const ROWS = { 1: [1], 2: [2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [4, 4] };
 /* chia khung: [x, y, rộng, cao] theo tỉ lệ. 3 nhà: một ô lớn bên trái, hai ô nhỏ bên phải */
 export const cells = n => { if (n === 3) return [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]]; const r = ROWS[n] || ROWS[8], o = []; r.forEach((k, j) => { for (let i = 0; i < k; i++) o.push([i / k, j / r.length, 1 / k, 1 / r.length]); }); return o; };
+/* thủ lĩnh đứng chỗ nào cũng được trong bốn người lên hình, không phải lúc nào cũng đứng đầu */
+const shuffle = (u, k = 0) => { const l = u.filter(x => !x.leader), b = u.find(x => x.leader); if (b) l.splice((hash(b.name) + k) % Math.min(4, u.length), 0, b); return l; };
 export class Show {
   constructor(host) {
     this.host = host; host.classList.add('ctc-show'); host.innerHTML = '<canvas></canvas><div class="w-veil"></div>'; this.veil = host.lastChild; this.R = renderer(host.firstChild); this.posts = new Map(); this.pool = []; this.on = []; this.q = 0; this.ro = new ResizeObserver(() => { this.layout(); if (!this.raf && this.t != null && this.host.clientWidth > 40) this.seek(this.t); }); this.ro.observe(host);
@@ -21,10 +23,10 @@ export class Show {
   }
   setup(o) { for (const _ of this.steps(o)); }
   *steps(o) {   // dựng từng ô một, để dựng ngầm mà bản đồ vẫn chạy
-    this.halt(); const G = o.groups.map((u, i) => ({ u: [...u].sort((a, b) => !!b.leader - !!a.leader), i })).sort((a, b) => !!b.u[0].leader - !!a.u[0].leader || b.u.length - a.u.length).slice(0, 8), used = new Set(), seen = {}, many = G.length > 1; while (this.pool.length < G.length) { const d = document.createElement('div'); this.host.insertBefore(d, this.veil); this.pool.push(new Scene(d, { R: this.R })); }
+    this.halt(); const G = o.groups.map((u, i) => ({ u: shuffle(u, o.left), i })).sort((a, b) => b.u.length - a.u.length).slice(0, 8), used = new Set(), seen = {}, many = G.length > 1; while (this.pool.length < G.length) { const d = document.createElement('div'); this.host.insertBefore(d, this.veil); this.pool.push(new Scene(d, { R: this.R })); }
     this.pool.forEach((s, i) => { s.host.hidden = i >= G.length; if (i >= G.length) s.clear(); }); this.on = this.pool.slice(0, G.length); this.layout(); this.host.classList.toggle('many', many);
     // mỗi ô một bầu trời và gương mặt khác nhau; các vụ nổ lệch nhau chút cho dồn dập
-    this.at = []; this.len = 0; for (const [i, { u }] of G.entries()) { const k = o.film || pickFilm(u), n = seen[k] = (seen[k] || 0) + 1, sky = [FILMS[k].sky, 'night', 'dusk', 'storm', 'day', 'dawn'].find(x => !used.has(x)) || FILMS[k].sky; used.add(sky); const s = this.on[i]; s.free = many; s.setup({ team: o.team, units: u, left: o.left, gun: o.gun, film: k, sky, alt: n - 1 }); s.alt = i; this.at[i] = i * .27; this.len = Math.max(this.len, this.at[i] + s.cut.end); yield; } this.t = 0;
+    this.at = []; this.len = 0; for (const [i, { u }] of G.entries()) { const k = o.film || pickFilm(u, (o.left || 0) + i), n = seen[k] = (seen[k] || 0) + 1, sky = [FILMS[k].sky, 'night', 'dusk', 'storm', 'day', 'dawn'].find(x => !used.has(x)) || FILMS[k].sky; used.add(sky); const s = this.on[i]; s.free = many; s.setup({ team: o.team, units: u, left: o.left, gun: o.gun, film: k, sky, alt: n - 1 }); s.alt = i; this.at[i] = i * .27; this.len = Math.max(this.len, this.at[i] + s.cut.end); yield; } this.t = 0;
   }
   seek(t) { this.t = t; this.on.forEach((s, i) => s.seek(Math.max(0, t - this.at[i]))); this.veil.style.opacity = this.on.length > 1 ? clamp((t - this.len + .45) / .4) : 0; }
   sync() { const g = this.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }   // đợi máy vẽ xong

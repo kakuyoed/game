@@ -21,7 +21,8 @@ export const drop = (t, C) => { const u = span(t, C.sky, C.hit); return V(mix(-1
 /* máy quay trên trời nhìn mặt bom, dưới là bản đồ hai bờ sông */
 export const chase = (S, t, C) => { const u = span(t, C.sky, C.hit), b = S.bomb.position, [k, y] = VIEW[S.art] || [1, 0]; return { p: V(b.x + mix(-1.9, 1.5, u) * k, b.y + mix(1.5, 2.3, u) * k, b.z + mix(4.6, 3.7, u) * k), l: V(b.x + mix(.55, -.35, u), b.y - mix(.9, .75, u) + y, b.z), f: 52, sh: .03 + u * .05 }; };
 const SIT = { FL: [.12, .15, .3, -.5], FR: [-.12, .13, .3, -.4] };
-const men = (S, vs) => S.o.units.slice(0, vs.length).map((u, i) => person({ team: S.o.team, leader: u.leader, v: vs[i] }));
+// thủ lĩnh cũng mặc như lính thường, tới cảnh cuối vương miện rơi xuống mới biết
+const men = (S, vs) => S.o.units.slice(0, vs.length).map((u, i) => person({ team: S.o.team, v: vs[i] }));
 const shock = (t, up, o = {}) => ({ eye: up > .5 ? 'wide' : 'dot', py: up * .9, mouth: up > .5 ? 'scream' : 'o', m: up > .5 ? .55 + .45 * Math.abs(Math.sin(t * 9)) : .4, brow: .9, lift: up, sweat: up, gloom: up, blush: .6 - .5 * up, ...o });
 export const FILMS = {
   solo: {
@@ -79,7 +80,7 @@ export const FILMS = {
     shot(S, t, C) { if (t < C.face) { const u = ease(t / C.face); return { p: V(mix(1.7, .25, u), mix(1.9, 1.5, u), mix(4.6, 3.5, u)), l: V(0, mix(.9, 1.02, u), -.6), f: 38, sh: .006 + far(t, C) }; } const u = span(t, C.face, C.sky), w = ease(span(t, 4.05, 4.45)); return { p: V(mix(-.1, .15, u), mix(1.05, 1.2, w), mix(2.75, 2.05, w)), l: V(0, mix(1.15, 1.28, w), -.75), f: 44, sh: .012 + .015 * u }; }
   },
   king: {
-    name: 'Thủ lĩnh', sky: 'dawn', vs: [2], cut: { face: 3.1, sky: 5.2, hit: 6.5, relic: 9.3, end: 12.8, far: [2.4] },
+    name: 'Bên bàn bản đồ', sky: 'dawn', vs: [2], cut: { face: 3.1, sky: 5.2, hit: 6.5, relic: 9.3, end: 12.8, far: [2.4] },
     stage(S) {
       S.men = men(S, this.vs); const team = S.o.team, t = TEAM[team], foe = TEAM[team === 'a' ? 'b' : 'a']; S.inn.add(S.bulb = lampHang()); S.bulb.position.set(-1.2, 2.7, .1); const tb = bake([[G.box(1.9, .09, .95), '#c98f56', [0, .5, 0]], ...[-1, 1].flatMap(x => [-1, 1].map(z => [G.box(.13, .48, .13), '#a5673a', [x * .8, .24, z * .36]]))]); tb.position.set(-.2, 0, -.12); S.inn.add(tb);
       const mp = card(1.6, .78, pic(1024, 500, (x, w, h) => { x.fillStyle = foe.land; x.fillRect(0, 0, w, h / 2); x.fillStyle = t.land; x.fillRect(0, h / 2, w, h / 2); x.fillStyle = '#f3dfa9'; x.fillRect(0, h / 2 - 44, w, 88); x.fillStyle = '#17b3d3'; x.fillRect(0, h / 2 - 32, w, 64); x.strokeStyle = '#0f223644'; x.lineWidth = 4; for (let i = 0; i <= w; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } for (let i = 0; i <= h; i += 62) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } const H = (a, b, c) => { x.fillStyle = c.main; x.strokeStyle = '#fff3da'; x.lineWidth = 6; x.fillRect(a, b, 56, 50); x.strokeRect(a, b, 56, 50); x.beginPath(); x.moveTo(a, b); x.lineTo(a + 56, b + 50); x.moveTo(a + 56, b); x.lineTo(a, b + 50); x.strokeStyle = c.light; x.stroke(); }; for (const [a, b] of [[70, 30], [330, 90], [580, 24], [840, 110]]) { H(a, b, foe); H(a, h - b - 50, t); } x.strokeStyle = INK; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12); })); mp.rotation.x = -P / 2; mp.position.set(-.2, .552, -.12); S.inn.add(mp);
@@ -105,5 +106,7 @@ export const FILMS = {
     boom: (e, u) => ({ p: V(mix(-1.6, -2.1, u), mix(1.3, 1.9, u), mix(16.4, 17.6, u)), l: V(.4, mix(2.1, 3.1, u), 2), f: 43, sh: e > 0 ? .012 + .35 * Math.exp(-e * 2.2) : .012 })
   }
 };
-export const pickFilm = u => u.length === 1 ? (u[0].leader ? 'king' : 'solo') : u.length === 2 ? 'duo' : u.length === 3 ? 'trio' : 'squad';
+/* một người thì chọn một trong hai phim theo tên, không theo chức, để coi cảnh không đoán ra thủ lĩnh */
+export const hash = s => [...String(s)].reduce((h, c) => Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0, 2166136261) >>> 9;
+export const pickFilm = (u, k = 0) => u.length === 1 ? ((hash(u[0].name) + k) % 2 ? 'king' : 'solo') : u.length === 2 ? 'duo' : u.length === 3 ? 'trio' : 'squad';
 export { crown };

@@ -183,3 +183,8 @@ test('bảng loại đạn: mỗi bên có đủ mọi loại, màn chiếu ch�
 test('bằng số người sau 30 câu thì tính nhà còn lại, bằng nữa thì hòa', () => {
   for (const hurt of [0, 1]) { let { s, c } = start({ turns: 1 }); s = R.reduce(R.reduce(s, { type: 'ask' }, c), { type: 'skip' }, c); if (hurt) { const b = s.buildings.find(x => x.team === 'a'); b.hit[M.key([b.x, b.y])] = 1; } s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.winner, hurt ? 'b' : null); }
 });
+test('mỗi trận hỏi 30 câu khác nhau trong 40 câu, thứ tự ngẫu nhiên', () => {
+  assert.equal(bank.length, 40); const orders = new Set(), seen = new Set();
+  for (let i = 0; i < 60; i++) { let { s, c } = start({}, i); const ids = []; for (let k = 0; k < 30; k++) { s = R.reduce(s, { type: 'ask' }, c); ids.push(s.q.id); s = R.reduce(s, { type: 'skip' }, c); } assert.equal(new Set(ids).size, 30); orders.add(ids.join()); ids.forEach(x => seen.add(x)); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.phase, 'over'); }
+  assert.equal(orders.size, 60); assert.equal(seen.size, 40);
+});

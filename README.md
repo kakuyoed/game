@@ -24,7 +24,7 @@ Kiểm thử luật chơi: `node --test`
 
 ## Phim lúc lính bị loại
 
-Đạn đang bay mà sắp trúng người thì bản đồ quay chậm, zoom vào ngôi nhà rồi phim mở ra từ đó. Phim được dựng ngầm từ lúc bắn nên không phải chờ. Hết phim, khung hình khép lại và bản đồ chạy tiếp: đạn chạm đất, nhà sập, vật phẩm bay ra. Người chết ở mấy nhà thì khung chia thành bấy nhiêu ô, mỗi ô một phim, chạy cùng lúc. Có màn chiếu thì phim chỉ phát trên màn chiếu, cửa sổ MC có nút **Bỏ qua phim**. Tắt phim trong Cài đặt. Xem riêng từng phim ở `demo/index.html`. Tên người hi sinh chỉ hiện ở cảnh cuối phim để giữ hồi hộp.
+Đạn đang bay mà sắp trúng người thì bản đồ quay chậm, zoom vào ngôi nhà rồi phim mở ra từ đó. Phim được dựng ngầm từ lúc bắn nên không phải chờ. Hết phim, khung hình khép lại và bản đồ chạy tiếp: đạn chạm đất, nhà sập, vật phẩm bay ra. Người chết ở mấy nhà thì khung chia thành bấy nhiêu ô, mỗi ô một phim, chạy cùng lúc. Có màn chiếu thì phim chỉ phát trên màn chiếu, cửa sổ MC có nút **Bỏ qua phim**. Tắt phim trong Cài đặt. Xem riêng từng phim ở `demo/index.html`. Tên người hi sinh và vương miện của thủ lĩnh chỉ hiện ở cảnh cuối phim để giữ hồi hộp.
 
 Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền với bàn cờ:
 
@@ -33,7 +33,7 @@ Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền
 | `solo` Một mình | 1 lính bị loại | Đêm trăng, ngồi coi ảnh nhớ nhà |
 | `duo` Hai người chung nhà | 2 người | Trời mưa, đang đánh bài, ôm nhau khóc |
 | `trio` Ba người | 3 người | Chiều tà, đang nấu mì, lấy nắp nồi làm khiên |
-| `king` Thủ lĩnh | Thủ lĩnh | Bình minh, bên bàn bản đồ, giơ tay chào |
+| `king` Bên bàn bản đồ | 1 lính bị loại (luân phiên với `solo`) | Bình minh, bên bàn bản đồ, giơ tay chào |
 | `squad` Cả nhóm | Từ 4 người | Ban ngày, chạy tán loạn khỏi nhà |
 
 Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `gloss.js` (sơn bóng, đinh tán, mặt nổi của đạn), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`; nếu đổi hình đạn thì chạy thêm `node tools/dan.js` (cần playwright) để chụp lại `img/dan.webp` và `js/sprites.js`. Đồ họa dùng three.js (giấy phép MIT).
