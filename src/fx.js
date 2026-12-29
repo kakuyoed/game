@@ -1,29 +1,109 @@
-/* Hiệu ứng truyện tranh: cụm khói tròn, ngôi sao văng, vòng sóng nổ, mưa */
+/* Lửa khói của phim, dùng cùng công thức với bàn cờ (js/fx.js): cầu lửa và khói dựng khối, tự đổ bóng, tan vào cảnh vật; tàn lửa, sóng nổ, quầng sáng.
+   Mọi hạt đều tính thẳng từ thời gian nên tua tới đâu cũng y nhau. */
 import * as T from 'three';
-import { V, mix, clamp, rng } from './util.js';
-import { G, swarm, toon } from './toon.js';
-const HOT = ['#fffbe0', '#ffe14a', '#ffb52e', '#ff8a2a', '#e0694a', '#a98c98', '#c3bccb'].map(c => new T.Color(c)), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), C = new T.Color();
-export class Puffs {
-  constructor(n = 420) { this.o = swarm(G.ball(1, 18, 13), n, 1.1, '#3b2020', toon({ emissive: '#2a1a12' })); this.o.castShadow = false; this.o.receiveShadow = false; this.n = n; }
-  /* p: {x,y,z,r,h}; h: 0 nóng trắng → 1 khói xám; hoặc c: màu riêng */
-  draw(l) { const n = Math.min(this.n, l.length); for (let i = 0; i < n; i++) { const p = l[i], h = clamp(p.h || 0) * (HOT.length - 1), k = Math.min(HOT.length - 2, Math.floor(h)); this.o.setMatrixAt(i, M.makeScale(p.r, p.r * (p.sq || .92), p.r).setPosition(p.x, p.y, p.z)); this.o.setColorAt(i, p.c ? C.set(p.c) : C.copy(HOT[k]).lerp(HOT[k + 1], h - k)); } this.o.show(n); }
-}
-export class Stars {
-  constructor(n = 70) { this.o = swarm(G.ext(G.star(4, 1, .36), .25, .05), n, .9, '#a34a00', toon({ emissive: '#7a5200' })); this.o.castShadow = false; const r = rng(21); this.l = Array.from({ length: n }, (_, i) => { const a = r() * 6.283, e = r() * 1.3, s = 4 + r() * 9; this.o.setColorAt(i, C.set(['#ffe14a', '#fff6c0', '#ff9a2a'][i % 3])); return { v: V(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 2, Math.sin(a) * Math.cos(e) * s), l: .7 + r() * 1.1, r: .1 + r() * .16, w: r() * 8 }; }); }
-  draw(e) { this.o.visible = e > 0 && e < 1.9; if (!this.o.visible) return; this.l.forEach((s, i) => { const u = e / s.l, k = (1 - Math.exp(-1.4 * e)) / 1.4, r = u < 1 ? s.r * Math.sin(Math.min(1, (1 - u) * 1.6) * 1.57) : 0; M.compose(V(s.v.x * k, 1.2 + s.v.y * k - 2.2 * e * e, s.v.z * k), Q.setFromEuler(E.set(0, 0, s.w + e * 7)), V(r, r, r)); this.o.setMatrixAt(i, M); }); this.o.show(this.l.length); }
-}
+import { V, mix, clamp, ease, rng, span } from './util.js';
+const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), PI = Math.PI;
 export function rain() {
-  const n = 420, o = new T.InstancedMesh(new T.BoxGeometry(.018, .5, .018), new T.MeshBasicMaterial({ color: '#dff1ff', transparent: true, opacity: .75 }), n), d = new T.InstancedMesh(new T.RingGeometry(.55, 1, 14).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: .8 }), 90), r = rng(3), l = Array.from({ length: n }, () => [r(), r(), r(), r()]), g = new T.Group(); o.frustumCulled = d.frustumCulled = false; g.add(o, d); const f = (x, m) => ((x % m) + m) % m;
-  g.draw = (t, c) => { Q.setFromEuler(E.set(0, 0, -.16)); l.forEach((q, i) => { const y = f(q[1] * 11 - t * (13 + q[3] * 4), 11), x = f(q[0] * 15 - t * 2 - c.x + 7.5, 15) - 7.5 + c.x, z = f(q[2] * 13 - c.z + 6.5, 13) - 6.5 + c.z, s = .6 + q[3] * .7; M.compose(V(x, y - 5.5 + Math.max(5.4, c.y), z), Q, V(s, s, s)); o.setMatrixAt(i, M); if (i < 90) { const T1 = t * 2.4 + q[3] * 9, u = f(T1, 1), k = Math.floor(T1) * 1.7; M.makeScale(.03 + .13 * u, 1, .03 + .13 * u).setPosition(f(q[0] * 97 + k * 3.1, 11) - 5.5 + c.x, .03, f(q[2] * 91 + k * 2.3, 9) - 4.5 + c.z); if (u > .85) M.makeScale(0, 0, 0); d.setMatrixAt(i, M); } }); o.instanceMatrix.needsUpdate = d.instanceMatrix.needsUpdate = true; }; return g;
+  const n = 520, o = new T.InstancedMesh(new T.BoxGeometry(.01, .62, .01), new T.MeshBasicMaterial({ color: '#e6f3ff', transparent: true, opacity: .55, depthWrite: false }), n), d = new T.InstancedMesh(new T.RingGeometry(.72, 1, 18).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: .6, depthWrite: false }), 110), r = rng(3), l = Array.from({ length: n }, () => [r(), r(), r(), r()]), g = new T.Group(); o.frustumCulled = d.frustumCulled = false; g.add(o, d); const f = (x, m) => ((x % m) + m) % m;
+  g.draw = (t, c) => { Q.setFromEuler(E.set(0, 0, -.16)); l.forEach((q, i) => { const y = f(q[1] * 11 - t * (15 + q[3] * 4), 11), x = f(q[0] * 15 - t * 2 - c.x + 7.5, 15) - 7.5 + c.x, z = f(q[2] * 13 - c.z + 6.5, 13) - 6.5 + c.z, s = .6 + q[3] * .7; M.compose(V(x, y - 5.5 + Math.max(5.4, c.y), z), Q, V(s, s, s)); o.setMatrixAt(i, M); if (i < 110) { const T1 = t * 2.4 + q[3] * 9, u = f(T1, 1), k = Math.floor(T1) * 1.7; M.makeScale(.03 + .15 * u, 1, .03 + .15 * u).setPosition(f(q[0] * 97 + k * 3.1, 11) - 5.5 + c.x, .03, f(q[2] * 91 + k * 2.3, 9) - 4.5 + c.z); if (u > .85) M.makeScale(0, 0, 0); d.setMatrixAt(i, M); } }); o.instanceMatrix.needsUpdate = d.instanceMatrix.needsUpdate = true; }; return g;
 }
-/* Danh sách cụm khói cho cả phim, định sẵn theo hạt giống nên tua đâu cũng y nhau */
+/* ---------- Nhiễu dùng chung ---------- */
+let N2, N3; const noise = () => { if (N2) return; const r = rng(91), a = new Uint8Array(65536).map(() => r() * 256), b = new Uint8Array(262144).map(() => r() * 256); N2 = new T.DataTexture(a, 256, 256, T.RedFormat); N3 = new T.Data3DTexture(b, 64, 64, 64); N3.format = T.RedFormat; N3.wrapR = T.RepeatWrapping; for (const t of [N2, N3]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; } };
+const NOISE = `uniform sampler2D noise;float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture(noise,(i+f+.5)/256.).r;}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
+vec3 ramp(float t){t=max(t,0.);return vec3(2.1*smoothstep(.04,.85,t),1.55*smoothstep(.24,1.2,t),1.1*smoothstep(.8,1.8,t));}
+`;
+/* loại 0: ngọn lửa, 1: khối lửa khói, 3: tàn lửa kéo vệt */
+const VS = `in vec4 iA,iB,iC,iD;out vec2 p;flat out vec4 B,C,D;out float vz;flat out float R;
+void main(){vec2 q=position.xy;p=q;B=iB;C=iC;D=iD;R=iA.w;vec4 v=viewMatrix*vec4(iA.xyz,1.);
+ if(iB.y>2.5){vec4 w=viewMatrix*vec4(iD.xyz,1.);vec2 d=v.xy/max(.1,-v.z)-w.xy/max(.1,-w.z);d=length(d)>1e-5?normalize(d):vec2(0,1);v=mix(w,v,q.x*.5+.5);v.xy+=(d*q.x+vec2(-d.y,d.x)*q.y)*R;}
+ else v.xy+=q*R*vec2(iC.w,1.);
+ vz=-v.z;gl_Position=projectionMatrix*v;}`;
+const FS = `precision highp sampler3D;uniform sampler3D vol;uniform sampler2D depth;uniform vec2 res;uniform vec3 nf,L,amb,sunc;uniform float time;uniform int steps;in vec2 p;flat in vec4 B,C,D;in float vz;flat in float R;out vec4 o;
+${NOISE}float n3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture(vol,(i+f+.5)/64.).r;}
+float fb3(vec3 p){return .54*n3(p)+.29*n3(p*2.1+3.7)+.17*n3(p*4.4+9.1);}
+void main(){float kind=B.y,u=B.z,sd=B.w,heat=C.x,al=C.y,zs=nf.x*nf.y/(nf.y-texture(depth,gl_FragCoord.xy/res).r*(nf.y-nf.x));
+ if(kind>2.5){if(vz>zs)discard;float d=exp(-p.y*p.y*4.)*smoothstep(1.,.6,abs(p.y))*mix(.12,1.,pow(p.x*.5+.5,1.5))*smoothstep(1.,.7,p.x);o=vec4(ramp(heat)*d*al,0.);return;}
+ if(kind<.5){float py=-p.y,y=(1.-py)*.5,x=p.x;float n=fbm(vec2(x*2.4+sd,py*2.6+time*3.6)+sd*3.),m=fbm(vec2(x*5.5-sd,py*5.+time*6.4));
+  x+=(n-.5)*2.6*y;float d=1.-abs(x)*(1.5+y*1.5)-y*1.05+(m-.45)*1.7*(.25+y);d*=smoothstep(0.,.07,y);float t=clamp(d,0.,1.3)*heat;
+  float e=smoothstep(.02,.34,d)*al*smoothstep(-.1,.25,zs-vz+.1);o=vec4(ramp(t*1.25)*e,e*.72);return;}
+ float r2=dot(p,p);if(r2>1.)discard;if(vz-R>zs)discard;
+ float rr=mix(.42,.8,1.-exp(-5.5*u)),zz=sqrt(1.-r2),st=2.*zz/float(steps),T=1.,cool=pow(1.-u,1.25),fl=.55*exp(-u*13.);
+ vec3 c=vec3(0),sh=vec3(sd*3.1,sd*1.7-time*.22,time*.16);float fr=2.9-.9*u,jit=vn(gl_FragCoord.xy*1.7+sd*9.)*st;
+ for(int i=0;i<steps;i++){vec3 q=vec3(p,zz-jit-st*float(i));float w=zs-(vz-q.z*R);if(w<0.)break;vec3 s=q*fr+sh;float n=fb3(s),b=abs(n3(s*.8+5.)*2.-1.),l=length(q),d=(rr-l)*2.4+(n-.5)*3.6+(b-.42)*1.1;d*=smoothstep(1.,.8,l);
+  if(d>0.){d=min(d,1.6)*smoothstep(0.,.22*R,w);vec3 k=q+L*.26;float n2=n3(k*fr+sh),lit=exp(-max(0.,(rr-length(k))*1.7+(n2-.5)*4.2)*1.05);
+   float t=heat*((.74-l/rr*.5+(n-.5)*3.)*cool-u*.3+fl*.5);float g=C.z*exp(-max(0.,q.y+.35)*1.5);
+   vec3 e=ramp(t)*1.25+D.rgb*(amb*(.8+.4*q.y)+sunc*1.9*lit+vec3(1.5,.55,.14)*g*(.35+n))*(1.-smoothstep(.08,.5,t));
+   float a=1.-exp(-d*st*D.a);c+=T*a*e;T*=1.-a;if(T<.03)break;}}
+ float f=al*smoothstep(.25,1.3,vz/max(R,.4))*(1.-smoothstep(.55,1.,u));o=vec4(c*f,(1.-T)*f);}`;
+const MAX = 620;
+export class Fire {
+  constructor() {
+    noise(); const g = this.g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]); this.b = new T.InstancedInterleavedBuffer(new Float32Array(MAX * 16), 16, 1); this.b.setUsage(T.DynamicDrawUsage); ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new T.InterleavedBufferAttribute(this.b, 4, i * 4)));
+    this.u = { vol: { value: N3 }, noise: { value: N2 }, depth: { value: null }, res: { value: new T.Vector2() }, nf: { value: V() }, L: { value: V() }, amb: { value: V() }, sunc: { value: V() }, time: { value: 0 }, steps: { value: 18 } };
+    const m = this.m = new T.Mesh(g, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: this.u, vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor })); m.frustumCulled = false; this.w = new T.Scene(); this.w.add(m);
+  }
+  /* l: [x,y,z,bán kính, 0,loại,tuổi 0..1,hạt giống, nhiệt,độ đậm,ánh lửa hắt,tỉ lệ ngang, r,g,b,độ đặc]; tàn lửa: 3 số màu là vị trí đuôi */
+  fill(l, cam) { const e = cam.matrixWorldInverse.elements, z = q => q[5] > 2.5 ? 1e3 : e[2] * q[0] + e[6] * q[1] + e[10] * q[2]; for (const q of l) q.z = z(q); l.sort((a, b) => a.z - b.z); if (l.length > MAX) l.splice(0, l.length - MAX); l.forEach((q, i) => this.b.array.set(q, i * 16)); this.b.needsUpdate = true; this.g.instanceCount = l.length; this.m.visible = l.length > 0; }
+}
+/* ---------- Kịch bản khói lửa ---------- */
+export const DUST = [.86, .74, .57], SOOT = [.5, .46, .46], WHITE = [.95, .96, 1];
+export const vol = (x, y, z, r, u, sd, o = {}) => [x, y, z, r, 0, 1, u, sd, o.heat || 0, o.al == null ? 1 : o.al, o.glow || 0, o.wide || 1, ...(o.c || DUST), o.den || 9];
+export const flame = (x, y, z, h, sd, al = 1, heat = 1.15, wide = .62) => [x, y + h * .9, z, h, 0, 0, 0, sd, heat, al, 0, wide, 0, 0, 0, 0];
+export const spark = (a, b, w, heat, al) => [a.x, a.y, a.z, w, 0, 3, 0, 0, heat, al, 0, 1, b.x, b.y, b.z, 0];
 export function plan(spots) {
-  const q = rng(77), L = [], put = (n, f) => { for (let i = 0; i < n; i++) L.push(f(i)); }, dir = () => { const a = q() * 6.283, e = Math.asin(q()); return V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); };
-  put(66, () => { const d = dir(); return { t0: q() * .06, life: 1 + q() * .9, p: V(d.x * .5, 1.1 + d.y * .5, d.z * .5), v: d.multiplyScalar(4 + q() * 8), drag: 3, rise: .8 + q(), r: .5 + q() * .65, h0: q() * .12, h1: .95 }; });
-  put(46, i => { const a = i / 46 * 6.283; return { t0: .03, life: 1.1 + q() * .7, p: V(Math.cos(a) * 1.4, .25, Math.sin(a) * 1.4), v: V(Math.cos(a) * (8 + q() * 5), .5, Math.sin(a) * (8 + q() * 5)), drag: 2.6, rise: .3, r: .38 + q() * .38, c: '#fff1d6' }; });
-  put(44, i => { const top = i > 16, a = q() * 6.283, w = top ? .5 + q() * 1.1 : .3 * q(); return { t0: .25 + (top ? .25 + q() * .3 : i * .035), life: 2 + q() * .9, p: V(Math.cos(a) * w * .6, top ? 1.6 : .6, Math.sin(a) * w * .6), v: V(Math.cos(a) * w * 1.6, (top ? 4.4 : 2.6) + q() * .8, Math.sin(a) * w * 1.6), drag: .95, rise: .25, r: top ? .6 + q() * .45 : .5 + q() * .2, h0: top ? .3 : .22, h1: 1 }; });   // nấm khói tròn
-  for (const [x, z, a] of [[-1.3, -.5, 1], [.6, -.8, 1.25], [1.6, .3, .8], [-.3, .5, .75]]) put(9, i => ({ loop: 1, t0: .7 + i / 9 * .95, every: .95, life: .95, p: V(x + (q() - .5) * .6 * a, .15, z + (q() - .5) * .4), v: V((q() - .5) * .3, 1.4 * a + q() * .4, 0), drag: .4, rise: .6, r: .36 * a, h0: .12, h1: .58 }));
-  for (const [x, z] of [[1.5, -.6]]) put(14, i => ({ loop: 1, t0: 1.2 + i / 14 * 2.4, every: 2.4, life: 2.4, p: V(x, 1.4, z), v: V(.4 + q() * .2, 1.3, 0), drag: .1, rise: .2, r: .5, grow: 1, h0: .85, h1: 1 }));
-  for (const [t0, x, z] of spots || []) { put(14, () => { const d = dir(); return { real: t0, t0: q() * .04, life: .7 + q() * .5, p: V(x, .4, z), v: d.multiplyScalar(2 + q() * 4), drag: 3, rise: .7, r: .4 + q() * .35, h0: .05, h1: .95 }; }); put(8, i => ({ real: t0, t0: .03, life: .8, p: V(x, .2, z), v: V(Math.cos(i * .785) * 5, .4, Math.sin(i * .785) * 5), drag: 3, rise: .2, r: .3, c: '#fff1d6' })); }
-  return (t, e, dead) => { const o = []; for (const p of L) { let a = (p.real != null ? t - p.real : dead ? e : -1) - p.t0; if (a < 0 || p.real != null && dead) continue; if (p.loop) a %= p.every; if (a > p.life) continue; const u = a / p.life, k = (1 - Math.exp(-p.drag * a)) / p.drag, g = p.grow ? Math.min(1, u * 2 + .3) : Math.min(1, a / .1 * .6 + .4), s = u > .55 ? Math.cos((u - .55) / .45 * 1.57) : 1; o.push({ x: p.p.x + p.v.x * k, y: Math.max(.08, p.p.y + p.v.y * k + p.rise * a), z: p.p.z + p.v.z * k, r: p.r * g * s, h: p.c ? 0 : mix(p.h0, p.h1, Math.pow(u, .75)), c: p.c }); } return o; };
+  const q = rng(77), L = [], put = (n, f) => { for (let i = 0; i < n; i++) L.push({ sd: q() * 7 + .3, ...f(i) }); }, dir = (a = q() * 6.283, y = q()) => { const k = Math.sqrt(1 - y * y); return V(Math.cos(a) * k, y, Math.sin(a) * k); };
+  // cầu lửa bùng ra rồi nguội thành khói
+  put(13, i => { const d = dir(i * 2.4, .1 + .85 * q()); return { t0: q() * .05, life: 1.5 + q() * .7, p: V(d.x * .6, .9 + d.y * .6, d.z * .6), v: d.multiplyScalar(4.5 + q() * 4.5), drag: 3.1, rise: .75, r0: .9, r1: 1.7 + q() * .7, heat: 1.35, c: SOOT, glow: .5 }; });
+  put(9, i => { const d = dir(i * 2.4 + 1, .2 + .7 * q()); return { t0: .1 + q() * .22, life: 1 + q() * .5, p: V(d.x * 1.2, .8 + q(), d.z * .9), v: d.multiplyScalar(5 + q() * 4), drag: 3.4, rise: 1.2, r0: .4, r1: 1 + q() * .5, heat: 1.5, c: SOOT, glow: .6 }; });   // nổ dây chuyền
+  put(12, i => ({ t0: .16 + i * .075, life: 2.9 + q() * .5, p: V((q() - .5) * .5, .5, (q() - .5) * .4), v: V(0, 1.2 + i * .62, 0), drag: 1.15, rise: .4, r0: .7, r1: 1.05 + q() * .3, heat: 1.15, c: SOOT, glow: .8 }));   // cuống nấm
+  put(10, i => { const a = i / 10 * 6.283; return { t0: .24 + q() * .08, life: 2.5 + q() * .5, p: V(Math.cos(a) * .5, 1.6, Math.sin(a) * .5), v: V(Math.cos(a) * 1.9, 6.6 + q() * .7, Math.sin(a) * 1.9), drag: 1.3, rise: .4, r0: .8, r1: 1.5 + q() * .45, heat: 1.25, c: SOOT, glow: .7 }; });   // mũ nấm
+  put(24, i => { const a = i / 24 * 6.283 + q() * .15; return { t0: .03, life: 2 + q() * .7, p: V(Math.cos(a) * 1.6, .3, Math.sin(a) * 1.3), v: V(Math.cos(a) * (9 + q() * 5), .5, Math.sin(a) * (7.5 + q() * 4)), drag: 2.5, rise: .28, r0: .5, r1: 1.15 + q() * .6, c: DUST, glow: .28, den: 6.5 }; });   // vòng bụi quét mặt đất
+  put(9, () => ({ t0: .5 + q() * .3, life: 2.8, p: V((q() - .5) * 5, .5, (q() - .5) * 3), v: V((q() - .5) * 1.4, .8, .4), drag: .8, rise: .25, r0: .9, r1: 1.9, c: DUST, glow: .4, den: 4, al: .8 }));   // bụi lắng
+  // gạch văng kéo vệt khói
+  for (let k = 0; k < 11; k++) { const a = k * 2.4 + q(), d = dir(a, .45 + q() * .45), v = d.clone().multiplyScalar(9 + q() * 5); for (let j = 0; j < 7; j++) { const tt = .06 + j * .085, x = (1 - Math.exp(-.7 * tt)) / .7; L.push({ sd: q() * 7, t0: tt, life: .55 + q() * .45, p: V(v.x * x, 1 + v.y * x - 4 * tt * tt, v.z * x), v: V(), drag: 1, rise: .15, r0: .2, r1: .52 - j * .03, heat: j > 4 ? 1.3 : .75, c: SOOT, glow: .3 }); } }
+  // sau đó: lửa cháy trên đống đổ nát, cột khói đen
+  for (const [x, z, a] of [[-1.45, -.4, 1.05], [-.9, -.8, 1.3], [-.4, .4, .75], [.35, -.9, 1.5], [.85, -.3, 1.05], [1.55, -.6, 1.3], [1.9, .3, .8], [-1.9, .5, .7], [0, -.3, 1], [-2.4, -.9, .8]]) L.push({ fl: 1, x, z, a: a * .92, sd: q() * 9, t0: .45 + q() * .4 });
+  for (const [x, z, s] of [[-.5, -.9, 1], [1.5, -.8, .85]]) put(11, i => ({ loop: 3.3, t0: .9 + i / 11 * 3.3, life: 3.3, p: V(x, 1.1, z), v: V(.5 + q() * .25, 1.75, -.12), drag: .06, rise: .05, r0: .36 * s, r1: 1.35 * s, heat: .72, c: [.27, .25, .27], glow: .55, den: 7, al: .9, sm: 1 }));
+  for (const [t0, x, z] of spots || []) { put(7, i => { const d = dir(i * 2.4, .15 + .8 * q()); return { real: t0, t0: q() * .05, life: 1.2 + q() * .5, p: V(x, .4, z), v: d.multiplyScalar(2.6 + q() * 2.6), drag: 3, rise: .9, r0: .45, r1: .95 + q() * .4, heat: 1.35, c: SOOT, glow: .5 }; }); put(10, i => ({ real: t0, t0: .02, life: 1.2 + q() * .4, p: V(x, .2, z), v: V(Math.cos(i * .63) * 5.5, .4, Math.sin(i * .63) * 5), drag: 3, rise: .3, r0: .3, r1: .75, c: DUST, glow: .3, den: 6 })); for (let i = 0; i < 2; i++) L.push({ fl: 1, real: t0, x: x + i * .5 - .25, z, a: .5, sd: q() * 9, t0: .3 }); }
+  const SP = []; const sp = (n, x, y, z, real, k) => { for (let i = 0; i < n; i++) SP.push({ real, o: V(x, y, z), v: dir(q() * 6.283, q() * 1.05 - .05).multiplyScalar((6 + q() * 15) * k), l: .6 + q() * 1.5, w: (.014 + q() * .022) * (k > .8 ? 1 : .8), t0: q() * .05 }); }; sp(130, 0, 1, 0, null, 1); for (const [t0, x, z] of spots || []) sp(26, x, .4, z, t0, .55);
+  const EM = Array.from({ length: 44 }, () => [q(), q(), q(), q()]), at = (s, a, o) => { const k = (1 - Math.exp(-1.5 * a)) / 1.5; return o.set(s.o.x + s.v.x * k, Math.max(.04, s.o.y + s.v.y * k - 3.4 * a * a), s.o.z + s.v.z * k); };
+  return (t, e, dead) => {
+    const o = []; for (const p of L) { let a = (p.real != null ? t - p.real : dead ? e : -1) - p.t0; if (a < 0 || p.real != null && dead) continue;
+      if (p.fl) { const k = ease(clamp(a / .5)); o.push(flame(p.x, .05, p.z, p.a * (.7 + .3 * k) * (1 + .08 * Math.sin(t * 9 + p.sd)), p.sd, k)); continue; }
+      if (p.loop) a %= p.loop; if (a > p.life) continue; const u = a / p.life, k = (1 - Math.exp(-p.drag * a)) / p.drag; let al = p.al == null ? 1 : p.al; if (p.sm) al *= clamp(a / .35); const heat = p.heat ? p.sm ? p.heat * Math.max(0, 1 - u * 4) : p.heat : 0; o.push(vol(p.p.x + p.v.x * k, Math.max(.1, p.p.y + p.v.y * k + p.rise * a), p.p.z + p.v.z * k, mix(p.r0, p.r1, 1 - Math.exp(-4 * u)) * (1 + .15 * u), u, p.sd, { heat, al, c: p.c, den: p.den, glow: (p.glow || 0) * (p.sm ? Math.max(0, 1 - u * 2.2) : Math.exp(-a * 1.3)) })); }
+    for (const s of SP) { const a = (s.real != null ? t - s.real : dead ? e : -1) - s.t0; if (a < .01 || a > s.l || s.real != null && dead) continue; const u = a / s.l, A = at(s, a, V()), B = at(s, Math.max(0, a - .035 - .02 * (1 - u)), V()); o.push(spark(A, B, s.w, 1.9 * (1 - u) + .25, 2.2 * (1 - u * u))); }
+    if (dead && e > .5) EM.forEach(([a, b, c, d]) => { const l = 1.8 + b * 1.6, u = ((e + a * l) % l) / l, x = (c - .5) * 4.4 + Math.sin(t * 2 + a * 20) * .25 + u * .9, y = .3 + u * (3 + d * 2.6), z = (d - .5) * 2 + Math.cos(t * 1.7 + c * 20) * .2; o.push(spark(V(x, y, z), V(x - .02, y - .06, z), .014 + b * .014, 1.1 * (1 - u) + .3, 2 * Math.sin(u * PI) * clamp((e - .5) * 2))); });
+    return o; };
+}
+/* Đất cháy đen, nứt đỏ còn âm ỉ */
+export function scorch() {
+  noise(); const m = new T.Mesh(new T.PlaneGeometry(13, 10).rotateX(-PI / 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { noise: { value: N2 }, k: { value: 0 }, hot: { value: 0 }, time: { value: 0 } }, vertexShader: 'out vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float k,hot,time;in vec2 p;out vec4 o;${NOISE}void main(){float r=length(p)/max(k,.01),n=fbm(p*5.),m=fbm(p*13.+4.),a=smoothstep(1.,.35,r+(n-.5)*.9+(m-.5)*.35)*.88;vec2 q=p*8.;q+=(vec2(vn(q*.7),vn(q*.7+9.))-.5)*1.6;float c=pow(1.-abs(vn(q)*2.-1.),11.)+.5*pow(1.-abs(vn(q*2.1+5.)*2.-1.),13.);float g=c*smoothstep(.62,.1,r)*hot*(.75+.5*vn(p*4.+time*1.5));vec3 d=mix(vec3(.05,.035,.03),vec3(.13,.09,.07),m);o=vec4(d*(1.-g)+vec3(3.2,.75,.08)*g,max(a,min(1.,g)));}` })); m.position.y = .045; m.renderOrder = 2; return m;
+}
+/* ---------- Khung hình cuối: cảnh + lửa khói + quầng sáng + sóng nổ bẻ cong + hơi nóng ---------- */
+const FULL = 'out vec2 uv0;void main(){uv0=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+const mat = (f, u) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: FULL, fragmentShader: 'in vec2 uv0;out vec4 o;\n' + f, depthTest: false, depthWrite: false }), tex = () => ({ value: null });
+export class Post {
+  constructor(R) {
+    this.R = R; noise(); const h = { type: T.HalfFloatType, depthBuffer: false }; this.S = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, depthTexture: new T.DepthTexture(4, 4) }); this.F = new T.WebGLRenderTarget(4, 4, h); this.B = Array.from({ length: 6 }, () => new T.WebGLRenderTarget(4, 4, h)); this.fire = new Fire(); this.q = 0; this.shock = new T.Vector4(); this.cam = new T.OrthographicCamera(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.quad = new T.Mesh(g); this.quad.frustumCulled = false; this.w = new T.Scene(); this.w.add(this.quad);
+    this.bright = mat('uniform sampler2D s,f;void main(){vec3 a=max(texture(s,uv0).rgb-1.3,0.)*1.3,F=texture(f,uv0).rgb;o=vec4(min(a,2.5)+max(F-.62,0.)*smoothstep(.35,.95,F.r-F.b),max(texture(f,uv0).r-1.4*texture(f,uv0).b-.3,0.));}', { s: tex(), f: tex() });
+    this.down = mat('uniform sampler2D t;uniform vec2 px;void main(){o=(texture(t,uv0)*4.+texture(t,uv0+px)+texture(t,uv0-px)+texture(t,uv0+vec2(px.x,-px.y))+texture(t,uv0+vec2(-px.x,px.y)))/8.;}', { t: tex(), px: { value: new T.Vector2() } });
+    this.up = mat('uniform sampler2D t;uniform vec2 px;void main(){o=(texture(t,uv0+vec2(-px.x*2.,0))+texture(t,uv0+vec2(px.x*2.,0))+texture(t,uv0+vec2(0,px.y*2.))+texture(t,uv0-vec2(0,px.y*2.))+2.*(texture(t,uv0+px)+texture(t,uv0-px)+texture(t,uv0+vec2(px.x,-px.y))+texture(t,uv0+vec2(-px.x,px.y))))/12.;}', { t: tex(), px: { value: new T.Vector2() } }); Object.assign(this.up, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
+    this.last = mat(`uniform sampler2D s,f,b,hot;uniform float asp,time,vig;uniform vec4 shock;${NOISE}vec3 disp(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
+void main(){vec2 d=(uv0-shock.xy)*vec2(asp,1.),off=vec2(0);float l=length(d)+1e-4,w=shock.z*.1+.012,q=(l-shock.z)/w,g=exp(-q*q)*shock.w;off-=d/l*g*.045/vec2(asp,1.);
+ float h=min(texture(hot,uv0-vec2(0,.05)).a*1.5,1.);off+=(vec2(vn(uv0*vec2(asp,1.)*46.-vec2(0,time*7.)),vn(uv0*vec2(asp,1.)*46.+vec2(90,-time*6.)))-.5)*h*.0085;
+ vec3 c=disp(vec3(texture(s,uv0+off*1.45).r,texture(s,uv0+off).g,texture(s,uv0+off*.55).b));vec4 F=texture(f,uv0+off*.5);vec3 bl=1.-exp(-texture(b,uv0).rgb*.27);
+ c=(1.-exp(-F.rgb*1.15))+c*(1.-F.a)+bl*(1.-.5*F.a)+vec3(1.,.93,.78)*exp(-q*q*6.)*shock.w*.22;vec2 v=uv0-.5;c*=1.-vig*dot(v,v);o=vec4(c+(vn(gl_FragCoord.xy*1.37)-.5)/255.,1.);}`, { s: tex(), f: tex(), b: tex(), hot: tex(), noise: { value: N2 }, asp: { value: 1 }, time: { value: 0 }, vig: { value: .38 }, shock: { value: this.shock } });
+  }
+  size(w, h) { this.W = w; this.H = h; this.S.setSize(w, h); const k = [1, .72, .5][this.q] * Math.min(.5, 1000 / w), a = Math.max(2, Math.round(w * k)), b = Math.max(2, Math.round(h * k)); this.F.setSize(a, b); this.B.forEach((x, i) => x.setSize(Math.max(2, a >> i + 1), Math.max(2, b >> i + 1))); this.fire.u.steps.value = [20, 15, 11][this.q]; }
+  slower() { if (this.q < 2) { this.q++; this.size(this.W, this.H); return true; } return false; }
+  pass(m, to) { this.quad.material = m; this.R.setRenderTarget(to); this.R.render(this.w, this.cam); }
+  draw(world, cam, list, t) {
+    const R = this.R, f = this.fire, u = f.u; R.setRenderTarget(this.S); R.render(world, cam); f.fill(list, cam); u.depth.value = this.S.depthTexture; u.res.value.set(this.F.width, this.F.height); u.nf.value.set(cam.near, cam.far, 0); u.time.value = t; const c = R.getClearColor(new T.Color()), a = R.getClearAlpha(); R.setClearColor(0, 0); R.setRenderTarget(this.F); R.render(f.w, cam); R.setClearColor(c, a);
+    this.bright.uniforms.s.value = this.S.texture; this.bright.uniforms.f.value = this.F.texture; this.pass(this.bright, this.B[0]); const px = (m, x) => { m.uniforms.t.value = x.texture; m.uniforms.px.value.set(.5 / x.width, .5 / x.height); }; for (let i = 1; i < 6; i++) { px(this.down, this.B[i - 1]); this.pass(this.down, this.B[i]); }
+    R.autoClear = false; for (let i = 5; i > 0; i--) { px(this.up, this.B[i]); this.pass(this.up, this.B[i - 1]); } R.autoClear = true;
+    const l = this.last.uniforms; l.s.value = this.S.texture; l.f.value = this.F.texture; l.b.value = this.B[0].texture; l.hot.value = this.B[2].texture; l.asp.value = cam.aspect; l.time.value = t; this.pass(this.last, null);
+  }
+  dispose() { this.S.depthTexture.dispose(); [this.S, this.F, ...this.B].forEach(x => x.dispose()); }
 }

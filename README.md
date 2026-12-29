@@ -23,13 +23,14 @@ Kiểm thử luật chơi: `node --test`
 
 ## Đoạn phim lính bị loại (đang demo, chưa gắn vào trận)
 
-Mở `demo/index.html` để xem. Có 4 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền với bàn cờ:
+Mở `demo/index.html` để xem. Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền với bàn cờ:
 
 | Phim | Khi nào dùng | Bối cảnh |
 |---|---|---|
 | `solo` Một mình | 1 lính bị loại | Đêm trăng, ngồi coi ảnh nhớ nhà |
 | `duo` Hai người chung nhà | 2 người | Trời mưa, đang đánh bài, ôm nhau khóc |
+| `trio` Ba người | 3 người | Chiều tà, đang nấu mì, lấy nắp nồi làm khiên |
 | `king` Thủ lĩnh | Thủ lĩnh | Bình minh, bên bàn bản đồ, giơ tay chào |
-| `squad` Cả nhóm | Từ 3 người | Ban ngày, chạy tán loạn khỏi nhà |
+| `squad` Cả nhóm | Từ 4 người | Ban ngày, chạy tán loạn khỏi nhà |
 
-Mã nguồn ở `src/`: `scene.js` (trình phát), `films.js` (kịch bản 4 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `fx.js` (khói, sao, mưa), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`. Đồ họa dùng three.js (giấy phép MIT).
+Mã nguồn ở `src/`: `scene.js` (trình phát), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`. Đồ họa dùng three.js (giấy phép MIT).

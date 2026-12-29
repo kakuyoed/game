@@ -1,9 +1,10 @@
-/* Bốn kịch bản chibi. Mỗi phim: mốc cắt cảnh, thời tiết, dựng người và đồ đạc, diễn theo thời gian, góc máy */
+/* Năm kịch bản chibi. Mỗi phim: mốc cắt cảnh, thời tiết, dựng người và đồ đạc, diễn theo thời gian, góc máy */
 import * as T from 'three';
 import { person, crown } from './chibi.js';
 import { V, clamp, mix, ease, span, back, step, wob, TEAM } from './util.js';
 import { G, INK, bake, pic, card, sprite } from './toon.js';
 import { crate, lampHang } from './world.js';
+import { vol, flame, spark, WHITE } from './fx.js';
 const P = Math.PI, blink = (t, s) => (t * .5 + s) % 1.4 < .055 ? 1 : 0, far = (t, C) => (C.far || []).reduce((m, q) => m + (t > q ? .045 * Math.exp(-(t - q) * 3) : 0), 0), jit = (t, a) => Math.sin(t * 62) * a, lerp = (a, b, u) => a.map((x, i) => mix(x, b[i], u));
 const sway = (S, t, C) => { const q = C.far[0], k = t > q ? Math.exp(-(t - q) * .8) : 0; S.bulb.rotation.z = Math.sin(t * 5) * (.05 + .5 * k); };
 /* hình vẽ tay */
@@ -55,6 +56,32 @@ export const FILMS = {
     },
     shot(S, t, C) { if (t < C.face) { const u = ease(t / C.face); return { p: V(mix(-1.3, .1, u), mix(1.7, 1.35, u), mix(4.7, 3.5, u)), l: V(0, mix(1.05, 1.1, u), -.5), f: 37, sh: .006 + far(t, C) }; } const u = span(t, C.face, C.sky), w = ease(span(t, 4, 4.35)); return { p: V(mix(0, .35, w), mix(1.0, 1.15, w), mix(2.6, 2.3, w)), l: V(mix(0, .57, w), mix(1.2, 1.24, w), -.45), f: 42, sh: .012 + .015 * u }; }
   },
+  trio: {
+    name: 'Ba người', sky: 'dusk', vs: [3, 2, 1], cut: { face: 3.3, sky: 5.1, hit: 6.3, relic: 9.2, end: 12.5, far: [2.4] }, lamp: [0, .4, .5, 1.3],
+    stage(S) {
+      S.men = men(S, this.vs); S.inn.add(S.bulb = lampHang()); S.bulb.position.set(-1.3, 2.7, -.2); const b = (x, z, s, r) => { const c = bake(crate(s)); c.position.set(x, s / 2, z); c.rotation.y = r; S.inn.add(c); }; b(-1, -.42, .44, .3); b(1, -.42, .44, -.3); b(0, -1.12, .5, 0);
+      S.inn.add(bake([...[0, 1, 2, 3, 4, 5, 6].map(i => [new T.DodecahedronGeometry(.085, 0), i % 2 ? '#a9a298' : '#8f887d', [Math.cos(i * .9) * .3, .05, -.12 + Math.sin(i * .9) * .3], [i, i * 2, 0]]), ...[0, 1, 2].map(i => [G.cyl(.035, .035, .5, 8), '#8a5a35', [0, .06, -.12], [P / 2, 0, i * 1.05]])]));
+      S.pot = bake([[G.cyl(.29, .25, .26, 26, 1), '#5d6675', [0, .13, 0]], [G.tor(.29, .02), '#8892a3', [0, .26, 0], [P / 2, 0, 0]], [G.cyl(.27, .27, .02, 26), '#f0a23c', [0, .21, 0]], ...[-1, 1].map(s => [G.tor(.055, .016), '#3a414d', [s * .33, .2, 0]]), [G.ball(.06, 12, 8), '#fff6e0', [.1, .22, .05], [0, 0, 0], [1, .4, 1]], [G.ball(.035, 10, 8), '#ffb02e', [.1, .24, .05], [0, 0, 0], [1, .5, 1]], ...[0, 1, 2, 3].map(i => [G.tor(.07, .012), '#ffe08a', [Math.cos(i * 1.7) * .13 - .03, .222, Math.sin(i * 1.7) * .13], [P / 2, 0, i]])], 1, true); S.inn.add(S.pot);
+      S.lid = bake([[G.lathe([[0, .085], [.12, .075], [.25, .04], [.33, 0], [.33, -.02], [0, -.02]], 28), '#8e9aad'], [G.ball(.045, 12, 8), '#e2352f', [0, .12, 0]]], 1, true); S.inn.add(S.lid);
+      const sticks = () => bake([-1, 1].map(s => [G.cyl(.009, .006, .46, 6), '#c98f56', [s * .02, 0, 0], [0, 0, s * .05]]), .6); S.st = [sticks(), sticks()]; S.nd = [0, 1].map(() => { const g = new T.Group(); for (let i = 0; i < 5; i++) { const m = bake([[G.cyl(.012, .012, 1, 6), '#ffe08a', [0, -.5, 0]]], .5); m.position.x = (i - 2) * .021; g.add(m); } return g; }); S.inn.add(...S.st, ...S.nd); S.bang = [0, 1, 2].map(() => { const s = sprite([.3, .38], mark('!', '#ffd21f')); S.inn.add(s); return s; });
+    },
+    act(S, t, C) {
+      const [A, B, D] = S.men, a = ease(span(t, 2.4, 2.6)), up = back(span(t, 2.85, 3.2)), grab = ease(span(t, 3.95, 4.2)), hug = ease(span(t, 4.15, 4.45)), hop = Math.sin(span(t, 2.4, 2.7) * P) * .15, leap = Math.sin(hug * P) * .45, j = up > .5 ? jit(t, .011) : 0; sway(S, t, C);
+      A.position.set(mix(-1, -.68, hug) + j, .35 + hop + leap, mix(-.42, -.78, hug)); A.rotation.y = mix(.85, .5, hug); D.position.set(mix(1, .68, hug) - j, .35 + hop * .8 + leap, mix(-.42, -.78, hug)); D.rotation.y = mix(-.85, -.5, hug); B.position.set(-j * .6, .41 + hop * .7 + .13 * hug, -1.06); B.rotation.y = 0;
+      const eat = i => { const u = ((t + i * .75) % 1.5) / 1.5; return t < 2.4 ? ease(span(u, .15, .55)) * (1 - ease(span(u, .82, 1))) : mix(.6, 0, a); }, eA = eat(0), eD = eat(1), R1 = [-.12, mix(.34, .62, eA), .42], L1 = [.12, mix(.34, .62, eD), .42], startle = a > .3 ? { eye: 'wide', mouth: 'o', m: .25, sweat: 1, brow: .5, lift: .5 } : null, cry = Math.abs(Math.sin(t * 8));
+      A.pose({ ...SIT, L: lerp(lerp([.16, .3, .32], [.4, .68, .12], up), [.16, .44, .4], hug), R: lerp(lerp(R1, [-.4, .68, .12], up), [-.2, .52, .36], hug), look: mix(-.16 + .1 * eA, .42, up) * (1 - hug), roll: .2 * hug, yaw: -.1 * up * (1 - hug), hop: .12 * Math.sin(span(t, 3.15, 3.5) * P), face: hug > .4 ? { eye: 'cry', mouth: 'wavy', tear: .5 + .5 * cry, brow: 1, blush: 1 } : up > .1 ? shock(t, up, { gloom: up * .6 }) : startle || { eye: eA > .6 ? 'happy' : 'dot', mouth: eA > .6 ? 'o' : 'smile', m: .25, blush: 1, lid: blink(t, .2) } });
+      D.pose({ ...SIT, R: lerp(lerp([-.16, .3, .32], [-.4, .68, .12], up), [-.16, .44, .4], hug), L: lerp(lerp(L1, [.4, .68, .12], up), [.2, .52, .36], hug), look: mix(-.16 + .1 * eD, .42, up) * (1 - hug), roll: -.2 * hug, yaw: .1 * up * (1 - hug), hop: .12 * Math.sin(span(t, 3.15, 3.5) * P), face: hug > .4 ? { eye: 'shut', mouth: 'scream', m: .4 + .3 * cry, tear: 1, brow: 1 } : up > .1 ? shock(t, up, { gloom: up * .6 }) : startle || { eye: eD > .6 ? 'happy' : 'dot', mouth: eD > .6 ? 'o' : 'grin', m: .25, blush: 1, lid: blink(t, .8) } });
+      const fan = Math.sin(t * 7) * (1 - a), hold = [.24, .3 + .04 * fan, .36]; B.pose({ ...SIT, L: lerp(lerp(hold, [.42, .7, .12], up * (1 - grab)), [.36, .98, .08], grab), R: lerp(lerp([-.24, .3 - .04 * fan, .36], [-.42, .7, .12], up * (1 - grab)), [-.36, .98, .08], grab), look: mix(mix(-.2, .42, up), -.05, grab), roll: .07 * Math.sin(t * 2.4) * (1 - a), sq: .1 * Math.sin(span(t, 4.2, 4.5) * P), hop: .12 * Math.sin(span(t, 3.15, 3.5) * P), face: grab > .5 ? { eye: 'shut', mouth: 'wavy', sweat: 1, brow: 1, gloom: .5 } : up > .1 ? shock(t, up) : startle || { eye: 'happy', mouth: 'grin', blush: 1 } });
+      // nắp nồi: đang quạt lửa, sau đó thành khiên đội đầu
+      const p0 = V(.02, B.position.y + .27 + .04 * fan, B.position.z + .5), p1 = V(B.position.x, B.position.y + 1.2 + .02 * Math.sin(t * 30) * grab, B.position.z + .02); S.lid.position.lerpVectors(p0, p1, grab); S.lid.position.y += .25 * Math.sin(grab * P); S.lid.rotation.set(mix(.75 + .25 * fan, .06, grab), 0, j * 2 * grab); S.lid.scale.setScalar(mix(1, 1.5, grab));
+      const q = t > 2.4 ? Math.exp(-(t - 2.4) * 2.2) : 0; S.pot.position.set(0, .2 + Math.abs(Math.sin(t * 19)) * .07 * q + .006 * Math.sin(t * 40), -.12); S.pot.rotation.z = Math.sin(t * 23) * .1 * q;
+      [A, D].forEach((m, i) => { const e = i ? eD : eA, h = i ? L1 : R1, w = V(...h).applyAxisAngle(V(0, 1, 0), m.rotation.y).add(m.position), f = Math.max(0, t - 2.9), s = S.st[i], n = S.nd[i], tip = V(w.x + (i ? -.13 : .13), w.y - .02, w.z + .1); s.position.set(w.x + (i ? -1 : 1) * (.09 + .5 * f), Math.max(.03, w.y + .03 + 2.2 * f - 5 * f * f), w.z + .07 + .3 * f); s.rotation.set(.5 + f * 9, i ? -.6 : .6, (i ? 1 : -1) * (1.15 + f * 5)); n.visible = e > .05 && a < .5; n.position.copy(tip); n.children.forEach((c, k) => { const len = Math.max(.02, (tip.y - .4) * (.85 + .1 * Math.sin(k * 2))); c.scale.set(1, len, 1); c.rotation.z = (i ? -1 : 1) * .12 + .05 * Math.sin(t * 9 + k); }); });
+      S.bang.forEach((b, i) => { const m = S.men[i].position; b.position.set(m.x, m.y + 1.62, m.z); b.pop(back(span(t, 2.45 + i * .06, 2.65 + i * .06)) * (1 - span(t, 3.1, 3.2))); });
+    },
+    /* bếp lửa liu riu và hơi nước từ nồi mì */
+    fx(S, t, C, o) { if (t >= C.sky) return; for (let i = 0; i < 5; i++) o.push(flame(Math.cos(i * 1.26) * .15, .03, -.08 + Math.sin(i * 1.26) * .12, .15 + .04 * Math.sin(t * 8 + i * 2), i * 1.7 + 1, 1, 1.15, .8)); for (let i = 0; i < 9; i++) { const u = (t * .42 + i / 9) % 1; o.push(vol(Math.sin(i * 2.1 + t * .6) * .1 * (1 + u) + u * .1, .5 + u * 1.15, -.16, .11 + .26 * u, .2 + u * .78, i + Math.floor(t * .42 + i / 9) * .7, { c: WHITE, al: .3 * Math.min(1, u * 6) * (1 - .75 * span(t, 2.9, 3.3)), den: 2.4 })); } for (let i = 0; i < 7; i++) { const u = (t * .7 + i * .37) % 1, x = Math.sin(i * 3.3) * .2 + Math.sin(t * 3 + i) * .05, y = .15 + u * .9; o.push(spark(V(x, y, .05), V(x, y - .025, .05), .006, 1 - u * .6, 1.8 * Math.sin(u * P))); } },
+    shot(S, t, C) { if (t < C.face) { const u = ease(t / C.face); return { p: V(mix(1.7, .25, u), mix(1.9, 1.5, u), mix(4.6, 3.5, u)), l: V(0, mix(.9, 1.02, u), -.6), f: 38, sh: .006 + far(t, C) }; } const u = span(t, C.face, C.sky), w = ease(span(t, 4.05, 4.45)); return { p: V(mix(-.1, .15, u), mix(1.05, 1.2, w), mix(2.75, 2.05, w)), l: V(0, mix(1.15, 1.28, w), -.75), f: 44, sh: .012 + .015 * u }; }
+  },
   king: {
     name: 'Thủ lĩnh', sky: 'dawn', vs: [2], cut: { face: 3.1, sky: 5.2, hit: 6.5, relic: 9.3, end: 12.8, far: [2.4] },
     stage(S) {
@@ -82,5 +109,5 @@ export const FILMS = {
     boom: (e, u) => ({ p: V(mix(-1.6, -2.1, u), mix(1.3, 1.9, u), mix(16.4, 17.6, u)), l: V(.4, mix(2.1, 3.1, u), 2), f: 43, sh: e > 0 ? .012 + .35 * Math.exp(-e * 2.2) : .012 })
   }
 };
-export const pickFilm = u => u.length === 1 ? (u[0].leader ? 'king' : 'solo') : u.length === 2 ? 'duo' : 'squad';
+export const pickFilm = u => u.length === 1 ? (u[0].leader ? 'king' : 'solo') : u.length === 2 ? 'duo' : u.length === 3 ? 'trio' : 'squad';
 export { crown };
