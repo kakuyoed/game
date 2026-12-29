@@ -24,7 +24,7 @@ Kiểm thử luật chơi: `node --test`
 
 ## Phim lúc lính bị loại
 
-Sau mỗi phát bắn có người chết, game chiếu một đoạn phim. Người chết ở mấy nhà thì khung chia thành bấy nhiêu ô, mỗi ô một phim, chạy cùng lúc. Có màn chiếu thì phim chỉ phát trên màn chiếu, cửa sổ MC có nút **Bỏ qua phim**. Tắt phim trong Cài đặt. Xem riêng từng phim ở `demo/index.html`.
+Đạn đang bay mà sắp trúng người thì bản đồ dừng hình và cắt sang phim. Hết phim, bản đồ chạy tiếp: đạn chạm đất, nhà sập, vật phẩm bay ra. Người chết ở mấy nhà thì khung chia thành bấy nhiêu ô, mỗi ô một phim, chạy cùng lúc. Có màn chiếu thì phim chỉ phát trên màn chiếu, cửa sổ MC có nút **Bỏ qua phim**. Tắt phim trong Cài đặt. Xem riêng từng phim ở `demo/index.html`.
 
 Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền với bàn cờ:
 

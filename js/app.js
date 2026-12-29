@@ -20,7 +20,7 @@
   /* ---------- Trạng thái và đồng bộ ---------- */
   const link = new CTC.Link((m, reply) => {
     if (PROJ && 'cross' in m) { board.cross(S && S.attack && !isBusy() ? m.cross : null); return; }
-    if ('film' in m) { if (PROJ && m.film === 'skip') { skipped = m.seq; if (film && film.seq === m.seq) film.end(); } else if (!PROJ && m.film === 'end' && film && film.far && film.seq === m.seq) film.end(); return; }
+    if ('film' in m) { if (PROJ && m.film === 'skip') { skipped = m.seq; if (film && film.seq === m.seq) film.end(); } else if (!PROJ && m.film === 'end') { ended = m.seq; if (film && film.far && film.seq === m.seq) film.end(); } return; }
     if (PROJ) { if (m.state && m.rev > rev) { rev = m.rev; accept(m.state); } else if (m.state && !S) { rev = m.rev; accept(m.state); } }
     else if (m.hello && S) { projAt = Date.now(); reply({ state: R.publicView(S), rev }); dot(); }
   });
@@ -47,35 +47,39 @@
   const opts = () => ({
     loot, ult,
     setup: true, hover,
-    skills: () => !PROJ && S.phase !== 'setup' && (eye || S.phase === 'over'),
-    show: u => PROJ ? S.phase === 'over' : S.phase === 'setup' ? u.team === S.setupTeam : S.phase === 'over' || eye,
+    skills: () => !PROJ && S.phase !== 'setup' && (eye || S.phase === 'over' && !view),
+    show: u => PROJ ? S.phase === 'over' && !view : S.phase === 'setup' ? u.team === S.setupTeam : S.phase === 'over' && !view || eye,
   });
   /* ---------- Phim lúc có người bị loại ----------
+     Đạn đang bay, sắp trúng người thì bản đồ dừng hình và cắt sang phim; hết phim bản đồ chạy tiếp, lúc đó đạn mới nổ.
      Có màn chiếu thì chỉ màn chiếu phát phim, cửa sổ MC giữ nút bỏ qua. Người chết ở mấy nhà thì khung chia bấy nhiêu ô. */
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let film = null, show = null, skipped = 0;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let film = null, show = null, skipped = 0, ended = 0;
   const isBusy = () => board.busy() || !!film;
   const screen = () => show || (show = new CTC.Show($('screen')));
   const up = body => { link.send(body); if (window.opener) try { window.opener.postMessage({ tag: 'cong-thanh-chien', body }, '*'); } catch (e) { /* cửa sổ MC đã đóng */ } };
-  const stopFilm = () => { if (!film) return; const f = film; film = null; clearTimeout(f.timer); if (show) show.stop(); if (!f.far) { $('film').hidden = true; board.pause(false); } };
+  const stopFilm = () => { if (!film) return; const f = film; film = null; clearTimeout(f.timer); if (show) show.stop(); $('film').hidden = true; lootRun('play'); };
+  const lootRun = k => document.querySelectorAll('.loot').forEach(e => e.getAnimations().forEach(a => a[k]()));   // thẻ kỹ năng đang bay cũng dừng theo
   function playFilm(l, done) {
     const by = new Map(); for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (u) by.set(u.bid || id, [...(by.get(u.bid || id) || []), { name: u.name, leader: u.type === 'leader' }]); }
-    if (!by.size || S.cfg.film === false || calm || !CTC.Show || skipped === l.seq) { done(); return; }
-    const foe = l.team === 'a' ? 'b' : 'a', f = film = { seq: l.seq, far: !PROJ && Date.now() - projAt < 5000, names: [...by.values()].flat().map(u => u.name) };
-    f.end = () => { if (film !== f) return; stopFilm(); if (PROJ) up({ film: 'end', seq: f.seq }); done(); };
+    const far = !PROJ && Date.now() - projAt < 5000;
+    if (!by.size || S.cfg.film === false || skipped === l.seq || far && ended === l.seq || !far && (calm || !CTC.Show)) { if (PROJ) up({ film: 'end', seq: l.seq }); done(false); return; }
+    const foe = l.team === 'a' ? 'b' : 'a', f = film = { seq: l.seq, far, names: [...by.values()].flat().map(u => u.name) };
+    f.end = () => { if (film !== f) return; stopFilm(); if (PROJ) up({ film: 'end', seq: f.seq }); done(true); render(); };
+    lootRun('pause'); render();
     if (f.far) { f.timer = setTimeout(f.end, 30000); return; }   // phòng khi màn chiếu bị đóng giữa chừng
-    $('film').hidden = false; board.pause(true); document.querySelectorAll('.loot').forEach(e => e.remove());
-    f.timer = setTimeout(() => { if (film !== f) return; try { screen().play({ team: foe, left: R.alive(S, foe).length, groups: [...by.values()] }, f.end, sound.line()); f.timer = setTimeout(f.end, 28000); } catch (e) { console.warn('Không chiếu được phim:', e.message); f.end(); } }, 40);
+    const box = $('film'); box.style.visibility = 'hidden'; box.hidden = false;   // giữ hình quả đạn đang bay cho tới khi phim sẵn sàng
+    f.timer = setTimeout(() => { if (film !== f) return; try { screen().play({ team: foe, left: R.alive(S, foe).length, groups: [...by.values()] }, f.end, sound.line()); box.style.visibility = ''; $('screen').animate([{ filter: 'brightness(4)' }, { filter: 'none' }], 260); f.timer = setTimeout(f.end, 28000); } catch (e) { console.warn('Không chiếu được phim:', e.message); box.style.visibility = ''; f.end(); } }, 40);
   }
   const skipFilm = () => { if (PROJ || !film) return; skipped = film.seq; if (film.far) link.send({ film: 'skip', seq: film.seq }); film.end(); };
   $('f-skip').onclick = skipFilm;
   let primed = false; const prime = () => { if (primed || calm || !CTC.Show || S.cfg.film === false) return; primed = true; setTimeout(() => { if (isBusy() || !PROJ && Date.now() - projAt < 5000) { primed = false; return; } try { const h = $('film'); h.style.visibility = 'hidden'; h.hidden = false; screen().prime(); h.hidden = true; h.style.visibility = ''; } catch (e) { $('film').hidden = true; CTC.Show = null; } }, 900); };   // nạp sẵn đồ họa ngay khi vào trận
   function accept(n) {   // nhận trạng thái mới, phát hoạt cảnh nếu vừa có phát bắn
-    stopFilm(); const old = S; S = n; if (S.phase === 'over') $('say').hidden = true;
+    const cut = !!film, old = S; stopFilm(); S = n; if (cut) board.stop(); if (S.phase === 'over') $('say').hidden = true;
     sound.on = soundOn && (PROJ || Date.now() - projAt > 5000);   // có màn chiếu thì chỉ màn chiếu phát tiếng
     if (old && n.q && old.q && n.q.n === old.q.n) { if (n.q.out.length > old.q.out.length) sound.bad(); else if (n.q.winner && !old.q.winner) sound.good(); }
     if (old && old.seed === n.seed && n.last && n.last.seq === (old.last ? old.last.seq : 0) + 1) {
       view = old; $('say').hidden = true;
-      board.cross(null); board.play(S, opts(), () => { view = null; if (S !== n) { render(); return; } playFilm(S.last, () => { if (S.phase === 'over') sound.win(); else report(S.last); render(); }); render(); });
+      board.cross(null); board.play(S, { ...opts(), cut: go => { if (S === n) playFilm(n.last, go); else go(false); } }, () => { view = null; if (S === n) { if (S.phase === 'over') sound.win(); else report(S.last); } render(); });
     } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; document.querySelectorAll('.loot').forEach(e => e.remove()); }
     render(); if (S.phase === 'battle') prime();
   }
