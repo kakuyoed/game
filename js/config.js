@@ -27,6 +27,13 @@
   CTC.LEAST = k => ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : 2;   // mỗi bên đất có ít nhất bấy nhiêu ô giấu loại này
   CTC.BONUS = 'cannon';                                                 // thưởng thêm khi hạ thủ lĩnh
 
+  // Quà cho đội đang có ít đạn hơn: xong câu số mấy thì bốc một loại trong danh sách nào
+  CTC.GIFTS = {
+    10: ['r8', 's6', 's8', 'p33'],
+    20: ['m33', 'rain', 'p66'],
+    25: ['p66', 'arrow', 'doom', 'cannon'],
+  };
+
   // cap: số người tối đa trong một công trình (mỗi ô luôn chỉ chứa một người)
   CTC.KINDS = {
     small:  { name: 'Nhà nhỏ',     w: 1, h: 1, cap: 1, count: 10 },
@@ -47,6 +54,7 @@
     turns: 30,             // số câu hỏi tối đa của một trận, hết thì ai còn sống là thắng | 0: không giới hạn
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
+    gifts: true,           // tặng quà ở các mốc trong CTC.GIFTS
     film: true,            // chiếu phim ngắn khi có người bị loại
     skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất CTC.LEAST ô
     skillWeights: { r4: 10, r6: 4, r8: 0, s4: 6, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, arrow: 0, doom: 0, cannon: 0 },   // cho các suất còn lại; toàn đạn nhẹ để trận kéo dài gần đủ 30 câu

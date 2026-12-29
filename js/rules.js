@@ -52,7 +52,20 @@
 
   /* ---------- Câu hỏi ---------- */
   R.lastTurn = s => s.cfg.turns > 0 && s.qn >= s.cfg.turns;   // đã chơi đủ số lượt
+  /* ---------- Quà ở các mốc câu hỏi ---------- */
+  R.bag = (s, t) => CTC.SKILLS.reduce((n, k) => n + Math.max(0, s.inv[t][k]), 0);   // số đạn đang có, không tính bắn thường
+  R.giftDue = s => s.phase === 'battle' && s.step === 'idle' && s.cfg.gifts !== false && !!CTC.GIFTS[s.qn] && !R.lastTurn(s) && !(s.gift && s.gift.n === s.qn);
+  function gift(s, ctx) {   // ít đạn hơn thì được; bằng nhau thì đội ít người hơn; vẫn bằng thì cả hai
+    if (!R.giftDue(s)) no('Chưa tới mốc tặng quà.');
+    const x = R.bag(s, 'a') - R.bag(s, 'b'), y = R.alive(s, 'a').length - R.alive(s, 'b').length, d = x || y, l = CTC.GIFTS[s.qn];
+    s.arms = false; s.gift = { n: s.qn, open: true, why: x ? 'bag' : y ? 'units' : 'even', bag: { a: R.bag(s, 'a'), b: R.bag(s, 'b') }, to: (d ? [d < 0 ? 'a' : 'b'] : ['a', 'b']).map(team => ({ team, item: l[Math.floor(ctx.rng() * l.length)] })) };
+  }
+  function take(s) {
+    if (!s.gift || !s.gift.open) no('Không có quà để trao.');
+    s.gift.open = false; for (const { team, item } of s.gift.to) { if (s.inv[team][item] >= 0) s.inv[team][item]++; log(s, team, T(team) + ' được tặng ' + W[item].name + ' ở mốc câu ' + s.gift.n + '.'); }
+  }
   function ask(s, ctx) {
+    if (s.gift && s.gift.open) no('Hãy trao quà trước.');
     s.arms = false;
     if (R.lastTurn(s)) return survive(s, 'Hết ' + s.cfg.turns + ' câu hỏi');
     const left = ctx.bank.filter(q => !s.used.includes(q.id));
@@ -214,6 +227,8 @@
       if (s.setupTeam === 'a') s.setupTeam = 'b';
       else { if (s.units.some(u => !u.cell)) no('Còn người chưa có chỗ.'); hideSkills(s, c.rng); s.phase = 'battle'; s.arms = true; log(s, null, 'Trận đấu bắt đầu.'); }
     },
+    gift(s, a, c) { need(s, 'battle', 'idle'); gift(s, c); },
+    take(s) { need(s, 'battle', 'idle'); take(s); },
     ask(s, a, c) { need(s, 'battle', 'idle'); ask(s, c); },
     pick(s, a) {
       need(s, 'battle', 'question');

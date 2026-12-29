@@ -184,3 +184,15 @@ test('mỗi trận hỏi 30 câu khác nhau trong 40 câu, thứ tự ngẫu nhi
 test('đầu trận mỗi đội có 1 đạn 4 ô ngẫu nhiên, 1 đạn 6 ô ngẫu nhiên và 1 đạn 4 ô tự chọn, mỗi loại giấu ít nhất 2 ô, siêu phẩm 1 ô', () => {
   const { s } = start({ start: DEFAULTS.start }); for (const t of ['a', 'b']) { assert.deepEqual(Object.entries(s.inv[t]).filter(e => e[1] > 0), [['r4', 1], ['r6', 1], ['s4', 1]]); for (const k of CTC.SKILLS) { assert.equal(s.deal[t][k], ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : ['r4', 'r6', 's4'].includes(k) ? 3 : 2, k); } assert.equal(s.loot.filter(o => o.team === t).length, 25); }
 });
+test('quà mốc câu 10, 20, 25: đúng đội, đúng danh sách, phải trao mới hỏi tiếp', () => {
+  const LIST = { 10: ['r8', 's6', 's8', 'p33'], 20: ['m33', 'rain', 'p66'], 25: ['p66', 'arrow', 'doom', 'cannon'] }, seen = {};
+  for (let i = 0; i < 90; i++) { let { s, c } = start({}, i); const at = [];
+    while (s.phase === 'battle') {
+      if (R.giftDue(s)) { at.push(s.qn); const m = i % 3; s.inv.a.r4 = m === 0 ? R.bag(s, 'b') + 2 : 0; s.inv.b.r4 = 0; for (const k of globalThis.CTC.SKILLS) if (m && k !== 'r4') s.inv.a[k] = s.inv.b[k] = 0; if (m === 1) s.units[1].alive = false;
+        const b = structuredClone(s); s = R.reduce(s, { type: 'gift' }, c); assert.deepEqual(s.gift.to.map(q => q.team), [['b'], ['a'], ['a', 'b']][m]); assert.deepEqual(s.inv, b.inv); assert.throws(() => R.reduce(s, { type: 'ask' }, c)); assert.throws(() => R.reduce(s, { type: 'gift' }, c));
+        s = R.reduce(s, { type: 'take' }, c); for (const t of ['a', 'b']) { const q = s.gift.to.find(z => z.team === t); if (q) { assert.ok(LIST[s.qn].includes(q.item)); (seen[s.qn] = seen[s.qn] || new Set()).add(q.item); } assert.equal(R.bag(s, t), R.bag(b, t) + (q ? 1 : 0)); } assert.throws(() => R.reduce(s, { type: 'take' }, c)); assert.ok(!R.giftDue(s)); }
+      s = R.reduce(s, { type: 'ask' }, c); if (s.phase === 'battle') s = R.reduce(s, { type: 'skip' }, c);
+    } assert.deepEqual(at, [10, 20, 25]); }
+  for (const k in LIST) assert.equal(seen[k].size, LIST[k].length);
+  let { s } = start({ gifts: false }); s.qn = 10; assert.ok(!R.giftDue(s)); s = start({ turns: 10 }).s; s.qn = 10; assert.ok(!R.giftDue(s));
+});
