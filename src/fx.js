@@ -11,29 +11,36 @@ export function rain() {
 let N2, N3; const noise = () => { if (N2) return; const r = rng(91), a = new Uint8Array(65536).map(() => r() * 256), b = new Uint8Array(262144).map(() => r() * 256); N2 = new T.DataTexture(a, 256, 256, T.RedFormat); N3 = new T.Data3DTexture(b, 64, 64, 64); N3.format = T.RedFormat; N3.wrapR = T.RepeatWrapping; for (const t of [N2, N3]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; } };
 const NOISE = `uniform sampler2D noise;float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture(noise,(i+f+.5)/256.).r;}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
-vec3 ramp(float t){t=max(t,0.);return vec3(2.1*smoothstep(.04,.85,t),1.55*smoothstep(.24,1.2,t),1.1*smoothstep(.8,1.8,t));}
+vec3 ramp(float t){t=max(t,0.);return vec3(2.5*smoothstep(.03,.8,t),1.75*pow(smoothstep(.1,1.2,t),1.55),1.3*pow(smoothstep(.55,1.75,t),1.5));}
 `;
-/* loại 0: ngọn lửa, 1: khối lửa khói, 3: tàn lửa kéo vệt */
+/* loại 0: ngọn lửa, 1: khối lửa khói, 2: luồng lửa phụt từ động cơ, 3: tàn lửa kéo vệt */
 const VS = `in vec4 iA,iB,iC,iD;out vec2 p;flat out vec4 B,C,D;out float vz;flat out float R;
 void main(){vec2 q=position.xy;p=q;B=iB;C=iC;D=iD;R=iA.w;vec4 v=viewMatrix*vec4(iA.xyz,1.);
- if(iB.y>2.5){vec4 w=viewMatrix*vec4(iD.xyz,1.);vec2 d=v.xy/max(.1,-v.z)-w.xy/max(.1,-w.z);d=length(d)>1e-5?normalize(d):vec2(0,1);v=mix(w,v,q.x*.5+.5);v.xy+=(d*q.x+vec2(-d.y,d.x)*q.y)*R;}
+ if(iB.y>1.5){vec4 w=viewMatrix*vec4(iD.xyz,1.);vec2 d=v.xy/max(.1,-v.z)-w.xy/max(.1,-w.z);d=length(d)>1e-5?normalize(d):vec2(0,1);v=mix(w,v,q.x*.5+.5);v.xy+=(d*q.x+vec2(-d.y,d.x)*q.y)*R;}
  else v.xy+=q*R*vec2(iC.w,1.);
  vz=-v.z;gl_Position=projectionMatrix*v;}`;
 const FS = `precision highp sampler3D;uniform sampler3D vol;uniform sampler2D depth;uniform vec2 res;uniform vec3 nf,L,amb,sunc;uniform float time;uniform int steps;in vec2 p;flat in vec4 B,C,D;in float vz;flat in float R;out vec4 o;
 ${NOISE}float n3(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture(vol,(i+f+.5)/64.).r;}
-float fb3(vec3 p){return .54*n3(p)+.29*n3(p*2.1+3.7)+.17*n3(p*4.4+9.1);}
+/* khói cuộn như bông cải: chỗ phồng tròn, khe hẹp và sâu */
+float puff(float n){return abs(n*2.-1.);}
+const mat3 RO=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
+float bil(vec3 p){p=RO*p+.1;float a=n3(p);p+=(a-.5)*.55;vec3 q=RO*p*2.03+3.7,k=RO*q*2.11+9.1;float c=n3(q),d=n3(k);return .3*puff(a)+.27*a+.13*puff(c)+.15*c+.15*d;}
 void main(){float kind=B.y,u=B.z,sd=B.w,heat=C.x,al=C.y,zs=nf.x*nf.y/(nf.y-texture(depth,gl_FragCoord.xy/res).r*(nf.y-nf.x));
  if(kind>2.5){if(vz>zs)discard;float d=exp(-p.y*p.y*4.)*smoothstep(1.,.6,abs(p.y))*mix(.12,1.,pow(p.x*.5+.5,1.5))*smoothstep(1.,.7,p.x);o=vec4(ramp(heat)*d*al,0.);return;}
+ if(kind>1.5){float x=(1.-p.x)*.5,y=p.y;if(vz-R>zs)discard;float n=fbm(vec2(x*5.-time*13.+sd*7.,y*2.2+sd)),m=fbm(vec2(x*11.-time*21.,y*5.-sd*3.));
+  float w=mix(.3,.52,smoothstep(0.,.35,x))*pow(max(0.,1.-x),.55)*(1.+(n-.5)*1.5*x);float d=1.-abs(y+(m-.5)*.34*x)/max(w,.01);d+=(n-.5)*1.5*smoothstep(.15,.9,x);d=clamp(d,0.,1.)*smoothstep(0.,.02,x);
+  float core=smoothstep(.35,.95,d)*exp(-x*3.2),dia=pow(.5+.5*cos(x*46.),4.)*smoothstep(.45,.95,d)*exp(-x*4.5);float t=heat*(d*1.15*(1.-x*.62)+.15);
+  vec3 c=ramp(t)*smoothstep(0.,.3,d)+vec3(.75,1.15,2.3)*core*1.5+vec3(1.6,1.7,2.)*dia;float f=al*smoothstep(-.15,.25,zs-vz+.25);o=vec4(c*f,smoothstep(0.,.45,d)*.55*(1.-x*.5)*f);return;}
  if(kind<.5){float py=-p.y,y=(1.-py)*.5,x=p.x;float n=fbm(vec2(x*2.4+sd,py*2.6+time*3.6)+sd*3.),m=fbm(vec2(x*5.5-sd,py*5.+time*6.4));
   x+=(n-.5)*2.6*y;float d=1.-abs(x)*(1.5+y*1.5)-y*1.05+(m-.45)*1.7*(.25+y);d*=smoothstep(0.,.07,y);float t=clamp(d,0.,1.3)*heat;
   float e=smoothstep(.02,.34,d)*al*smoothstep(-.1,.25,zs-vz+.1);o=vec4(ramp(t*1.25)*e,e*.72);return;}
  float r2=dot(p,p);if(r2>1.)discard;if(vz-R>zs)discard;
  float rr=mix(.42,.8,1.-exp(-5.5*u)),zz=sqrt(1.-r2),st=2.*zz/float(steps),T=1.,cool=pow(1.-u,1.25),fl=.55*exp(-u*13.);
  vec3 c=vec3(0),sh=vec3(sd*3.1,sd*1.7-time*.22,time*.16);float fr=2.9-.9*u,jit=vn(gl_FragCoord.xy*1.7+sd*9.)*st;
- for(int i=0;i<steps;i++){vec3 q=vec3(p,zz-jit-st*float(i));float w=zs-(vz-q.z*R);if(w<0.)break;vec3 s=q*fr+sh;float n=fb3(s),b=abs(n3(s*.8+5.)*2.-1.),l=length(q),d=(rr-l)*2.4+(n-.5)*3.6+(b-.42)*1.1;d*=smoothstep(1.,.8,l);
-  if(d>0.){d=min(d,1.6)*smoothstep(0.,.22*R,w);vec3 k=q+L*.26;float n2=n3(k*fr+sh),lit=exp(-max(0.,(rr-length(k))*1.7+(n2-.5)*4.2)*1.05);
-   float t=heat*((.74-l/rr*.5+(n-.5)*3.)*cool-u*.3+fl*.5);float g=C.z*exp(-max(0.,q.y+.35)*1.5);
-   vec3 e=ramp(t)*1.25+D.rgb*(amb*(.8+.4*q.y)+sunc*1.9*lit+vec3(1.5,.55,.14)*g*(.35+n))*(1.-smoothstep(.08,.5,t));
+ for(int i=0;i<steps;i++){vec3 q=vec3(p,zz-jit-st*float(i));float w=zs-(vz-q.z*R);if(w<0.)break;vec3 s=q*fr+sh;float n=bil(s),b=n3(s*.62+5.),l=length(q),d=(rr-l)*3.5+(n-.44)*4.6+(b-.5)*1.7;d*=smoothstep(1.,.8,l);
+  if(d>0.){d=min(d,1.9)*smoothstep(0.,.22*R,w);vec3 k=q+L*.26;float n2=n3(RO*(k*fr+sh)+.1),lit=exp(-max(0.,(rr-length(k))*2.+(.57*n2+.13-.44+.12)*4.6+(bil((q+L*.09)*fr+sh)-n)*5.)*1.05);float cre=1.-smoothstep(.22,.66,n);
+   float t=heat*((.5-l/rr*.34+cre*1.05+(b-.5)*.9)*cool-u*.42+fl*.8);float g=C.z*exp(-max(0.,q.y+.35)*1.5);
+   vec3 e=ramp(t)*1.3+D.rgb*(amb*(.62+.34*q.y)*(.5+.62*n)+sunc*2.1*lit+vec3(1.7,.55,.12)*g*(.25+1.1*n))*(1.-smoothstep(.06,.42,t));
    float a=1.-exp(-d*st*D.a);c+=T*a*e;T*=1.-a;if(T<.03)break;}}
  float f=al*smoothstep(.25,1.3,vz/max(R,.4))*(1.-smoothstep(.55,1.,u));o=vec4(c*f,(1.-T)*f);}`;
 const MAX = 620;
@@ -50,6 +57,8 @@ export class Fire {
 export const DUST = [.86, .74, .57], SOOT = [.5, .46, .46], WHITE = [.95, .96, 1];
 export const vol = (x, y, z, r, u, sd, o = {}) => [x, y, z, r, 0, 1, u, sd, o.heat || 0, o.al == null ? 1 : o.al, o.glow || 0, o.wide || 1, ...(o.c || DUST), o.den || 9];
 export const flame = (x, y, z, h, sd, al = 1, heat = 1.15, wide = .62) => [x, y + h * .9, z, h, 0, 0, 0, sd, heat, al, 0, wide, 0, 0, 0, 0];
+/* luồng phụt từ a về phía b, w: bề ngang */
+export const jet = (a, b, w, sd, al = 1, heat = 1.5) => [a.x, a.y, a.z, w, 0, 2, 0, sd, heat, al, 0, 1, b.x, b.y, b.z, 0];
 export const spark = (a, b, w, heat, al) => [a.x, a.y, a.z, w, 0, 3, 0, 0, heat, al, 0, 1, b.x, b.y, b.z, 0];
 export function plan(spots) {
   const q = rng(77), L = [], put = (n, f) => { for (let i = 0; i < n; i++) L.push({ sd: q() * 7 + .3, ...f(i) }); }, dir = (a = q() * 6.283, y = q()) => { const k = Math.sqrt(1 - y * y); return V(Math.cos(a) * k, y, Math.sin(a) * k); };
@@ -86,23 +95,35 @@ const FULL = 'out vec2 uv0;void main(){uv0=position.xy*.5+.5;gl_Position=vec4(po
 const mat = (f, u) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: FULL, fragmentShader: 'in vec2 uv0;out vec4 o;\n' + f, depthTest: false, depthWrite: false }), tex = () => ({ value: null });
 export class Post {
   constructor(R) {
-    this.R = R; noise(); const h = { type: T.HalfFloatType, depthBuffer: false }; this.S = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, depthTexture: new T.DepthTexture(4, 4) }); this.F = new T.WebGLRenderTarget(4, 4, h); this.B = Array.from({ length: 6 }, () => new T.WebGLRenderTarget(4, 4, h)); this.fire = new Fire(); this.q = 0; this.shock = new T.Vector4(); this.cam = new T.OrthographicCamera(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.quad = new T.Mesh(g); this.quad.frustumCulled = false; this.w = new T.Scene(); this.w.add(this.quad);
+    this.R = R; noise(); const h = { type: T.HalfFloatType, depthBuffer: false }; this.S = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, depthTexture: new T.DepthTexture(4, 4) }); this.F = new T.WebGLRenderTarget(4, 4, h); this.B = Array.from({ length: 6 }, () => new T.WebGLRenderTarget(4, 4, h)); this.A = new T.WebGLRenderTarget(4, 4, h); this.D = new T.WebGLRenderTarget(4, 4, h); this.G = new T.WebGLRenderTarget(4, 4, h); this.lens = { focus: 5, blur: 0, ao: 1, ray: new T.Vector3() }; this.fire = new Fire(); this.q = 0; this.shock = new T.Vector4(); this.cam = new T.OrthographicCamera(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.quad = new T.Mesh(g); this.quad.frustumCulled = false; this.w = new T.Scene(); this.w.add(this.quad);
     this.bright = mat('uniform sampler2D s,f;void main(){vec3 a=max(texture(s,uv0).rgb-1.3,0.)*1.3,F=texture(f,uv0).rgb;o=vec4(min(a,2.5)+max(F-.62,0.)*smoothstep(.35,.95,F.r-F.b),max(texture(f,uv0).r-1.4*texture(f,uv0).b-.3,0.));}', { s: tex(), f: tex() });
     this.down = mat('uniform sampler2D t;uniform vec2 px;void main(){o=(texture(t,uv0)*4.+texture(t,uv0+px)+texture(t,uv0-px)+texture(t,uv0+vec2(px.x,-px.y))+texture(t,uv0+vec2(-px.x,px.y)))/8.;}', { t: tex(), px: { value: new T.Vector2() } });
     this.up = mat('uniform sampler2D t;uniform vec2 px;void main(){o=(texture(t,uv0+vec2(-px.x*2.,0))+texture(t,uv0+vec2(px.x*2.,0))+texture(t,uv0+vec2(0,px.y*2.))+texture(t,uv0-vec2(0,px.y*2.))+2.*(texture(t,uv0+px)+texture(t,uv0-px)+texture(t,uv0+vec2(px.x,-px.y))+texture(t,uv0+vec2(-px.x,px.y))))/12.;}', { t: tex(), px: { value: new T.Vector2() } }); Object.assign(this.up, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
-    this.last = mat(`uniform sampler2D s,f,b,hot;uniform float asp,time,vig;uniform vec4 shock;${NOISE}vec3 disp(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
+    // bóng tiếp xúc ở khe góc, chân tường, nách áo; kênh g: độ nhòe theo khoảng cách tới điểm lấy nét
+    this.shade = mat(`uniform sampler2D depth;uniform vec2 nf,tn,res;uniform vec3 lens;uniform int taps;float Z(vec2 p){return nf.x*nf.y/(nf.y-texture(depth,p).r*(nf.y-nf.x));}
+vec3 P(vec2 p){float z=Z(p);return vec3((p*2.-1.)*tn*z,-z);}
+void main(){vec2 e=1./res;vec3 p=P(uv0),l=P(uv0-vec2(e.x,0)),r=P(uv0+vec2(e.x,0)),d=P(uv0-vec2(0,e.y)),t=P(uv0+vec2(0,e.y));vec3 dx=abs(l.z-p.z)<abs(r.z-p.z)?p-l:r-p,dy=abs(d.z-p.z)<abs(t.z-p.z)?p-d:t-p,n=normalize(cross(dx,dy));float z=-p.z,rad=clamp(.5/(z*tn.y*2.),.004,.12),s=0.,a0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283;
+ for(int i=0;i<taps;i++){float k=(float(i)+.5)/float(taps),a=a0+float(i)*2.4;vec2 q=uv0+vec2(cos(a)*res.y/res.x,sin(a))*rad*sqrt(k);vec3 v=P(q)-p;float m=dot(v,v);s+=max(0.,dot(v,n)-.012*z*.4-.01)/(m+.02)*smoothstep(1.1,.2,m);}
+ float c=clamp((z-lens.x)/max(lens.x,1.)-.12,0.,1.);c=max(c,clamp((lens.x-z)/lens.x-.35,0.,1.)*1.2);o=vec4(max(0.,1.-s*lens.z*1.5/float(taps)*.42)*step(z,90.)+step(90.,z),min(1.,c*lens.y),0.,1.);}`, { depth: tex(), nf: { value: new T.Vector2() }, tn: { value: new T.Vector2() }, res: { value: new T.Vector2() }, lens: { value: V() }, taps: { value: 12 } });
+    // xóa phông: chỉ lấy mẫu từ chỗ cũng đang nhòe nên viền vật đứng gần không bị loang
+    this.bokeh = mat(`uniform sampler2D s,a;uniform float asp;void main(){float c=texture(a,uv0).g;vec4 m=vec4(texture(s,uv0).rgb,1.)*.05;for(int i=0;i<26;i++){float k=sqrt((float(i)+.5)/26.),t=float(i)*2.4;vec2 q=uv0+vec2(cos(t)/asp,sin(t))*k*.017*max(c,.35);float w=smoothstep(.02,.3,texture(a,q).g)+.002;vec3 v=min(texture(s,q).rgb,3.);w*=1.+dot(v,vec3(.5));m+=vec4(v*w,w);}o=vec4(m.rgb/m.a,1.);}`, { s: tex(), a: tex(), asp: { value: 1 } });
+    this.beam = mat('uniform sampler2D t;uniform vec3 ray;void main(){vec2 d=(ray.xy-uv0)/36.;vec2 p=uv0+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 c=vec3(0);float w=1.;for(int i=0;i<34;i++){c+=min(texture(t,p).rgb,3.)*w;w*=.955;p+=d;}o=vec4(c/34.*ray.z,1.);}', { t: tex(), ray: { value: V() } });
+    this.last = mat(`uniform sampler2D s,f,b,hot,ao,dof,beam,depth;uniform vec2 px,nf,lens;uniform float asp,time,vig,ray;uniform vec4 shock;${NOISE}vec3 disp(vec3 c){c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){vec2 d=(uv0-shock.xy)*vec2(asp,1.),off=vec2(0);float l=length(d)+1e-4,w=shock.z*.1+.012,q=(l-shock.z)/w,g=exp(-q*q)*shock.w;off-=d/l*g*.045/vec2(asp,1.);
  float h=min(texture(hot,uv0-vec2(0,.05)).a*1.5,1.);off+=(vec2(vn(uv0*vec2(asp,1.)*46.-vec2(0,time*7.)),vn(uv0*vec2(asp,1.)*46.+vec2(90,-time*6.)))-.5)*h*.0085;
- vec3 c=disp(vec3(texture(s,uv0+off*1.45).r,texture(s,uv0+off).g,texture(s,uv0+off*.55).b));vec4 F=texture(f,uv0+off*.5);vec3 bl=1.-exp(-texture(b,uv0).rgb*.27);
- c=(1.-exp(-F.rgb*1.15))+c*(1.-F.a)+bl*(1.-.5*F.a)+vec3(1.,.93,.78)*exp(-q*q*6.)*shock.w*.22;vec2 v=uv0-.5;c*=1.-vig*dot(v,v);o=vec4(c+(vn(gl_FragCoord.xy*1.37)-.5)/255.,1.);}`, { s: tex(), f: tex(), b: tex(), hot: tex(), noise: { value: N2 }, asp: { value: 1 }, time: { value: 0 }, vig: { value: .38 }, shock: { value: this.shock } });
+ vec2 A=(texture(ao,uv0+off+px*vec2(1,.4)).rg+texture(ao,uv0+off+px*vec2(-1,-.4)).rg+texture(ao,uv0+off+px*vec2(.4,-1)).rg+texture(ao,uv0+off+px*vec2(-.4,1)).rg)*.25;vec3 c=vec3(texture(s,uv0+off*1.45).r,texture(s,uv0+off).g,texture(s,uv0+off*.55).b);float z=nf.x*nf.y/(nf.y-texture(depth,uv0+off).r*(nf.y-nf.x)),cc=max(clamp((z-lens.x)/max(lens.x,1.)-.12,0.,1.),clamp((lens.x-z)/lens.x-.35,0.,1.)*1.2)*lens.y;c=mix(c,texture(dof,uv0+off).rgb,smoothstep(.03,.3,cc));c*=mix(vec3(.3,.22,.34),vec3(1),clamp(A.r,0.,1.));c=c/(1.+max(max(c.r,max(c.g,c.b))-.8,0.)*.55);c=disp(c);vec4 F=texture(f,uv0+off*.5);vec3 bl=1.-exp(-texture(b,uv0).rgb*.27);
+ c=(1.-exp(-F.rgb*1.15))+c*(1.-F.a)+bl*(1.-.5*F.a)+vec3(1.,.93,.78)*exp(-q*q*6.)*shock.w*.22;c+=(1.-exp(-texture(beam,uv0).rgb*ray))*(1.-.6*c);c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.16);vec2 v=uv0-.5;c*=1.-vig*dot(v,v);o=vec4(c+(vn(gl_FragCoord.xy*1.37)-.5)/255.,1.);}`, { s: tex(), f: tex(), b: tex(), hot: tex(), ao: tex(), depth: tex(), nf: { value: new T.Vector2() }, lens: { value: new T.Vector2() }, dof: tex(), beam: tex(), px: { value: new T.Vector2() }, ray: { value: 0 }, noise: { value: N2 }, asp: { value: 1 }, time: { value: 0 }, vig: { value: .38 }, shock: { value: this.shock } });
   }
-  size(w, h) { this.W = w; this.H = h; this.S.setSize(w, h); const k = [1, .72, .5][this.q] * Math.min(.5, 1000 / w), a = Math.max(2, Math.round(w * k)), b = Math.max(2, Math.round(h * k)); this.F.setSize(a, b); this.B.forEach((x, i) => x.setSize(Math.max(2, a >> i + 1), Math.max(2, b >> i + 1))); this.fire.u.steps.value = [20, 15, 11][this.q]; }
+  size(w, h) { this.W = w; this.H = h; this.S.setSize(w, h); const k = [1, .72, .5][this.q] * Math.min(.5, 1000 / w), a = Math.max(2, Math.round(w * k)), b = Math.max(2, Math.round(h * k)); this.F.setSize(a, b); const hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1); this.A.setSize(hw, hh); this.D.setSize(hw, hh); this.G.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); this.shade.uniforms.taps.value = [14, 9, 6][this.q]; this.B.forEach((x, i) => x.setSize(Math.max(2, a >> i + 1), Math.max(2, b >> i + 1))); this.fire.u.steps.value = [20, 15, 11][this.q]; }
   pass(m, to) { this.quad.material = m; this.R.setRenderTarget(to); this.R.render(this.w, this.cam); }
   draw(world, cam, list, t, rect) {
     const R = this.R, f = this.fire, u = f.u; R.setRenderTarget(this.S); R.render(world, cam); f.fill(list, cam); u.depth.value = this.S.depthTexture; u.res.value.set(this.F.width, this.F.height); u.nf.value.set(cam.near, cam.far, 0); u.time.value = t; const c = R.getClearColor(new T.Color()), a = R.getClearAlpha(); R.setClearColor(0, 0); R.setRenderTarget(this.F); R.render(f.w, cam); R.setClearColor(c, a);
+    const h = this.lens, q = this.shade.uniforms, tn = Math.tan(cam.fov * Math.PI / 360), l = this.last.uniforms; q.depth.value = this.S.depthTexture; q.nf.value.set(cam.near, cam.far); q.tn.value.set(tn * cam.aspect, tn); q.res.value.set(this.A.width, this.A.height); q.lens.value.set(h.focus, h.blur, h.ao); this.pass(this.shade, this.A);
+    if (h.blur > .02 && this.q < 2) { const k = this.bokeh.uniforms; k.s.value = this.S.texture; k.a.value = this.A.texture; k.asp.value = cam.aspect; this.pass(this.bokeh, this.D); }
     this.bright.uniforms.s.value = this.S.texture; this.bright.uniforms.f.value = this.F.texture; this.pass(this.bright, this.B[0]); const px = (m, x) => { m.uniforms.t.value = x.texture; m.uniforms.px.value.set(.5 / x.width, .5 / x.height); }; for (let i = 1; i < 6; i++) { px(this.down, this.B[i - 1]); this.pass(this.down, this.B[i]); }
+    if (h.ray.z > .01) { this.beam.uniforms.t.value = this.B[1].texture; this.beam.uniforms.ray.value.copy(h.ray); this.pass(this.beam, this.G); }
     R.autoClear = false; for (let i = 5; i > 0; i--) { px(this.up, this.B[i]); this.pass(this.up, this.B[i - 1]); } R.autoClear = true;
-    const l = this.last.uniforms; l.s.value = this.S.texture; l.f.value = this.F.texture; l.b.value = this.B[0].texture; l.hot.value = this.B[2].texture; l.asp.value = cam.aspect; l.time.value = t; R.setViewport(...rect); R.setScissor(...rect); R.setScissorTest(true); this.pass(this.last, null); R.setScissorTest(false);
+    l.depth.value = this.S.depthTexture; l.nf.value.copy(q.nf.value); l.lens.value.set(h.focus, h.blur); l.ao.value = this.A.texture; l.dof.value = h.blur > .02 && this.q < 2 ? this.D.texture : this.S.texture; l.beam.value = this.G.texture; l.ray.value = h.ray.z > .01 ? 1 : 0; l.px.value.set(1 / this.A.width, 1 / this.A.height); l.s.value = this.S.texture; l.f.value = this.F.texture; l.b.value = this.B[0].texture; l.hot.value = this.B[2].texture; l.asp.value = cam.aspect; l.time.value = t; R.setViewport(...rect); R.setScissor(...rect); R.setScissorTest(true); this.pass(this.last, null); R.setScissorTest(false);
   }
-  dispose() { this.S.depthTexture.dispose(); [this.S, this.F, ...this.B].forEach(x => x.dispose()); }
+  dispose() { this.S.depthTexture.dispose(); [this.S, this.F, this.A, this.D, this.G, ...this.B].forEach(x => x.dispose()); }
 }

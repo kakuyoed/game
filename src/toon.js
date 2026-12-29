@@ -2,8 +2,10 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 export const INK = '#14181f', U = { asp: { value: 16 / 9 }, fogC: { value: new T.Color() }, fn: { value: new T.Vector2(20, 80) } };
-const ramp = (() => { const n = 64, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, s = (a, b) => Math.min(1, Math.max(0, (x - a) / (b - a))), v = 255 * (.12 + .5 * s(-.12, -.04) + .38 * s(.3, .38)); d.set([v, v, v, 255], i * 4); } const t = new T.DataTexture(d, n, 1); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
-export const toon = (o = {}) => new T.MeshToonMaterial({ gradientMap: ramp, ...o });
+const ramp = (() => { const n = 64, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, s = (a, b) => Math.min(1, Math.max(0, (x - a) / (b - a))), q = (a, b) => { const u = s(a, b); return u * u * (3 - 2 * u); }, v = 255 * (.1 + .46 * q(-.3, .14) + .44 * q(.12, .72)); d.set([v, v, v, 255], i * 4); } const t = new T.DataTexture(d, n, 1); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
+/* viền sáng ở mép vật, cho thấy khối tròn */
+export const RIM = { value: new T.Color(.2, .2, .25) };
+export const toon = (o = {}) => { const m = new T.MeshToonMaterial({ gradientMap: ramp, ...o }); m.onBeforeCompile = s => { s.uniforms.rimC = RIM; s.fragmentShader = 'uniform vec3 rimC;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{vec3 N=normalize(vNormal);float k=1.-abs(dot(N,normalize(vViewPosition)));totalEmissiveRadiance+=rimC*pow(k,3.)*(.35+.65*smoothstep(-.3,.7,N.y))*(.25+diffuseColor.rgb);}'); }; m.customProgramCacheKey = () => 'toon'; return m; };
 const VC = toon({ vertexColors: true }), VC2 = toon({ vertexColors: true, side: T.DoubleSide });
 const inks = {}; export const ink = (w = 1, c = INK) => inks[w + c] = inks[w + c] || new T.ShaderMaterial({ side: T.BackSide, uniforms: { ...U, w: { value: w * .0052 }, c: { value: new T.Color(c) } }, vertexShader: `attribute vec3 sn;uniform float w,asp;uniform vec2 fn;varying float f;void main(){vec4 p=vec4(position,1.);vec3 n=sn;
 #ifdef USE_INSTANCING

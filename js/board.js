@@ -394,6 +394,7 @@
     };
     const steel = (w, a, b, c) => { const g = cx.createLinearGradient(0, -w, 0, w); g.addColorStop(0, a); g.addColorStop(.5, b); g.addColorStop(1, c); return g; };
     const poly = (p, f) => { cx.fillStyle = f; cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.closePath(); cx.fill(); cx.stroke(); };
+    const SP = CTC.SPRITES, sheet = SP && new Image(); if (sheet) sheet.src = SP.src;   // hình đạn 3D chụp sẵn (tools/dan.js); chưa nạp xong thì dùng hình vẽ bên dưới
     function sprite(q, x, y, a, z) {
       const A = ART[q.art], { L, w } = A, [hot, dark] = q.c; cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(z, z); cx.strokeStyle = '#14181f'; cx.lineWidth = .9; cx.lineJoin = 'round';
       const both = f => { f(1); cx.scale(1, -1); f(-1); cx.scale(1, -1); };
@@ -402,6 +403,12 @@
         cx.fillStyle = fill; cx.beginPath(); cx.moveTo(-L, -w); cx.lineTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.lineTo(-L, w); cx.closePath(); cx.fill(); cx.stroke();
         cx.fillStyle = nose; cx.beginPath(); cx.moveTo(L * tip, -w); cx.quadraticCurveTo(L * .85, -w * .75, L, 0); cx.quadraticCurveTo(L * .85, w * .75, L * tip, w); cx.closePath(); cx.fill();
       };
+      const at = sheet && sheet.complete && sheet.naturalWidth ? SP.ids.indexOf(q.id) : -1;
+      if (at >= 0) {
+        const n = at + (q.team === 'b' ? SP.ids.length : 0), [len, wide] = SP.fit[q.id], sky = q.art === 'meteor', k = (sky ? w * 2.5 : L * 2.35) / len, W2 = wide * k, H2 = W2 * SP.h / SP.w; if (sky) cx.rotate(clock() / 260 + q.seed);
+        if (A.fl) { jet(-L * 1.02, 0, w * .75, L * A.fl * rnd(1, 1.6)); if (q.art === 'heavy') both(() => jet(-L * .95, w * 1.35, w * .3, L * rnd(.5, .8))); }
+        cx.imageSmoothingQuality = 'high'; cx.drawImage(sheet, n % SP.cols * SP.w, Math.floor(n / SP.cols) * SP.h, SP.w, SP.h, -W2 / 2, -H2 / 2, W2, H2); cx.restore(); return;
+      }
       if (q.art === 'meteor') {   // tảng đá nứt nẻ rực lửa, vừa bay vừa xoay
         cx.rotate(clock() / 260 + q.seed); const R0 = M.rng(Math.floor(q.seed * 99)), pts = Array.from({ length: 11 }, (_, i) => { const a2 = i / 11 * 6.283, d = w * (.78 + R0() * .4); return [Math.cos(a2) * d, Math.sin(a2) * d]; });
         const g = cx.createRadialGradient(w * .3, 0, 1, 0, 0, w * 1.2); g.addColorStop(0, '#8a5a3c'); g.addColorStop(.6, '#4a3026'); g.addColorStop(1, '#ff7a1a'); poly(pts, g);
@@ -581,7 +588,7 @@
         const a = mid(g[0]), z = mid(g[g.length - 1]), e = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], src = mid(l.from[i]);
         const dx = e[0] - src[0], side = dx < 0 ? -1 : 1, bow = Math.abs(dx) < 60 ? 70 * side : 0, dur = ((big ? 2100 : 1500) + Math.hypot(dx, e[1] - src[1]) * 1.3) * ART[w.art].sp;
         last = Math.max(last, i * gap + dur + (big ? 900 : 0));
-        return { seed: Math.random() * 50, pad: !rain, s: src, e, m: [src[0] + dx * .5 + bow, (src[1] + e[1]) / 2 - 62], cells: g, big, art: w.art, c: col, t0: t0 + i * gap, dur, job };
+        return { seed: Math.random() * 50, pad: !rain, s: src, e, m: [src[0] + dx * .5 + bow, (src[1] + e[1]) / 2 - 62], cells: g, big, art: w.art, id: l.weapon, team: l.team, c: col, t0: t0 + i * gap, dur, job };
       });
       if (rain) {   // mỗi quả rời trực thăng khi máy bay ngang qua cột mục tiêu
         const d = s.cfg.depth * C, y = l.team === 'a' ? d + C + d * .45 : d * .45, dur = 6200, x0 = -100, x1 = W + 110;
