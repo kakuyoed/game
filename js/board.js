@@ -309,10 +309,14 @@
       if (!fx) add(10, () => blob({ t: 'hot', x, y, ...spray(8, 52, 14), wind: 8, r: rnd(5, 10), life: rnd(.8, 1.5), c: SOOT }));
       add(16, () => ({ t: 'spark', x, y, ...spray(60, 180, 40), g: 170, r: rnd(.9, 1.7), life: rnd(.4, 1) })); chunks(x, y, 5, 80, '#3a2a22');
     }
-    /* Đồng hồ riêng của bản đồ: đứng lại lúc cắt sang phim, hết phim thì chạy tiếp đúng chỗ cũ */
-    let skew = 0, held = 0, tasks = new Set(); const clock = () => held || performance.now() - skew;
-    const arm = q => { q.id = setTimeout(() => { tasks.delete(q); q.fn(); }, Math.max(0, q.at - clock())); }, later = (fn, ms) => { const q = { fn, at: clock() + ms }; tasks.add(q); if (!held) arm(q); };
-    const hold = () => { if (held) return; held = clock(); tasks.forEach(q => clearTimeout(q.id)); }, release = () => { if (!held) return; skew = performance.now() - held; held = 0; tasks.forEach(arm); prev = clock(); if (!raf) raf = requestAnimationFrame(frame); };
+    /* Đồng hồ riêng của bản đồ: chạy chậm lại rồi đứng hẳn lúc chuyển sang phim, hết phim thì chạy tiếp đúng chỗ cũ */
+    let base = 0, ref = 0, rate = 1, cam = null; const tasks = new Set(), clock = () => base + (performance.now() - ref) * rate;
+    const arm = q => { clearTimeout(q.id); if (rate) q.id = setTimeout(() => { tasks.delete(q); q.fn(); }, Math.max(0, (q.at - clock()) / rate)); }, later = (fn, ms) => { const q = { fn, at: clock() + ms }; tasks.add(q); arm(q); };
+    const tempo = r => { base = clock(); ref = performance.now(); rate = r; tasks.forEach(arm); }, wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    /* Máy quay: zoom vào chỗ sắp trúng (kèm quay chậm), hết phim thì lùi ra. Cửa sổ bị che thì khung hình không chạy, nên có hẹn giờ dự phòng */
+    const DIVE = 700, SLOWED = DIVE * .56, ZOOM = 1.7;
+    function move(c, out, end) { const m = cam = { x: c[0] * C + 10, y: c[1] * C + 10, out, t0: performance.now(), dur: out ? 950 : DIVE }; m.end = () => { if (cam !== m || m.over) return; m.over = true; clearTimeout(m.id); end(); }; m.id = setTimeout(m.end, m.dur + 160); host.parentElement.style.overflow = 'hidden'; tempo(out ? .4 : .56); wake(); }
+    function level() { if (cam) clearTimeout(cam.id); cam = null; host.parentElement.style.overflow = ''; host.style.transform = ''; if (rate !== 1) tempo(1); }
     function land1(q) {
       const nuke = q.art === 'nuke' || q.art === 'mega'; eye = q.e;
       if (q.mark) { q.mark.hit = clock(); sound.boom(false); blast(q.e); q.cells.forEach(c => { if (busy === q.job) strike(c, false, true); }); return; }
@@ -461,7 +465,8 @@
       if (now % 700 < 170) for (const [a, b] of jet ? [[-32, -82], [-32, 82]] : [[4, -18], [-62, 0]]) glow(...pt(a, b), 13, 1);   // đèn hiệu nháy
     }
     function frame(now) {
-      if (held) { raf = 0; return; } now = Math.max(prev, now - skew);
+      if (!rate) { raf = 0; return; } const real = now; now = Math.max(prev, base + (real - ref) * rate); let zoom = 1;
+      if (cam) { const u = Math.max(0, Math.min(1, (real - cam.t0) / cam.dur)), e = u * u * (3 - 2 * u); zoom = 1 + ZOOM * (cam.out ? 1 - e : e * e * .35 + e * .65); tempo(cam.out ? .4 + .6 * Math.min(1, u * 1.7) : 1 - .88 * e); if (u >= 1) queueMicrotask(cam.end); }
       cx = ground2; cx.globalAlpha = 1; snap(now);
       const act = heli || gas.length || falls.length || rockets.length || shake > .2; if (!act && now - prev < 30) { raf = requestAnimationFrame(frame); return; }   // chỉ còn đám cháy thì vẽ thưa cho nhẹ máy
       const dt = Math.min(.05, (now - prev) / 1000 || .016); prev = now; const k = size();
@@ -469,8 +474,8 @@
       if (act) { slow += ((now - last0) - slow) * .06; Q = Math.max(.4, Math.min(1, Q + (slow > 30 ? -.02 : slow < 21 ? .01 : 0))); if (slow > 38 && !CTC.fxForce) { if (!low) { low = true; slow = 25; } else if (fx && slow > 45) { fx.kill(); fx = null; } } } else slow = Math.min(slow, 25); last0 = now;   // máy yếu thì tự bớt hạt
       punch *= Math.pow(.004, dt); hell += ((busy && busy.hell ? 1 : 0) - hell) * Math.min(1, dt * 2.5); dusk += ((busy && !calm ? .42 + hell * .16 : 0) - dusk) * Math.min(1, dt * 3.2);
       shake *= Math.pow(.02, dt); const sx = shake > .2 ? rnd(-shake, shake) : 0, sy = shake > .2 ? rnd(-shake, shake) : 0;
-      host.style.transformOrigin = punch > .001 ? `${((eye[0] + PX) / (W + PX) * 100).toFixed(1)}% ${((eye[1] + PY) / (H + PY) * 100).toFixed(1)}%` : '';
-      host.style.transform = shake > .2 || punch > .001 ? `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${(1 + (calm ? 0 : punch)).toFixed(4)})` : '';
+      const eye1 = cam ? [cam.x, cam.y] : eye; host.style.transformOrigin = punch > .001 || cam ? `${((eye1[0] + PX) / (W + PX) * 100).toFixed(1)}% ${((eye1[1] + PY) / (H + PY) * 100).toFixed(1)}%` : '';
+      host.style.transform = shake > .2 || punch > .001 || cam ? `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${((1 + (calm ? 0 : punch)) * zoom).toFixed(4)})` : '';
       cx.setTransform(k, 0, 0, k, PX * k, PY * k);
       if (dusk > .01) { cx.fillStyle = `rgba(${Math.round(9 + hell * 51)},${Math.round(13 - hell * 8)},${Math.round(38 - hell * 30)},${dusk.toFixed(3)})`; cx.fillRect(0, 0, W, H); }   // trời sập tối khi giao tranh
       for (const p of parts) if (p.age >= 0) { const u = p.age / p.life; if (p.t === 'light') glow(p.x, p.y, p.r * (.75 + .25 * u), (1 - u) * (1 - u) * (.45 + dusk) * rnd(.88, 1) * (fx ? .45 : 1)); else if (p.t === 'wave' && u < 1) { const r = p.r * (1 - Math.pow(1 - u, 2.4)), g = cx.createRadialGradient(p.x, p.y, r * .55, p.x, p.y, r); g.addColorStop(0, `rgba(${DUST},0)`); g.addColorStop(.75, `rgba(${DUST},${.5 * (1 - u)})`); g.addColorStop(.93, `rgba(255,240,214,${.6 * (1 - u)})`); g.addColorStop(1, `rgba(${DUST},0)`); cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, r, 0, 6.3); cx.fill(); } }
@@ -545,13 +550,13 @@
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
       cx = ground2; parts = parts.filter(p => p.age < p.life);
-      if (heli || busy || fx || gas.length || dusk > .01 || falls.length || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
+      if (heli || busy || cam || fx || gas.length || dusk > .01 || falls.length || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
       else { raf = 0; sky2.setTransform(1, 0, 0, 1, 0, 0); sky2.clearRect(0, 0, tv.width, tv.height); host.style.transform = ''; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); }
     }
 
     this.busy = () => !!busy;
     this.falling = () => falls.length;
-    this.stop = () => { if (busy) busy.end(); tasks.forEach(q => clearTimeout(q.id)); tasks.clear(); release(); rockets = []; heli = null; parts = []; gas = []; if (fx && fx.wipe) fx.wipe(); burn = []; falls = []; };
+    this.stop = () => { if (busy) busy.end(); tasks.forEach(q => clearTimeout(q.id)); tasks.clear(); level(); rockets = []; heli = null; parts = []; gas = []; if (fx && fx.wipe) fx.wipe(); burn = []; falls = []; };
     this.update = (s, o) => {
       S = s; opt = o || opt;
       const key = s.seed + '|' + s.cfg.cols + '|' + s.cfg.depth + '|' + s.cfg.randomMap;
@@ -562,12 +567,12 @@
         if (!svg.querySelector('defs')) svg.insertAdjacentHTML('afterbegin', DEFS);
         set('land', ground(s)); if (!calm) s.buildings.forEach(tile);
       }
-      paint(); aim(); if ((burn.length || fx) && !calm && !raf && !held) { prev = clock(); raf = requestAnimationFrame(frame); }
+      paint(); aim(); if ((burn.length || fx) && !calm && !raf && rate) { prev = clock(); raf = requestAnimationFrame(frame); }
     };
     // Phát hoạt cảnh của s.last. Khi mọi viên đã chạm đất thì gọi done().
     const ULT = ['rain', 'p66', 'arrow', 'doom', 'cannon'];   // siêu phẩm: có màn giới thiệu trước khi bắn
     this.play = (s, o, done) => {
-      if (busy) busy.end(); release();
+      if (busy) busy.end(); level();
       const l = s.last, w = CTC.WEAPONS[l.weapon], ult = ULT.includes(l.weapon) && !calm ? 1500 : 0, big = !!w.w, rain = w.type === 'rain', carpet = w.type === 'random' && w.art === 'bomb', job = busy = {};
       pend = new Map(l.cells.map(c => [M.key(c), l.hits.some(h => M.key(h) === M.key(c)) ? 1 : 0]));
       const col = l.team === 'a' ? ['#1f5fe0', '#123f9e'] : ['#e02f2f', '#941616'], mid = c => [c[0] * C + 10, c[1] * C + 10];
@@ -602,7 +607,11 @@
       // Viên đạn sắp trúng người: dừng hình lúc còn đang bay, giao cho bên ngoài chiếu phim, chiếu xong mới cho chạm đất
       if (l.killed.length && o.cut) {
         const land = q => q.t0 + q.dur, tKill = l.killed.map(id => { const u = s.units.find(x => x.id === id), own = u && u.cell && rockets.find(q => q.cells.some(c => M.key(c) === M.key(u.cell))); if (s.cfg.death === 'cell' && own) return own; return rockets.filter(q => q.cells.some(c => { const h = M.at(s, c); return h && u && h.id === u.bid; })).sort((a, b) => land(b) - land(a))[0]; }).filter(Boolean).sort((a, b) => land(a) - land(b))[0];
-        if (tKill) later(() => { if (busy !== job || over) return; hold(); o.cut(shown => { if (busy !== job) return; job.quiet = shown; release(); }); }, land(tKill) - tKill.dur * .16 - clock());
+if (tKill) {
+          const goal = tKill.cells.find(c => l.killed.some(id => { const u = s.units.find(x => x.id === id), h = M.at(s, c); return u && (M.key(u.cell || []) === M.key(c) || h && h.id === u.bid); })) || tKill.cells[0];
+          const cut = () => { if (busy !== job || over) return; tempo(0); o.cut(shown => { if (busy !== job) return; job.quiet = shown; if (o.dive && shown) { sound.dive(true); move(goal, true, level); } else level(); wake(); }, goal); };
+          later(() => { if (busy !== job || over) return; if (o.dive) { sound.dive(); move(goal, false, cut); } else later(cut, SLOWED); }, land(tKill) - tKill.dur * .14 - SLOWED - clock());
+        }
       }
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
       later(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : carpet ? 2800 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
@@ -652,6 +661,7 @@
     this.collapse = z => { noise(1.9, 520, 45, .75); tone(34, 1.5, .5, .4, 'sine'); for (let i = 0; i < 5 + z * 2; i++) setTimeout(() => noise(.12 + Math.random() * .2, 900 + Math.random() * 1800, 120, .28), 350 + Math.random() * 1100); };
     this.whistle = (d, big) => { if (!this.on || !ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(big ? 1300 : 1700 + Math.random() * 400, t); o.frequency.exponentialRampToValueAtTime(big ? 260 : 520, t + d); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(big ? .22 : .07, t + d * .85); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); };
     this.jet = d => { if (!this.on || !ac || ac.state !== 'running') return; const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), v = b.getChannelData(0); for (let i = 0; i < n; i++) v[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1500, t + d * .45); f.frequency.linearRampToValueAtTime(180, t + d); g.gain.setValueAtTime(.01, t); g.gain.linearRampToValueAtTime(.65, t + d * .48); g.gain.linearRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(out); s.start(); };
+    this.dive = out => { noise(out ? .8 : .75, out ? 2600 : 240, out ? 160 : 3600, .2); tone(out ? 90 : 58, .8, .28, 0, 'sine'); };   // vút vào, vút ra lúc chuyển cảnh
     this.roar = d => { noise(d, 180, 1500, .3); };
     // Còi báo động: hú lên xuống khớp với nhịp chớp đỏ, kèm tiếng trầm rền
     this.ult = () => { if (!this.on || !ac || ac.state !== 'running') return; const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.26, t + .06); g.gain.setValueAtTime(.26, t + 1.25); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); f.connect(g).connect(out); for (const det of [0, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(420, t); for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(760, t + i * .5 + .25); o.frequency.linearRampToValueAtTime(420, t + i * .5 + .5); } o.connect(f); o.start(t); o.stop(t + 1.5); } tone(48, 1.5, .5, 0, 'sine'); };

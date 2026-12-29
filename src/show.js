@@ -19,21 +19,26 @@ export class Show {
     cells(n).forEach(([x, y, w, h], i) => { const s = this.on[i]; if (!s) return; const X = Math.round(g / 2 + x * (W - g) + g / 2), Y = Math.round(g / 2 + y * (H - g) + g / 2), w1 = Math.round((W - g) * w - g), h1 = Math.round((H - g) * h - g), a = Math.round(w1 * k), b = Math.round(h1 * k), id = a + 'x' + b; Object.assign(s.host.style, { left: X + 'px', top: Y + 'px', width: w1 + 'px', height: h1 + 'px' }); let p = this.posts.get(id); if (!p) { p = new Post(this.R); p.q = this.q; p.size(a, b); this.posts.set(id, p); } use.add(id); s.post = p; s.rect = [X, H - Y - h1, w1, h1]; s.size(); });
     for (const [id, p] of this.posts) if (!use.has(id)) { p.dispose(); this.posts.delete(id); }
   }
-  setup(o) {
-    this.stop(); const G = o.groups.map((u, i) => ({ u: [...u].sort((a, b) => !!b.leader - !!a.leader), i })).sort((a, b) => !!b.u[0].leader - !!a.u[0].leader || b.u.length - a.u.length).slice(0, 8), used = new Set(), seen = {}, many = G.length > 1; while (this.pool.length < G.length) { const d = document.createElement('div'); this.host.insertBefore(d, this.veil); this.pool.push(new Scene(d, { R: this.R })); }
+  setup(o) { for (const _ of this.steps(o)); }
+  *steps(o) {   // dựng từng ô một, để dựng ngầm mà bản đồ vẫn chạy
+    this.halt(); const G = o.groups.map((u, i) => ({ u: [...u].sort((a, b) => !!b.leader - !!a.leader), i })).sort((a, b) => !!b.u[0].leader - !!a.u[0].leader || b.u.length - a.u.length).slice(0, 8), used = new Set(), seen = {}, many = G.length > 1; while (this.pool.length < G.length) { const d = document.createElement('div'); this.host.insertBefore(d, this.veil); this.pool.push(new Scene(d, { R: this.R })); }
     this.pool.forEach((s, i) => { s.host.hidden = i >= G.length; if (i >= G.length) s.clear(); }); this.on = this.pool.slice(0, G.length); this.layout(); this.host.classList.toggle('many', many);
     // mỗi ô một bầu trời và gương mặt khác nhau; các vụ nổ lệch nhau chút cho dồn dập
-    this.at = []; this.len = 0; G.forEach(({ u }, i) => { const k = o.film || pickFilm(u), n = seen[k] = (seen[k] || 0) + 1, sky = [FILMS[k].sky, 'night', 'dusk', 'storm', 'day', 'dawn'].find(x => !used.has(x)) || FILMS[k].sky; used.add(sky); const s = this.on[i]; s.free = many; s.setup({ team: o.team, units: u, left: o.left, film: k, sky, alt: n - 1 }); this.at[i] = i * .27; this.len = Math.max(this.len, this.at[i] + s.cut.end); }); this.t = 0;
+    this.at = []; this.len = 0; for (const [i, { u }] of G.entries()) { const k = o.film || pickFilm(u), n = seen[k] = (seen[k] || 0) + 1, sky = [FILMS[k].sky, 'night', 'dusk', 'storm', 'day', 'dawn'].find(x => !used.has(x)) || FILMS[k].sky; used.add(sky); const s = this.on[i]; s.free = many; s.setup({ team: o.team, units: u, left: o.left, film: k, sky, alt: n - 1 }); s.alt = i; this.at[i] = i * .27; this.len = Math.max(this.len, this.at[i] + s.cut.end); yield; } this.t = 0;
   }
   seek(t) { this.t = t; this.on.forEach((s, i) => s.seek(Math.max(0, t - this.at[i]))); this.veil.style.opacity = this.on.length > 1 ? clamp((t - this.len + .45) / .4) : 0; }
   sync() { const g = this.R.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); }   // đợi máy vẽ xong
-  warm() { const seen = new Set(); for (const s of this.on) { const C = s.cut, k = s.F.key; for (const t of seen.has(k) ? [C.hit + .8] : [0, C.sky + .1, C.hit + .8, C.relic + 1.6]) { s.seek(t); this.sync(); } seen.add(k); } this.seek(0); }   // nạp sẵn, để lúc phát không khựng
+  warm() { for (const _ of this.heat()); }
+  *heat() { const seen = new Set(); for (const s of this.on) { const C = s.cut, k = s.F.key; for (const t of seen.has(k) ? [C.hit + .8] : [0, C.sky + .1, C.hit + .8, C.relic + 1.6]) { s.seek(t); this.sync(); yield; } seen.add(k); } this.seek(0); }   // nạp sẵn, để lúc phát không khựng
   prime() { this.setup({ team: 'a', left: 1, groups: [[{ name: ' ' }]] }); this.warm(); this.t = null; }
-  play(o, done, sound) {   // đồng hồ chỉ chạy từ khung hình đầu tiên, nên máy dựng lâu cũng không mất đoạn đầu
-    this.setup(o); this.warm(); let s = 0, p = 0, slow = 0; const go = () => {
-      if (!s) { this.seek(0); this.sync(); s = performance.now(); if (sound) this.hush = this.on.slice(0, 4).map((x, i, l) => score(sound.ac, sound.out, x.cut, x.F.key, this.at[i], .8 / Math.sqrt(l.length))); this.raf = requestAnimationFrame(go); return; }
+  *make(o) { yield* this.steps(o); yield* this.heat(); }
+  prepare(o) { this.stop(); const job = this.job = { o, it: this.make(o) }, go = () => { if (this.job !== job || job.done) return; try { job.done = job.it.next().done; } catch (e) { this.job = null; return; } if (!job.done) job.id = setTimeout(() => requestAnimationFrame(go), 24); }; job.id = setTimeout(go, 30); }
+  play(o, done, sound, begin) {   // đồng hồ chỉ chạy từ khung hình đầu tiên, nên máy dựng lâu cũng không mất đoạn đầu
+    const j = this.job; if (j && j.o === o) { clearTimeout(j.id); if (!j.done) for (const _ of j.it); this.job = null; this.halt(); } else { this.setup(o); this.warm(); } let s = 0, p = 0, slow = 0; const go = () => {
+      if (!s) { this.seek(0); this.sync(); if (begin) begin(); s = performance.now(); if (sound) this.hush = this.on.slice(0, 4).map((x, i, l) => score(sound.ac, sound.out, x.cut, x.F.key, this.at[i], .8 / Math.sqrt(l.length), x.men.length, x.alt)); this.raf = requestAnimationFrame(go); return; }
       const t = (performance.now() - s) / 1000; this.seek(t); if (p && t - p > .03) { if (++slow > 14 && this.q < 2) { slow = 0; this.q++; for (const x of this.posts.values()) { x.q = this.q; x.size(x.W, x.H); } } } else slow = Math.max(0, slow - .5); p = t;   // máy yếu thì tự giảm độ mịn của khói
       if (t >= this.len) { this.raf = 0; if (done) done(); } else this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go);
   }
-  stop() { if (this.hush) { this.hush.forEach(f => f()); this.hush = null; } if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; }
+  stop() { if (this.job) { clearTimeout(this.job.id); this.job = null; } this.halt(); }
+  halt() { if (this.hush) { this.hush.forEach(f => f()); this.hush = null; } if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; }
 }

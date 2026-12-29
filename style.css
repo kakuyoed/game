@@ -164,5 +164,6 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}#fans{display:grid;gap
 .names .err:empty{display:none}
 
 /* Màn phim */
-.film{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--ink)}#screen{width:100%;height:min(100dvh,75vw)}
+.film{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--ink)}@property --r{syntax:'<percentage>';inherits:false;initial-value:118%}.film.iris{-webkit-mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#000 calc(var(--r) - 18%),#0000 var(--r));mask:radial-gradient(circle at var(--x,50%) var(--y,50%),#000 calc(var(--r) - 18%),#0000 var(--r))}.film.bye{pointer-events:none}.film.bye #f-skip{opacity:0}.film{overflow:hidden}
+#screen{width:100%;height:min(100dvh,75vw)}
 #f-skip{position:absolute;right:16px;bottom:16px;min-height:46px;border:0;border-radius:9px;padding:8px 20px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 0 0 2px #fff}

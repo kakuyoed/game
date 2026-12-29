@@ -57,18 +57,25 @@
   const isBusy = () => board.busy() || !!film;
   const screen = () => show || (show = new CTC.Show($('screen')));
   const up = body => { link.send(body); if (window.opener) try { window.opener.postMessage({ tag: 'cong-thanh-chien', body }, '*'); } catch (e) { /* cửa sổ MC đã đóng */ } };
-  const stopFilm = () => { if (!film) return; const f = film; film = null; clearTimeout(f.timer); if (show) show.stop(); $('film').hidden = true; lootRun('play'); };
+  let reel = null, wipe = null, remote = false;   // remote: phát bắn này do màn chiếu chiếu phim, chốt lúc bắn
+  // Mở phim ra từ đúng ngôi nhà sắp trúng, hết phim thì khép về chỗ đó
+  const iris = (out, cell, end) => { const b = $('film'), p = cell && board.spot(cell); if (wipe) wipe.cancel(); if (p) { b.style.setProperty('--x', p.x + 'px'); b.style.setProperty('--y', p.y + 'px'); } b.classList.add('iris'); const a = wipe = b.animate([{ '--r': '0%' }, { '--r': '118%' }], { duration: out ? 560 : 720, easing: out ? 'cubic-bezier(.5,0,.6,1)' : 'cubic-bezier(.45,0,.3,1)', direction: out ? 'reverse' : 'normal', fill: 'both' }), fin = () => { if (wipe !== a) return; wipe = null; a.cancel(); b.classList.remove('iris'); if (end) end(); }; a.onfinish = fin; setTimeout(fin, 1000); };
+  const hideFilm = () => { if (wipe) { wipe.cancel(); wipe = null; } const b = $('film'); b.classList.remove('iris', 'bye'); b.hidden = true; b.style.visibility = ''; };
+  const stopFilm = soft => { const f = film; film = null; reel = null; if (f) { clearTimeout(f.timer); lootRun('play'); } if (show) show.stop(); if (soft && f && !f.far && $('film').style.visibility !== 'hidden') { $('film').classList.add('bye'); iris(true, null, hideFilm); } else hideFilm(); };
+  const cast = l => { const by = new Map(); for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (u) by.set(u.bid || id, [...(by.get(u.bid || id) || []), { name: u.name, leader: u.type === 'leader' }]); } return [...by.values()]; };
+  const afar = () => !PROJ && Date.now() - projAt < 5000, plays = l => l.killed.length && S.cfg.film !== false && !calm && CTC.Show && !remote;
+  // Dựng phim ngầm từ lúc đạn rời bệ, tới lúc chuyển cảnh là có liền
+  function readyFilm(l) { try { const foe = l.team === 'a' ? 'b' : 'a', b = $('film'); hideFilm(); b.style.visibility = 'hidden'; b.hidden = false; reel = { seq: l.seq, o: { team: foe, left: R.alive(S, foe).length, groups: cast(l) } }; screen().prepare(reel.o); } catch (e) { console.warn('Không dựng được phim:', e.message); reel = null; hideFilm(); } }
   const lootRun = k => document.querySelectorAll('.loot').forEach(e => e.getAnimations().forEach(a => a[k]()));   // thẻ kỹ năng đang bay cũng dừng theo
-  function playFilm(l, done) {
-    const by = new Map(); for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (u) by.set(u.bid || id, [...(by.get(u.bid || id) || []), { name: u.name, leader: u.type === 'leader' }]); }
-    const far = !PROJ && Date.now() - projAt < 5000;
-    if (!by.size || S.cfg.film === false || skipped === l.seq || far && ended === l.seq || !far && (calm || !CTC.Show)) { if (PROJ) up({ film: 'end', seq: l.seq }); done(false); return; }
-    const foe = l.team === 'a' ? 'b' : 'a', f = film = { seq: l.seq, far, names: [...by.values()].flat().map(u => u.name) };
-    f.end = () => { if (film !== f) return; stopFilm(); if (PROJ) up({ film: 'end', seq: f.seq }); done(true); render(); };
+  function playFilm(l, done, cell) {
+    const by = cast(l), far = remote;
+    if (!by.length || S.cfg.film === false || skipped === l.seq || far && ended === l.seq || !far && (calm || !CTC.Show)) { if (PROJ) up({ film: 'end', seq: l.seq }); done(false); return; }
+    const f = film = { seq: l.seq, far, names: by.flat().map(u => u.name) };
+    f.end = () => { if (film !== f) return; stopFilm(true); if (PROJ) up({ film: 'end', seq: f.seq }); done(true); render(); };
     lootRun('pause'); render();
     if (f.far) { f.timer = setTimeout(f.end, 30000); return; }   // phòng khi màn chiếu bị đóng giữa chừng
-    const box = $('film'); box.style.visibility = 'hidden'; box.hidden = false;   // giữ hình quả đạn đang bay cho tới khi phim sẵn sàng
-    f.timer = setTimeout(() => { if (film !== f) return; try { screen().play({ team: foe, left: R.alive(S, foe).length, groups: [...by.values()] }, f.end, sound.line()); box.style.visibility = ''; $('screen').animate([{ filter: 'brightness(4)' }, { filter: 'none' }], 260); f.timer = setTimeout(f.end, 28000); } catch (e) { console.warn('Không chiếu được phim:', e.message); box.style.visibility = ''; f.end(); } }, 40);
+    const box = $('film'); if (!reel || reel.seq !== l.seq) readyFilm(l);
+    f.timer = setTimeout(() => { if (film !== f) return; try { screen().play(reel.o, f.end, sound.line(), () => { box.style.visibility = ''; iris(false, cell); $('screen').animate([{ transform: 'scale(1.3)', filter: 'brightness(1.7)' }, { transform: 'none', filter: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' }); }); f.timer = setTimeout(f.end, 28000); } catch (e) { console.warn('Không chiếu được phim:', e.message); hideFilm(); f.end(); } }, 0);
   }
   const skipFilm = () => { if (PROJ || !film) return; skipped = film.seq; if (film.far) link.send({ film: 'skip', seq: film.seq }); film.end(); };
   $('f-skip').onclick = skipFilm;
@@ -78,8 +85,8 @@
     sound.on = soundOn && (PROJ || Date.now() - projAt > 5000);   // có màn chiếu thì chỉ màn chiếu phát tiếng
     if (old && n.q && old.q && n.q.n === old.q.n) { if (n.q.out.length > old.q.out.length) sound.bad(); else if (n.q.winner && !old.q.winner) sound.good(); }
     if (old && old.seed === n.seed && n.last && n.last.seq === (old.last ? old.last.seq : 0) + 1) {
-      view = old; $('say').hidden = true;
-      board.cross(null); board.play(S, { ...opts(), cut: go => { if (S === n) playFilm(n.last, go); else go(false); } }, () => { view = null; if (S === n) { if (S.phase === 'over') sound.win(); else report(S.last); } render(); });
+      view = old; remote = afar(); $('say').hidden = true;
+      board.cross(null); board.play(S, { ...opts(), dive: !!plays(n.last), cut: (go, cell) => { if (S === n) playFilm(n.last, go, cell); else go(false); } }, () => { view = null; if (!film && !wipe) hideFilm(); if (S === n) { if (S.phase === 'over') sound.win(); else report(S.last); } render(); }); if (plays(n.last)) readyFilm(n.last);
     } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; document.querySelectorAll('.loot').forEach(e => e.remove()); }
     render(); if (S.phase === 'battle') prime();
   }

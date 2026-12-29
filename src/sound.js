@@ -1,5 +1,32 @@
+/* Giọng lính: dây thanh (răng cưa, hơi rung) cộng hơi thở, đi qua ba dải cộng hưởng của miệng nên nghe ra "á", "ơ", "hu". Mỗi người một tông */
+const MOUTH = { a: [880, 1350, 2800], o: [560, 980, 2600], u: [370, 820, 2500], e: [600, 1850, 2700] }, WHO = [{ k: 1, s: 1.12 }, { k: 1.26, s: 1.22 }, { k: .8, s: 1 }, { k: 1.12, s: 1.17 }], KING = { k: .74, s: .95 };
+function shout(ac, out, T0, C, kind, men, alt, all) {
+  const near = ac.createGain(), echo = ac.createDelay(.5), wet = ac.createGain(), far = ac.createBiquadFilter(); near.gain.value = 1.9; near.connect(out); near.connect(echo); echo.delayTime.value = .085; wet.gain.value = .22; echo.connect(wet).connect(out); far.type = 'lowpass'; far.frequency.setValueAtTime(900, T0 + C.sky); far.frequency.exponentialRampToValueAtTime(4200, T0 + C.hit); far.connect(near);
+  const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // p: cao độ theo thời gian [phần, Hz]; v: khẩu hình [phần, nguyên âm]; g: độ to
+  const say = (w, at, len, { p, v = [[0, 'a']], g = .5, air = .25, vib = 9, att = .04, hold = .6, to = near }) => {
+    const t = T0 + Math.max(0, at), e = ac.createGain(), mix = ac.createGain(), br = ac.createGain(), wob = ac.createOscillator(), dep = ac.createGain(), shake = ac.createBufferSource(), slow = ac.createBiquadFilter(), sd = ac.createGain(), n = ac.createBufferSource(), stop = t + len + .03;
+    e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(g, t + att); e.gain.setValueAtTime(g, t + Math.max(att, len * hold)); e.gain.exponentialRampToValueAtTime(.0008, t + len); e.connect(to);
+    wob.frequency.value = 6.4 + w.k; dep.gain.value = vib * w.k; wob.connect(dep); shake.buffer = n.buffer = buf; shake.loop = n.loop = true; slow.type = 'lowpass'; slow.frequency.value = 40; sd.gain.value = 130 * w.k; shake.connect(slow).connect(sd); mix.gain.value = .5; br.gain.value = air; n.connect(br).connect(mix);
+    for (const det of [-9, 8]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; p.forEach(([u, f], i) => o.frequency[i ? 'exponentialRampToValueAtTime' : 'setValueAtTime'](f * w.k, t + u * len)); dep.connect(o.frequency); sd.connect(o.frequency); o.connect(mix); o.start(t); o.stop(stop); all.push(o); }
+    [[4.5, 1.5], [7, 1.15], [8, .7]].forEach(([q, a], j) => { const b = ac.createBiquadFilter(), k = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; v.forEach(([u, m], i) => b.frequency[i ? 'exponentialRampToValueAtTime' : 'setValueAtTime'](MOUTH[m][j] * w.s, t + u * len)); k.gain.value = a; mix.connect(b).connect(k).connect(e); });
+    for (const x of [wob, shake, n]) { x.start(t, ...(x === wob ? [] : [Math.random() * .9])); x.stop(stop); all.push(x); } };
+  const r = (a, b) => a + Math.random() * (b - a), who = i => kind === 'king' ? KING : WHO[(alt + i) % 4], each = f => { for (let i = 0; i < Math.min(men, 4); i++) f(who(i), i); }, m = 1 / Math.sqrt(Math.min(men, 4));
+  const gasp = (w, t) => say(w, t, .34, { p: [[0, 250], [.35, 470], [1, 400]], v: [[0, 'o'], [.3, 'a']], g: .5 * m, air: .9, vib: 0, att: .015, hold: .4 });   // "Hả!"
+  const yell = (w, t, len, g = .8, to) => say(w, t, len, { p: [[0, 300], [Math.min(.3, .1 / len), 540], [.45, 610], [.8, 540], [1, 350]], v: [[0, 'o'], [Math.min(.3, .09 / len), 'a'], [.8, 'a'], [1, 'o']], g: g * m, air: .3, vib: 16, hold: .72, to });   // "Áááá!"
+  const sob = (w, t, end, g = .5) => { for (let i = 0; t < end - .1; t += .25 + r(-.02, .03), i++) { if (i % 4 === 3) { say(w, t, .2, { p: [[0, 300], [1, 420]], v: [[0, 'e']], g: .16 * m, air: 4, vib: 0, att: .1, hold: .7 }); continue; } say(w, t, .21, { p: [[0, 470 - (i % 4) * 34], [1, 350 - (i % 4) * 26]], v: [[0, 'u'], [.4, 'o'], [1, 'u']], g: g * m, air: .7, vib: 14, att: .02, hold: .35 }); } };   // "hu hu hu", hít mũi
+  if (kind === 'squad') each((w, i) => { for (let t = .12 + i * .21; t < C.sky - .3;) { const L = Math.min(r(.45, .95), C.sky - t); if (i === 2) sob(w, t, t + L); else yell(w, t, L, .75); t += L + r(.1, .3); } });   // vừa chạy vừa la làng
+  else {
+    each((w, i) => gasp(w, C.far[0] + .08 + i * .09));
+    if (kind === 'solo') yell(who(0), 2.88, C.sky - 2.9, .85);
+    if (kind === 'duo') each((w, i) => { yell(w, 2.82 + i * .09, 1.12, .85); sob(w, 4.12 + i * .11, C.sky); });
+    if (kind === 'trio') each((w, i) => { yell(w, 2.95 + i * .07, .98, .85); if (i === 1) yell(w, 4.3, .8, .5); else sob(w, 4.24 + i * .06, C.sky); });
+    if (kind === 'king') { yell(KING, 2.86, .84, .8); sob(KING, 4.36, C.sky, .55); }
+  }
+  each((w, i) => { const t = C.sky + .2 + i * .06; yell(w, t, C.hit - t, 1, far); say(w, C.hit + .62 + i * .1, 1.5, { p: [[0, 480], [.3, 660], [1, 1050]], g: .75 * m, air: .2, vib: 22, att: .12, hold: .3 }); say(w, C.relic + 1.35 + i * .16, 1, { p: [[0, 430], [.4, 600], [1, 480]], v: [[0, 'u']], g: .24 * m, air: .5, vib: 18, att: .2, hold: .4 }); });   // kêu dưới bóng quả bom, bị thổi bay lên trời, rồi hồn ma "ú u"
+}
 /* Tiếng của đoạn phim, tạo bằng WebAudio, đặt lịch một lần theo đúng mốc cắt cảnh */
-export function score(ac, out, C, kind, delay = 0, vol = 1) {
+export function score(ac, out, C, kind, delay = 0, vol = 1, men = 1, alt = 0) {
   const T0 = ac.currentTime + .02 + delay, bus = ac.createGain(), all = []; bus.gain.value = vol; bus.connect(out); const buf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const env = (g, at, pts) => { g.gain.setValueAtTime(.0001, T0 + at); for (const [t, v] of pts) g.gain.linearRampToValueAtTime(Math.max(.0001, v), T0 + at + t); };
   const noise = (at, len, f0, f1, pts, type = 'lowpass', q = .7) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, T0 + at); f.frequency.exponentialRampToValueAtTime(f1, T0 + at + len); env(g, at, pts); s.connect(f).connect(g).connect(bus); s.start(T0 + at, Math.random() * 2); s.stop(T0 + at + len); all.push(s); };
@@ -20,5 +47,6 @@ export function score(ac, out, C, kind, delay = 0, vol = 1) {
   const pop = (t, f = 500, v = .16) => tone(t, .13, f, f * 2.1, [[.006, v], [.12, 0]], 'triangle'), bell = (t, f, v = .11) => { tone(t, .9, f, f * .999, [[.005, v], [.85, 0]]); tone(t, .5, f * 2.01, f * 2, [[.004, v * .4], [.45, 0]]); };
   if (kind !== 'squad') { pop(C.far[0] + .06, 420); pop(C.far[0] + .16, 640); } tone(C.hit + .75, 1.35, 420, 2300, [[.05, .1], [1.1, .07], [1.33, 0]], 'triangle'); [1568, 2093, 2637].forEach((f, i) => bell(C.hit + 2.12 + i * .07, f, .09));
   for (let i = 0; i < 4; i++) tone(C.relic + .42 + i * .24, .09, 330 - i * 25, 190, [[.003, .2 / (i + 1)], [.08, 0]], 'square'); pop(C.relic + .8, 380, .2); [659, 784, 988, 1319].forEach((f, i) => bell(C.relic + 1.05 + i * .13, f));
+  shout(ac, bus, T0, C, kind, men, alt, all);
   return () => { bus.gain.cancelScheduledValues(0); bus.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => { all.forEach(n => { try { n.stop(); } catch (e) { /* đã dừng */ } }); bus.disconnect(); }, 300); };
 }
