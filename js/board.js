@@ -39,19 +39,48 @@
     return s + pa(r, 'none', `stroke="${cap}" stroke-width="1.1" stroke-linejoin="round"`);
   }
   const chim = (x, y) => rc(x + 1.5, y + 1.5, 4, 4, SH, 'fill-opacity=".4"') + rc(x, y, 4, 4, '#e9dcc4') + rc(x + 1, y + 1, 2, 2, '#4a3b32');
+  // Tháp tròn, khẩu pháo, lều: dùng chung cho các công trình
+  const turret = (x, y, r, t) => ci(x + 1.6, y + 1.8, r, SH, 'fill-opacity=".38"') + ci(x, y, r, '#746c5a') + ci(x - .3, y - .3, r * .9, '#e6ddc8') + ci(x - .3, y - .3, r * .72, 'none', 'stroke="#8b8371" stroke-width="1.3" stroke-dasharray="1.6 1.3"') + pa(`M${f1(x)} ${f1(y - r * .85)}L${f1(x + r * .62)} ${f1(y + r * .4)}L${f1(x)} ${f1(y + r * .62)}z`, `var(--${t}d)`) + pa(`M${f1(x)} ${f1(y - r * .85)}L${f1(x - r * .62)} ${f1(y + r * .4)}L${f1(x)} ${f1(y + r * .62)}z`, `var(--${t})`);
+  const gun = (x, y, t, z = 1) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${z} ${t === 'a' ? z : -z})">` + rc(-2.6, -2.4, 7, 9, SH, 'rx="2" fill-opacity=".35"') + rc(-3.6, -3.4, 2, 5.4, '#3a2a1c', 'rx=".8"') + rc(1.6, -3.4, 2, 5.4, '#3a2a1c', 'rx=".8"') + rc(-2, -4, 4, 6, '#a9773f', 'rx=".8"') + rc(-1.6, -3.4, 3.2, 10.6, '#2d333d', 'rx="1.4"') + rc(-.9, -3, .9, 9.6, '#7d8796', 'rx=".4"') + rc(-2.1, 5.6, 4.2, 2.1, '#14181f', 'rx=".8"') + '</g>';
+  const tent = (x, y, w, h, t) => rc(x + 2, y + 2, w, h, SH, 'fill-opacity=".34"') + pa(`M${x} ${y}h${w}l${-w / 2} ${h / 2}z`, '#f3ead2') + pa(`M${x} ${y + h}h${w}l${-w / 2} ${-h / 2}z`, '#c9b98f') + pa(`M${x} ${y}v${h}l${w / 2} ${-h / 2}z`, `var(--${t})`) + pa(`M${x + w} ${y}v${h}l${-w / 2} ${-h / 2}z`, `var(--${t}d)`) + pa(`M${x} ${y}l${w} ${h}M${x + w} ${y}l${-w} ${h}`, 'none', 'stroke="#fff8e4" stroke-width=".9"') + ci(x + w / 2, y + h / 2, 1.5, '#ffd21f');
+  const bags = (x, y, w, h) => rc(x + 1.5, y + 1.8, w, h, SH, 'rx="3" fill-opacity=".34"') + rc(x, y, w, h, '#a58a56', 'rx="3"') + rc(x + 1.5, y + 1.5, w - 3, h - 3, '#8f7a50', 'rx="2" stroke="#e4d09c" stroke-width="2.6" stroke-dasharray="3.4 .8"') + rc(x + 3.4, y + 3.4, w - 6.8, h - 6.8, '#b99a68', 'rx="1.5"');
+  const crates = (x, y) => [[0, 0], [5.2, .8], [2.4, 4.6]].map(([a, b]) => rc(x + a + .9, y + b + 1, 4.4, 4.2, SH, 'fill-opacity=".35"') + rc(x + a, y + b, 4.4, 4.2, '#b98246') + pa(`M${f1(x + a)} ${f1(y + b)}l4.4 4.2M${f1(x + a + 4.4)} ${f1(y + b)}l-4.4 4.2`, 'none', 'stroke="#7a5128" stroke-width=".6"')).join('');
+  const pole = (x, y, t) => pa(`M${f1(x)} ${f1(y)}v-11`, 'none', 'stroke="#2b2420" stroke-width="1.1" stroke-linecap="round"') + `<g class="flag">` + pa(`M${f1(x + .4)} ${f1(y - 11)}q3-1.6 5.5 0t5.5 0v5.2q-3 1.6-5.5 0t-5.5 0z`, `var(--${t})`, 'stroke="#fff" stroke-width=".7"') + '</g>';
   function house(b) {
-    const t = b.team, X = b.x * C + 2.5, Y = b.y * C + 2.5, W = b.w * C - 5, H = b.h * C - 5;
-    if (b.kind === 'small') return roof(X, Y, W, H, t);
-    if (b.kind === 'long') return roof(X, Y + 1, W, H - 2, t) + chim(X + W - 13, Y + 3);
-    if (b.kind === 'big') return roof(X, Y, W, H, t) + roof(X + W / 2 - 6, Y - 1, 12, H + 2, t, 1) + chim(X + 9, Y + 2.5) + chim(X + W - 14, Y + 2.5);
-    if (b.kind === 'barr') return rc(X + 2.5, Y + 2.5, W, H, SH, 'rx="2" fill-opacity=".35"') + rc(X, Y, W, H, '#d8c49a', 'rx="2"') + rc(X + 1, Y + 1, W - 2, H - 2, 'none', 'stroke="#8d7447" stroke-width="1.4" stroke-dasharray="2.5 1.5"')
-      + roof(X + 4, Y + 3.5, W - 8, 11, t, 2) + roof(X + 4, Y + H - 14.5, W - 8, 11, t, 2);
+    const t = b.team, X = b.x * C + 2.5, Y = b.y * C + 2.5, W = b.w * C - 5, H = b.h * C - 5, n = +String(b.id).slice(1) || 0, foe = t === 'a' ? 1 : -1;   // n chọn kiểu vẽ, số ô vẫn như nhau
+    if (b.kind === 'small') {
+      const k = n % 5, x = X + W / 2, y = Y + H / 2;
+      if (k === 1) return turret(x, y, 8.4, t) + ci(x, y + .5, 1.3, '#ffd21f');
+      if (k === 2) return tent(X, Y + .5, W, H - 1, t);
+      if (k === 3) return ci(x + 2, y + 2.2, 7.2, SH, 'fill-opacity=".36"') + ci(x, y, 7.2, '#8b7a62') + ci(x, y, 6.2, '#efe6d2') + ci(x, y, 4.6, `var(--${t})`) + ci(x - 1, y - 1, 2.6, `var(--${t}l)`) + `<g class="mill">` + [0, 90, 180, 270].map(a => `<g transform="rotate(${a + 20} ${x} ${y})">${rc(x - .6, y - 9.2, 1.2, 9.2, '#5b4230')}${rc(x + .5, y - 9, 3.1, 6.6, '#fffaf0', 'stroke="#8d7447" stroke-width=".6"')}</g>`).join('') + '</g>' + ci(x, y, 1.5, '#3a2a1c');
+      if (k === 4) { let q = ''; for (let i = 0; i < 12; i++) { const a = i * .5236; q += `M${f1(x)} ${f1(y)}L${f1(x + Math.cos(a) * 7.6)} ${f1(y + Math.sin(a) * 7.6)}`; } return ci(x + 2.2, y + 2.4, 8, SH, 'fill-opacity=".36"') + ci(x, y, 8, '#a87b35') + ci(x - .5, y - .5, 7.3, '#dcb565') + ci(x - 1.4, y - 1.6, 4.6, '#efd08a') + pa(q, 'none', 'stroke="#8d6428" stroke-width=".6"') + ci(x, y, 2.1, `var(--${t})`, 'stroke="#fff" stroke-width=".7"'); }
+      return roof(X, Y, W, H, t) + chim(X + W - 6, Y + 2);
+    }
+    if (b.kind === 'long') {
+      if (n % 3 === 1) return bags(X, Y, W, H) + rc(X + W / 2 - 5, Y + 3.6, 10, H - 7.2, '#6b5a40', 'rx="1"') + pa(`M${X + W / 2 - 4} ${Y + 5}h8M${X + W / 2 - 4} ${Y + 7.5}h8M${X + W / 2 - 4} ${Y + 10}h8`, 'none', 'stroke="#c9a86a" stroke-width="1.2"') + gun(X + 8, Y + H / 2 - foe * 1.5, t) + gun(X + W - 8, Y + H / 2 - foe * 1.5, t);
+      if (n % 3 === 2) return roof(X, Y + 1, W - 12, H - 2, t) + ci(X + W - 4.5, Y + 9, 6, SH, 'fill-opacity=".35"') + ci(X + W - 6, Y + 7.5, 6, '#8d7447') + ci(X + W - 6, Y + 7.5, 5.2, '#e2cf9f') + pa(`M${X + W - 11} ${Y + 7.5}h10M${X + W - 6} ${Y + 2.5}v10`, 'none', 'stroke="#8d7447" stroke-width=".8"') + ci(X + W - 6, Y + 7.5, 1.7, `var(--${t})`);
+      return roof(X, Y + 1, W, H - 2, t) + chim(X + W - 13, Y + 3);
+    }
+    if (b.kind === 'big') {
+      if (n % 4 === 3) return roof(X, Y, W, H, t) + roof(X + W / 2 - 6, Y - 1, 12, H + 2, t, 1) + chim(X + 9, Y + 2.5) + chim(X + W - 14, Y + 2.5);
+      return rc(X + 3, Y + 3.4, W, H - 2, SH, 'rx="2" fill-opacity=".38"') + rc(X, Y + 1, W, H - 2, '#77705f', 'rx="2"') + rc(X, Y + 1, W - 1, H - 3, '#ddd5c1', 'rx="2"') + rc(X + 1.6, Y + 2.6, W - 4.200, H - 6.200, 'none', 'stroke="#8b8371" stroke-width="2" stroke-dasharray="2.6 1.8"') + rc(X + 8, Y + 4, W - 16, H - 8, '#a8946b')
+        + roof(X + 17, Y + 1.8, W - 34, H - 3.6, t, 2, '#ffe08a') + turret(X + 6, Y + H / 2, 7.2, t) + turret(X + W - 6.5, Y + H / 2, 7.2, t) + gun(X + 14.6, Y + H / 2 - foe, t, .72) + gun(X + W - 15, Y + H / 2 - foe, t, .72);
+    }
+    if (b.kind === 'barr') {
+      if (n % 3 === 1) return bags(X, Y, W, H) + [[9, 9], [W - 9, 9], [9, H - 9], [W - 9, H - 9]].map(([x, y]) => ci(X + x, Y + y, 6.6, '#8f7a50', 'stroke="#e4d09c" stroke-width="1.8" stroke-dasharray="2.8 .7"') + gun(X + x, Y + y - foe * 1.6, t, .92)).join('') + crates(X + W / 2 - 4.6, Y + H / 2 - 4) + pole(X + W / 2 - 1, Y + 11, t);
+      if (n % 3 === 2) return rc(X + 2.5, Y + 2.5, W, H, SH, 'rx="2" fill-opacity=".3"') + rc(X, Y, W, H, '#cdb07a', 'rx="3" stroke="#7a5430" stroke-width="1.6" stroke-dasharray="2.200 1"') + tent(X + 3, Y + 3, 13, 13, t) + tent(X + W - 16, Y + 3, 13, 13, t) + tent(X + 3, Y + H - 16, 13, 13, t) + crates(X + W - 13.5, Y + H - 13) + ci(X + W / 2, Y + H / 2, 4.8, 'url(#glow)') + ci(X + W / 2, Y + H / 2, 2.8, '#5a4a3c') + ci(X + W / 2, Y + H / 2, 1.8, '#ff9a1e') + ci(X + W / 2, Y + H / 2 - .3, .9, '#fff0a0');
+      return rc(X + 2.5, Y + 2.5, W, H, SH, 'rx="2" fill-opacity=".35"') + rc(X, Y, W, H, '#d8c49a', 'rx="2"') + rc(X + 1, Y + 1, W - 2, H - 2, 'none', 'stroke="#8d7447" stroke-width="1.4" stroke-dasharray="2.5 1.5"')
+        + roof(X + 4, Y + 3.5, W - 8, 11, t, 2) + roof(X + 4, Y + H - 14.5, W - 8, 11, t, 2);
+    }
     let s = rc(X + 4, Y + 4, W, H, SH, 'rx="3" fill-opacity=".4"') + rc(X, Y, W, H, '#77705f', 'rx="2"') + rc(X, Y, W - 1.5, H - 1.5, '#d9d1bd', 'rx="2"')
       + rc(X + 2, Y + 2, W - 5.5, H - 5.5, 'none', 'stroke="#8b8371" stroke-width="2.4" stroke-dasharray="3 2"') + rc(X + 5.5, Y + 5.5, W - 11, H - 11, '#7d745f') + rc(X + 7, Y + 7, W - 14, H - 14, '#b9a67e');
     s += b.kind === 'fort' ? roof(X + 15, Y + 8.5, 25, 18, t) + roof(X + 21, Y + 12, 13, 11, t, 2, '#ffe08a')
       : roof(X + 10, Y + 9, 13, 17, t, 2) + roof(X + W - 23, Y + 9, 13, 17, t, 2) + roof(X + 26, Y + 6, 23, 23, t, 4) + roof(X + 30.5, Y + 10.5, 14, 14, t, 2.5, '#ffe08a') + ci(X + 37.5, Y + 17.5, 2, '#ffd21f');
-    for (const a of [X + 4, X + W - 5]) for (const c of [Y + 4, Y + H - 5]) s += ci(a + 1.8, c + 1.8, 5.6, SH, 'fill-opacity=".35"') + ci(a, c, 5.6, '#8b8371') + ci(a - .5, c - .5, 4.7, '#efe8d6') + pa(`M${a - .5} ${c - 4.2}l3.6 5.5h-7.2z`, `var(--${t})`) + pa(`M${a - .5} ${c - 4.2}l-3.6 5.5h3.6z`, `var(--${t}l)`);
-    for (const x of b.kind === 'fort' ? [X + W / 2] : [X + 16.5, X + W - 16.5]) { const y = Y + H / 2 - 1; s += pa(`M${f1(x)} ${f1(y)}v-11`, 'none', 'stroke="#2b2420" stroke-width="1.1" stroke-linecap="round"') + `<g class="flag">` + pa(`M${f1(x + .4)} ${f1(y - 11)}q3-1.6 5.5 0t5.5 0v5.2q-3 1.6-5.5 0t-5.5 0z`, `var(--${t})`, 'stroke="#fff" stroke-width=".7"') + '</g>'; }
+    const gy = foe > 0 ? Y + H - 4.5 : Y - 1, mx = X + W / 2 - 1;   // cổng gỗ quay về phía sông
+    s += rc(mx - 5, gy - .5, 10, 6.4, '#5f5645', 'rx="1.5"') + rc(mx - 3.6, gy, 7.2, 5.4, '#7a4a24', 'rx="1"') + pa(`M${mx} ${gy}v5.4`, 'none', 'stroke="#3a2413" stroke-width=".8"');
+    for (const x of b.kind === 'fort' ? [X + 11, X + W - 12] : [X + 25, X + W - 26]) s += gun(x, foe > 0 ? Y + H - 9 : Y + 8, t, .82);
+    for (const a of [X + 4, X + W - 5]) for (const c of [Y + 4, Y + H - 5]) s += turret(a, c, 6.2, t);
+    for (const x of b.kind === 'fort' ? [X + W / 2] : [X + 16.5, X + W - 16.5]) s += pole(x, Y + H / 2 - 1, t);
     return s;
   }
   const lump = (x, y, r, k, n = 9) => { let p = ''; for (let i = 0; i < n; i++) { const a = i / n * 6.283, d = k * (.72 + r() * .5); p += (i ? 'L' : 'M') + f1(x + Math.cos(a) * d) + ' ' + f1(y + Math.sin(a) * d); } return p + 'z'; };
@@ -99,12 +128,27 @@
     o += band(-1, '#f3dfa9') + band(2, 'url(#riv)');
     const wv = ['', '']; for (let i = 0; i < n * 1.4; i++) wv[i % 2] += pa(`M${f1(rr(4, W - 20))} ${f1(rr(m + 5.5, m + 16))}q3-2.4 6 0t6 0`, 'none', `stroke="#d6fbff" stroke-opacity="${f1(rr(.4, .9))}" stroke-width="1" stroke-linecap="round"`);
     o += `<g class="wave">${wv[0]}</g><g class="wave w2">${wv[1]}</g>`;
-    for (const k of [.31, .74]) { const a = W * k, y = m; o += '<g class="boat">' + pa(`M${a} ${y + 11}q14 6 28 0l-4-3.5h-20z`, '#7a4a2a') + pa(`M${a + 3} ${y + 10.5}q11 3 22 0l-3-2h-16z`, '#c58a52') + pa(`M${a + 14} ${y + 9}V${y + 1}l7 7z`, '#fff') + '</g>'; }
+    for (const k of [.27, .8]) { const a = W * k, y = m; o += '<g class="boat">' + pa(`M${a} ${y + 11}q14 6 28 0l-4-3.5h-20z`, '#7a4a2a') + pa(`M${a + 3} ${y + 10.5}q11 3 22 0l-3-2h-16z`, '#c58a52') + pa(`M${a + 14} ${y + 9}V${y + 1}l7 7z`, '#fff') + '</g>'; }
     free.slice(-Math.round(free.length * .3)).forEach(([x, y]) => {
       const ps = Array.from({ length: 1 + Math.floor(r() * 3) }, () => [rr(5, 14), rr(5, 13), rr(3.2, 5)]), f = ['#2f7a4b', '#3b8a4a', '#4d8f3c'][Math.floor(r() * 3)];
       for (const Y of [y, rows - 1 - y]) for (const [a, b, z] of ps) { const p = x * C + a, q = Y * C + b;
         o += `<ellipse cx="${f1(p + 2.4)}" cy="${f1(q + 2.8)}" rx="${f1(z)}" ry="${f1(z * .85)}" fill="${SH}" fill-opacity=".3"/>` + ci(p, q, z * .85, f) + ci(p - z * .42, q + z * .3, z * .53, f) + ci(p + z * .45, q + z * .25, z * .5, f) + ci(p - z * .28, q - z * .3, z * .45, '#8fc765', 'fill-opacity=".85"'); }
     });
+    // Vật nhỏ trên đất trống: ruộng, vườn hoa, đống rơm, giếng, bao cát, đá, ao. Không có gì giống nhà, để khỏi lầm là chỗ trốn
+    free.slice(Math.ceil(n / 2), Math.ceil(n / 2) + Math.round(free.length * .24)).forEach(([x, y], i) => { const a0 = [rr(4, 9), rr(4, 9), r()], a1 = Array.from({ length: 9 }, () => [rr(3, 17), rr(3, 17), r()]);
+      for (const Y of [y, rows - 1 - y]) { const X = x * C, Z = Y * C, k = i % 8;
+        if (k < 3) { const c = [['#7fb54a', '#4f8a34'], ['#e0bb4f', '#b98a2c'], ['#8fc765', '#5d9a45']][k]; o += rc(X + 1.5, Z + 1.5, 17, 17, '#7d5f3a', 'rx="2" fill-opacity=".8"'); for (let j = 0; j < 5; j++) o += rc(X + 2.6, Z + 2.9 + j * 3, 14.8, 2, c[0], 'rx="1"') + pa(`M${X + 3.4} ${f1(Z + 3.9 + j * 3)}h13.4`, 'none', `stroke="${c[1]}" stroke-width=".9" stroke-dasharray="1 1.2"`); }
+        else if (k === 3) o += a1.map(([a, b, c]) => ci(X + a, Z + b, 1.9, '#5d9a45') + ci(X + a, Z + b, 1.15, ['#ff7ab0', '#ffd21f', '#fff', '#c58bff'][c * 4 | 0])).join('');
+        else if (k === 4) o += [[6, 7], [13, 12]].map(([a, b]) => ci(X + a + 1.2, Z + b + 1.4, 3.8, SH, 'fill-opacity=".3"') + ci(X + a, Z + b, 3.8, '#b98a2c') + ci(X + a - .4, Z + b - .5, 3, '#efcf72') + ci(X + a - .8, Z + b - 1, 1.3, '#fff0b8')).join('');
+        else if (k === 5) o += ci(X + 11, Z + 11.4, 5.4, SH, 'fill-opacity=".32"') + ci(X + 10, Z + 10, 5.4, '#8b8371') + ci(X + 10, Z + 10, 5, 'none', 'stroke="#e6ddc8" stroke-width="1.6" stroke-dasharray="2 .7"') + ci(X + 10, Z + 10, 3.2, '#1a7da3') + ci(X + 9, Z + 9, 1, '#bdf2ff') + rc(X + 3.4, Z + 9.2, 13.2, 1.5, '#7a5430');
+        else if (k === 6) o += a1.slice(0, 5).map(([a, b, c]) => pa(lump(X + a + .9, Z + b + 1.1, M.rng(i * 9 + a), 1.8 + c * 1.6, 7), SH, 'fill-opacity=".3"') + pa(lump(X + a, Z + b, M.rng(i * 9 + a), 1.8 + c * 1.6, 7), '#9aa0a8') + pa(lump(X + a - .4, Z + b - .5, M.rng(i * 9 + a), 1 + c, 7), '#cfd4da')).join('');
+        else o += `<ellipse cx="${X + 10}" cy="${Z + 10}" rx="8.4" ry="6.6" fill="#e8d6a2"/><ellipse cx="${X + 10}" cy="${Z + 10}" rx="7.2" ry="5.4" fill="#2ba4c6"/>` + pa(`M${X + 6} ${Z + 9}q2-1.6 4 0t4 0`, 'none', 'stroke="#d6fbff" stroke-width=".9" stroke-linecap="round"') + ci(X + 13, Z + 12, 1.5, '#5d9a45') + ci(X + 7, f1(Z + 12.4), 1.1, '#6fb052');
+      } });
+    // Tường thành dọc hai bờ, cầu gỗ có tháp canh, đồn đá giữa sông
+    const brs = M.bridges(s);
+    for (const [y, t] of [[m - 2.6, 'a'], [m + 18.4, 'b']]) { let x0 = 0; for (const e of [...brs].sort((a, b) => a - b).map(x => x * C).concat(W + 12)) { const x1 = Math.min(W, e + 1.5); if (x1 > x0) o += rc(x0, y + 2, x1 - x0, 4.2, SH, 'fill-opacity=".3"') + rc(x0, y, x1 - x0, 4.2, '#7d745f') + rc(x0, y, x1 - x0, 3.4, '#d9d1bd') + pa(`M${x0} ${f1(y + 1.1)}H${x1}`, 'none', 'stroke="#8b8371" stroke-width="1.5" stroke-dasharray="2.4 2"'); x0 = e + 18.5; } for (let x = 2; x < n; x += 4) if (!brs.some(q => Math.abs(q - x) < 2 || Math.abs(q + 1 - x) < 2)) o += turret(x * C, y + 1.8, 4.2, t); }
+    for (const q of brs) { const x = q * C + 4; o += rc(x + 2.5, m - 2, 12, 26, SH, 'fill-opacity=".35"') + rc(x, m - 4, 12, 28, '#a9773f') + Array.from({ length: 14 }, (_, i) => rc(x, m - 4 + i * 2, 12, .6, '#7a5128')).join('') + rc(x - 1, m - 4, 1.8, 28, '#6b4524') + rc(x + 11.2, m - 4, 1.8, 28, '#6b4524') + turret(x - 2.4, m - 1, 4.6, 'a') + turret(x + 14.4, m - 1, 4.6, 'a') + turret(x - 2.4, m + 21, 4.6, 'b') + turret(x + 14.4, m + 21, 4.6, 'b'); }
+    if (n >= 24) { const x = W * .43, y = m + 10; o += `<ellipse cx="${x}" cy="${y + 1}" rx="33" ry="8.6" fill="#f3dfa9"/><ellipse cx="${x}" cy="${y + .4}" rx="30" ry="7" fill="#8fb56a"/>` + rc(x - 20, y - 4, 42, 10, SH, 'rx="2" fill-opacity=".35"') + rc(x - 21, y - 5.500, 42, 10, '#6f675a', 'rx="2"') + rc(x - 20.4, y - 5.200, 40.8, 8.8, '#cfc8b6', 'rx="2" stroke="#8b8371" stroke-width="1.4" stroke-dasharray="2.4 1.6"') + [-20, 20].map(a => ci(x + a + 1.4, y + .8, 5.8, SH, 'fill-opacity=".35"') + ci(x + a, y - .6, 5.8, '#746c5a') + ci(x + a, y - .8, 5, '#e6ddc8') + ci(x + a, y - .8, 2.6, '#5f5645')).join('') + ci(x, y - .8, 6.4, '#746c5a') + ci(x, y - 1, 5.6, '#efe8d6') + ci(x, y - 1, 3.4, '#ffd21f') + gun(x - 10, y, 'a', .62) + gun(x + 10, y - 1, 'b', .62) + pa(`M${x} ${y - 1}v-10`, 'none', 'stroke="#2b2420" stroke-width="1"') + '<g class="flag">' + pa(`M${x + .4} ${y - 11}q3-1.600 5.500 0t5.500 0v5q-3 1.600-5.500 0t-5.500 0z`, '#ffd21f', 'stroke="#14181f" stroke-width=".6"') + '</g>'; }
     let g = ''; for (let x = 0; x <= n; x++) g += `M${x * C} 0V${H}`; for (let y = 0; y <= rows; y++) g += `M0 ${y * C}H${W}`;
     o += pa(g, 'none', 'stroke="#0f2236" stroke-opacity=".36" stroke-width=".7"');
     for (let x = 0; x < n; x++) o += `<text x="${x * C + 10}" y="-3.5" class="ax">${x + 1}</text>`;
@@ -114,9 +158,10 @@
 
   /* ---------- Bàn cờ ---------- */
   CTC.Board = function (host, sound) {
-    host.innerHTML = '<svg class="board" role="img" aria-label="Bản đồ chiến trường: đội A ở trên, sông ở giữa, đội B ở dưới"><g class="g-land"></g><g class="g-scar"></g><g class="g-build"></g><g class="g-unit"></g><g class="g-cross"></g><g class="g-aim"></g></svg><div class="sky" aria-hidden="true"><i></i><i></i><i></i></div><canvas></canvas><canvas></canvas>';
-    const svg = host.querySelector('svg'), [cv, tv] = host.querySelectorAll('canvas'), ground2 = cv.getContext('2d'), sky2 = tv.getContext('2d'), G = n => svg.querySelector('.g-' + n);
+    host.innerHTML = '<svg class="board" role="img" aria-label="Bản đồ chiến trường: đội A ở trên, sông ở giữa, đội B ở dưới"><g class="g-land"></g><g class="g-scar"></g><g class="g-build"></g><g class="g-unit"></g><g class="g-cross"></g><g class="g-aim"></g></svg><div class="sky" aria-hidden="true"><i></i><i></i><i></i></div><canvas class="life"></canvas><canvas></canvas><canvas></canvas>';
+    const svg = host.querySelector('svg'), [lv, cv, tv] = host.querySelectorAll('canvas'), ground2 = cv.getContext('2d'), sky2 = tv.getContext('2d'), G = n => svg.querySelector('.g-' + n);
     let cx = ground2, fx = calm || !CTC.Fx ? null : CTC.Fx(host, cv);
+    const life = CTC.Life ? new CTC.Life(lv, () => ({ setup: !S || S.phase === 'setup', attack: S && S.attack ? S.attack.team : busy && S.last ? S.last.team : '', aim: !!(S && S.attack), show: !!(opt.skills && opt.skills()) && S.phase !== 'over', hide: document.hidden || !lv.clientWidth || !!(opt.film && opt.film()) })) : null;
     let S = null, opt = {}, land = '', pend = new Map(), busy = null, W = 640, H = 260;
     const memo = {}, set = (n, h) => { if (memo[n] !== h) { memo[n] = h; if (n !== 'aim' && n !== 'unit' && n !== 'cross') stale = true; G(n).innerHTML = h; } };
 
@@ -334,6 +379,7 @@
     function strike(c, big, light) {
       if (!big) eye = [c[0] * C + 10, c[1] * C + 10];
       const k = M.key(c); if (!pend.has(k)) return; const hit = S.last && S.last.hits.some(x => M.key(x) === k), b = hit && M.at(S, c), was = b && R.hp(S, shown(b)) > 0;
+      if (life) life.blast(c[0] * C + 10, c[1] * C + 10, big);
       pend.delete(k); boom(c[0] * C + 10, c[1] * C + 10, big, hit, big || light, S.last && light || (S.last.got || []).some(x => M.key(x.cell) === k));
       const g = S.last && (S.last.got || []).find(x => M.key(x.cell) === k);
       if (g) { sound.good(); parts.push({ t: 'ring', x: c[0] * C + 10, y: c[1] * C + 10, r: 60, life: .9, age: 0, c: '#ffd21f' }); if (opt.loot) { const job = busy; later(() => { if (busy === job) opt.loot(g.item, c, S.last.team, big); }, big ? 1500 : 350); } }
@@ -347,7 +393,7 @@
     /* Sập nhà: ảnh ngôi nhà rung và nứt, rồi vỡ thành từng mảng rơi xuống, bụi tràn ra chân tường */
     const tiles = {}, SHAKE = .55, DROP = .95;
     function tile(b) {
-      const key = b.team + b.kind; if (tiles[key]) return tiles[key];
+      const key = b.id + b.kind; if (tiles[key]) return tiles[key];
       const css = getComputedStyle(document.documentElement), z = { ...b, x: 0, y: 0 }, w = b.w * C + 14, h = b.h * C + 14, img = tiles[key] = new Image();
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 ${w} ${h}" width="${w * 5}" height="${h * 5}">${DEFS}${house(z)}<g opacity=".5">${M.cells(z).map(hurt).join('')}</g></svg>`.replace(/var\((--\w+)\)/g, (_, n) => css.getPropertyValue(n).trim());
       img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); return img;
@@ -566,7 +612,7 @@
     }
 
     this.busy = () => !!busy;
-    this.falling = () => falls.length;
+    this.life = life; this.falling = () => falls.length;
     this.stop = () => { if (busy) busy.end(); tasks.forEach(q => clearTimeout(q.id)); tasks.clear(); level(); rockets = []; heli = null; parts = []; gas = []; if (fx && fx.wipe) fx.wipe(); burn = []; falls = []; };
     this.update = (s, o) => {
       S = s; opt = o || opt;
@@ -578,6 +624,7 @@
         if (!svg.querySelector('defs')) svg.insertAdjacentHTML('afterbegin', DEFS);
         set('land', ground(s)); if (!calm) s.buildings.forEach(tile);
       }
+      if (life) life.set(s);
       paint(); aim(); if ((burn.length || fx) && !calm && !raf && rate) { prev = clock(); raf = requestAnimationFrame(frame); }
     };
     // Phát hoạt cảnh của s.last. Khi mọi viên đã chạm đất thì gọi done().
@@ -656,6 +703,7 @@ if (tKill) {
       if (!this.on || !ac || ac.state !== 'running') return;
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
     };
+    let hiss = null; const hit = (when, v, d, f, type = 'lowpass') => { if (!this.on || !ac || ac.state !== 'running') return; if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const q = hiss.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + when; s.buffer = hiss; b.type = type; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + d); s.connect(b).connect(g).connect(out); s.start(t, Math.random() * .4, d + .02); };
     this.unlock = start; this.line = () => this.on && ac && ac.state === 'running' ? { ac, out } : null; this.launch = big => noise(big ? 1.3 : .7, 700, 3200, big ? .22 : .12); this.boom = big => { noise(big ? 1.5 : .7, big ? 900 : 1500, 60, big ? .7 : .4); tone(big ? 46 : 70, big ? .9 : .4, .5, 0, 'sine'); };
     this.nuke = () => { noise(.25, 6000, 900, .6); noise(3.6, 700, 35, 1); tone(38, 2.6, .7, 0, 'sine'); tone(27, 3.2, .6, .15, 'sine'); };
     // Tiếng kêu: giọng răng cưa đi qua ba dải cộng hưởng của nguyên âm "a", cao vọt lên rồi tụt xuống
@@ -676,6 +724,11 @@ if (tKill) {
     this.roar = d => { noise(d, 180, 1500, .3); };
     // Còi báo động: hú lên xuống khớp với nhịp chớp đỏ, kèm tiếng trầm rền
     this.ult = () => { if (!this.on || !ac || ac.state !== 'running') return; const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.26, t + .06); g.gain.setValueAtTime(.26, t + 1.25); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); f.connect(g).connect(out); for (const det of [0, 9]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(420, t); for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(760, t + i * .5 + .25); o.frequency.linearRampToValueAtTime(420, t + i * .5 + .5); } o.connect(f); o.start(t); o.stop(t + 1.5); } tone(48, 1.5, .5, 0, 'sine'); };
+    // Trống dồn chờ đáp án, tiếng vỗ tay, tim đập, pháo hoa
+    this.roll = d => { for (let t = 0; t < d - .12;) { const u = t / d; hit(t, .05 + .2 * u * u, .07, 420 + 500 * u); t += .085 - .045 * u; } tone(55, d, .16, 0, 'sine'); };
+    this.clap = (d = 2.2) => { for (let i = 0; i < d * 60; i++) { const t = Math.random() * d; hit(t, (.03 + Math.random() * .05) * Math.min(1, (d - t) * 1.4), .028, 1500 + Math.random() * 1800, 'bandpass'); } };
+    this.heart = (n = 4) => { for (let i = 0; i < n; i++) { tone(58, .22, .8, i * .85, 'sine'); tone(50, .26, .6, i * .85 + .24, 'sine'); hit(i * .85, .3, .06, 260); } };
+    this.pop = () => { noise(.5, 2400, 90, .22); hit(.12, .08, .5, 5200, 'highpass'); };
     this.chop = () => noise(.07, 420, 120, .16);
     this.good = () => [523, 659, 784].forEach((f, i) => tone(f, .3, .2, i * .1)); this.bad = () => [220, 165].forEach((f, i) => tone(f, .35, .2, i * .16)); this.win = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .45, .22, i * .15)); this.tick = () => tone(880, .06, .1);
   };

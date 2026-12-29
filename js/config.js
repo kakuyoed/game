@@ -54,6 +54,8 @@
     turns: 30,             // số câu hỏi tối đa của một trận, hết thì ai còn sống là thắng | 0: không giới hạn
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
+    drama: true,           // dừng vài giây cho hồi hộp trước khi báo đúng sai
+    life: true,            // người dân, lính gác đi lại trên bản đồ
     gifts: true,           // tặng quà ở các mốc trong CTC.GIFTS
     film: true,            // chiếu phim ngắn khi có người bị loại
     skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất CTC.LEAST ô
