@@ -19,6 +19,7 @@
 
   /* ---------- Trạng thái và đồng bộ ---------- */
   const link = new CTC.Link((m, reply) => {
+    if (PROJ && 'cross' in m) { board.cross(S && S.attack && !board.busy() ? m.cross : null); return; }
     if (PROJ) { if (m.state && m.rev > rev) { rev = m.rev; accept(m.state); } else if (m.state && !S) { rev = m.rev; accept(m.state); } }
     else if (m.hello && S) { projAt = Date.now(); reply({ state: R.publicView(S), rev }); dot(); }
   });
@@ -54,7 +55,7 @@
     if (old && n.q && old.q && n.q.n === old.q.n) { if (n.q.out.length > old.q.out.length) sound.bad(); else if (n.q.winner && !old.q.winner) sound.good(); }
     if (old && old.seed === n.seed && n.last && n.last.seq === (old.last ? old.last.seq : 0) + 1) {
       view = old; $('say').hidden = true;
-      board.play(S, opts(), () => { view = null; report(S.last); if (S.phase === 'over') sound.win(); render(); });
+      board.cross(null); board.play(S, opts(), () => { view = null; report(S.last); if (S.phase === 'over') sound.win(); render(); });
     } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; document.querySelectorAll('.loot').forEach(e => e.remove()); }
     render();
   }
@@ -95,6 +96,7 @@
       for (const t of ['a', 'b']) html('kit-' + t, `<h3>Kho kỹ năng ${tl(t)}</h3><ul class="inv">${Object.keys(W).map(k => `<li class="${s.inv[t][k] ? '' : 'none'}">${icon(k)}<span>${W[k].name}<small>${W[k].note}</small></span><b>${s.inv[t][k] < 0 ? 'Vô hạn' : s.inv[t][k]}</b></li>`).join('')}</ul>`);
       html('loglist', s.log.map(x => `<li class="${x.team || ''}"><b>${x.n ? 'Câu ' + x.n : ''}</b><span>${esc(x.text)}</span></li>`).join(''));
     } else html('secret', `Màn riêng của MC, đừng chiếu màn này. Đang giấu quân cho ${tl(S.setupTeam)}: chọn một người, rồi bấm vào đúng ô nhà.`);
+    if (PROJ && !S.attack) board.cross(null);
     dock(s, busy); question(); victory(busy);
     $('map').classList.toggle('aim', !PROJ && !busy && (setup || !!S.attack));
   }
@@ -143,16 +145,19 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   }
 
   /* ---------- Bấm và kéo bản đồ ---------- */
-  const map = $('map'); let drag = null;
+  const map = $('map'); let drag = null, crossed = null;
+  // Dóng hàng cột theo chuột. Chỉ gửi sang màn chiếu lúc đang ngắm bắn, không gửi lúc giấu quân để khỏi lộ chỗ.
+  const cross = c => { if (String(c) === String(crossed)) return; crossed = c; board.cross(c); link.send({ cross: S && S.attack ? c : null }); };
   map.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, l: map.scrollLeft, t: map.scrollTop, moved: false }; });
   map.addEventListener('pointermove', e => {
     if (drag && e.pointerType === 'mouse') { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6 && zoom > 1) drag.moved = true; if (drag.moved) { map.classList.add('drag'); map.scrollLeft = drag.l - dx; map.scrollTop = drag.t - dy; return; } }
+    if (!PROJ && S && e.pointerType === 'mouse') cross(board.busy() ? null : board.cell(e));
     if (!PROJ && S && S.attack && !board.busy() && e.pointerType === 'mouse') { const c = board.cell(e); if (String(c) !== String(hover)) { hover = c; board.update(S, opts()); } }
   });
   addEventListener('pointerup', () => { map.classList.remove('drag'); setTimeout(() => { drag = null; }); });
-  map.addEventListener('pointerleave', () => { if (hover) { hover = null; if (S && !board.busy()) board.update(S, opts()); } });
+  map.addEventListener('pointerleave', () => { if (!PROJ) cross(null); if (hover) { hover = null; if (S && !board.busy()) board.update(S, opts()); } });
   map.addEventListener('click', e => {
-    if (PROJ || !S || board.busy() || (drag && drag.moved)) return; const c = board.cell(e); if (!c) return;
+    if (PROJ || !S || board.busy() || (drag && drag.moved)) return; const c = board.cell(e); if (!c) return; cross(c);
     if (S.phase === 'setup') {
       const u = R.unitAt(S, c); if (u && u.team === S.setupTeam && u.id !== sel) { sel = u.id; render(); return; }
       if (!sel) { say('Hãy chọn một người ở thanh dưới trước.', true); return; }

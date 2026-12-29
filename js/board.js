@@ -114,11 +114,11 @@
 
   /* ---------- Bàn cờ ---------- */
   CTC.Board = function (host, sound) {
-    host.innerHTML = '<svg class="board" role="img" aria-label="Bản đồ chiến trường: đội A ở trên, sông ở giữa, đội B ở dưới"><g class="g-land"></g><g class="g-scar"></g><g class="g-build"></g><g class="g-unit"></g><g class="g-aim"></g></svg><div class="sky" aria-hidden="true"><i></i><i></i><i></i></div><canvas></canvas><canvas></canvas>';
+    host.innerHTML = '<svg class="board" role="img" aria-label="Bản đồ chiến trường: đội A ở trên, sông ở giữa, đội B ở dưới"><g class="g-land"></g><g class="g-scar"></g><g class="g-build"></g><g class="g-unit"></g><g class="g-cross"></g><g class="g-aim"></g></svg><div class="sky" aria-hidden="true"><i></i><i></i><i></i></div><canvas></canvas><canvas></canvas>';
     const svg = host.querySelector('svg'), [cv, tv] = host.querySelectorAll('canvas'), ground2 = cv.getContext('2d'), sky2 = tv.getContext('2d'), G = n => svg.querySelector('.g-' + n);
     let cx = ground2, fx = calm || !CTC.Fx ? null : CTC.Fx(host, cv);
     let S = null, opt = {}, land = '', pend = new Map(), busy = null, W = 640, H = 260;
-    const memo = {}, set = (n, h) => { if (memo[n] !== h) { memo[n] = h; if (n !== 'aim' && n !== 'unit') stale = true; G(n).innerHTML = h; } };
+    const memo = {}, set = (n, h) => { if (memo[n] !== h) { memo[n] = h; if (n !== 'aim' && n !== 'unit' && n !== 'cross') stale = true; G(n).innerHTML = h; } };
 
     // Trạng thái đang hiển thị: bỏ qua các phát chưa chạm đất
     const shown = b => { const hit = { ...b.hit }; for (const [k, n] of pend) if (hit[k]) { hit[k] -= n; if (hit[k] <= 0) delete hit[k]; } return { ...b, hit }; };
@@ -260,7 +260,7 @@
         chunks(x, y, 5 * n, 62);
       } else { add(13 * n, () => blob({ t: 'smoke', x, y, ...spray(8, 38, 22), r: rnd(4, 9), life: rnd(.8, 1.6), c: DUST, a: .8 })); add(9 * n, () => ({ t: 'bit', x, y, vx: rnd(-26, 26), vy: rnd(-120, -55), g: 230, r: rnd(1, 2.6), rot: rnd(0, 6), life: rnd(.6, 1), c: ['#8d7048', '#6b5334', '#a98a5e'][Math.floor(rnd(0, 3))] })); if (!soft) chunks(x, y, 2, 40, '#7d6242'); }
       add((hit ? 9 : 4) * n, () => ({ t: 'bit', x, y, ...spray(30, 105, 45), g: 190, r: rnd(1, 2.8), rot: rnd(0, 6), life: rnd(.5, .95), c: hit ? ['#4a3b32', '#8b6f55', '#c9bda6', '#2b2420'][Math.floor(rnd(0, 4))] : '#8d7048' }));
-      if (hit || !(big || quiet)) parts.push({ t: 'text', x, y: y - 8, vy: -16, life: 1.15, age: 0, s: hit ? '−1' : 'Trượt', c: hit ? '#ffe11f' : '#fff', z: hit ? 15 : 10 });
+      if (!hit && !big && !quiet) parts.push({ t: 'text', x, y: y - 8, vy: -16, life: 1.15, age: 0, s: 'Trượt', c: '#fff', z: 10 });
     }
     function fireball([x, y]) {   // tên lửa hạng nặng
       shake = calm ? 0 : 10; punch = .022; const g = fx ? .35 : 1;
@@ -597,6 +597,15 @@
       job.end = () => { if (over) return; over = true; busy = null; pend.clear(); rockets = []; paint(); done(); };
       setTimeout(() => job.end(), ult + last + (l.items.length || l.bonus ? (big ? 4800 : 3700) : w.art === 'mega' ? 4200 : w.art === 'meteor' ? 3400 : carpet ? 2800 : w.art === 'nuke' ? 2400 : l.razed.length ? 2800 : l.killed.length ? 1700 : 1100));   // vẫn chạy xong nếu cửa sổ đang bị che
       this.update(s, o); prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
+    };
+    // Dóng hàng ngang và hàng dọc của ô đang rê chuột, tô sáng số cột và chữ hàng
+    this.cross = c => {
+      if (!c) { set('cross', ''); return; }
+      const x = c[0] * C, y = c[1] * C, name = M.label(c), w = name.length * 5.4 + 7, line = 'stroke="#ffd21f" stroke-width="1.1"', tx = Math.min(W - w - 1, x + C + 3), ty = y > 14 ? y - 14 : y + C + 3;
+      set('cross', rc(0, y, W, C, '#fff', 'fill-opacity=".26"') + rc(x, 0, C, H, '#fff', 'fill-opacity=".26"') + pa(`M0 ${y}H${W}M0 ${y + C}H${W}M${x} 0V${H}M${x + C} 0V${H}`, 'none', line)
+        + rc(x, -11.5, C, 11, '#ffd21f', 'rx="2"') + `<text x="${x + 10}" y="-3" class="ax" style="fill:#14181f;font-size:9px;font-weight:700">${c[0] + 1}</text>`
+        + rc(-15, y + 3, 14, 14, '#ffd21f', 'rx="2"') + `<text x="-8" y="${y + 13.6}" class="ax row" style="fill:#14181f">${name[0]}</text>`
+        + rc(tx, ty, w, 12, '#14181f', 'rx="3"') + `<text x="${tx + w / 2}" y="${ty + 9}" class="hp" style="fill:#ffd21f;font-size:9px">${name}</text>`);
     };
     this.spot = c => { const r = svg.getBoundingClientRect(), k = r.width / (W + PX); return { x: r.left + (PX + c[0] * C + 10) * k, y: r.top + (PY + c[1] * C + 10) * k }; };
     this.cell = e => { const r = svg.getBoundingClientRect(), k = (W + PX) / r.width, c = [Math.floor(((e.clientX - r.left) * k - PX) / C), Math.floor(((e.clientY - r.top) * k - PY) / C)]; return S && M.teamAt(S.cfg, c) ? c : null; };
