@@ -1,6 +1,6 @@
 # Công Thành Chiến
 
-Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng Thảm họa hạt nhân, hạ hết 7 người của đối phương là thắng. Hết 30 lượt mà chưa ai thắng thì so số quân còn sống (đổi được trong Cài đặt).
+Game chiến thuật hai đội: trả lời đúng câu hỏi thì được bắn. Trúng ô giấu kỹ năng thì nhận kỹ năng, hạ thủ lĩnh thì được thưởng Thảm họa hạt nhân, đội nào hết người trước thì thua. Sau 30 câu hỏi, đội còn nhiều người sống sót hơn thì thắng, bằng nhau thì tính nhà còn lại (số câu đổi được trong Cài đặt). Đất mỗi bên giấu đủ mọi loại đạn, kể cả Thảm họa hạt nhân. Bảng **Các loại đạn** hiện lúc vào trận và mở lại được từ thanh trên cùng; hình trong bảng nằm ở `img/dan.webp`.
 
 ## Chạy
 

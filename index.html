@@ -9,7 +9,7 @@
 <symbol id="lead" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.8" fill="#ffd21f"/><path d="M2.4 13.4a5.8 5.8 0 0 1 11.2 0A7.8 7.8 0 0 1 2.4 13.4z" fill="var(--t)"/><circle cx="8" cy="8.6" r="3.3" fill="#f0bd93"/><path d="M3.8 7.6 3.2 2.6l2.7 2L8 1.4l2.1 3.2 2.7-2-.6 5z" fill="#14181f"/><path d="M6.6 9.4h.1M9.3 9.4h.1" stroke="#222" stroke-width="1" stroke-linecap="round"/></symbol></svg>
 
 <header class="mc-only"><h1>Công Thành Chiến</h1>
-<nav><button type="button" id="b-proj"><i id="dot"></i>Màn chiếu</button><button type="button" id="b-bank">Câu hỏi</button><button type="button" id="b-names">Tên người chơi</button><button type="button" id="b-set">Cài đặt</button><button type="button" id="b-game">Lưu, tải trận</button><button type="button" id="b-new">Chơi lại từ đầu</button></nav>
+<nav><button type="button" id="b-proj"><i id="dot"></i>Màn chiếu</button><button type="button" id="b-bank">Câu hỏi</button><button type="button" id="b-names">Tên người chơi</button><button type="button" id="b-arms" hidden>Các loại đạn</button><button type="button" id="b-set">Cài đặt</button><button type="button" id="b-game">Lưu, tải trận</button><button type="button" id="b-new">Chơi lại từ đầu</button></nav>
 <div class="zoom"><button type="button" id="b-eye" aria-pressed="false">Hiện quân</button><button type="button" id="b-snd" aria-pressed="true">Tiếng</button><button type="button" id="z-out" aria-label="Thu nhỏ bản đồ">−</button><button type="button" id="z-in" aria-label="Phóng to bản đồ">+</button></div></header>
 
 <main class="battle" id="battle">
@@ -20,6 +20,7 @@
 <p id="say" role="status" hidden></p>
 <section class="pop ask" id="ask" role="dialog" aria-label="Câu hỏi" hidden></section>
 <section class="pop win" id="win" role="dialog" aria-label="Kết quả" hidden></section>
+<section class="pop guns" id="guns" role="dialog" aria-label="Các loại đạn trong trận" hidden></section>
 <section popover id="log" class="sheet log"><h3>Nhật ký trận đấu</h3><ol id="loglist"></ol></section>
 <div popover id="kit-a" class="sheet a"></div><div popover id="kit-b" class="sheet b"></div>
 </main>

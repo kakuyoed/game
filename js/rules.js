@@ -53,7 +53,8 @@
   /* ---------- Câu hỏi ---------- */
   R.lastTurn = s => s.cfg.turns > 0 && s.qn >= s.cfg.turns;   // đã chơi đủ số lượt
   function ask(s, ctx) {
-    if (R.lastTurn(s)) return byScore(s, 'Hết ' + s.cfg.turns + ' lượt');
+    s.arms = false;
+    if (R.lastTurn(s)) return byScore(s, 'Hết ' + s.cfg.turns + ' câu hỏi');
     const left = ctx.bank.filter(q => !s.used.includes(q.id));
     if (!left.length) {
       if (!s.used.length) no('Ngân hàng câu hỏi đang trống. Hãy thêm câu hỏi trước.');
@@ -156,7 +157,7 @@
   function byScore(s, why) {
     const n = t => [R.alive(s, t).length, R.totalHp(s, t)], a = n('a'), b = n('b');
     const d = a[0] - b[0] || a[1] - b[1];
-    end(s, d > 0 ? 'a' : d < 0 ? 'b' : null, why + '. ' + (a[0] !== b[0] ? 'So số quân còn sống.' : 'Số quân bằng nhau, so máu công trình.'));
+    end(s, d > 0 ? 'a' : d < 0 ? 'b' : null, why + `. Đội A còn ${a[0]} người, đội B còn ${b[0]} người.` + (a[0] !== b[0] ? '' : d ? ' Số người bằng nhau nên tính thêm nhà còn lại.' : ''));
   }
 
   /* ---------- Kỹ năng ---------- */
@@ -168,11 +169,11 @@
   function mix(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // Chạy sau khi hai đội giấu quân xong: rải kỹ năng vào các ô bất kỳ, trừ ô có người đứng
   function hideSkills(s, rnd) {
-    s.loot = [];
+    s.loot = []; s.deal = { a: {}, b: {} };
     for (const t of ['a', 'b']) {
-      const free = mix(M.cells({ x: 0, y: t === 'a' ? 0 : s.cfg.depth + 1, w: s.cfg.cols, h: s.cfg.depth }).filter(c => !unitAt(s, c)), rnd).slice(0, s.cfg.skillCells);
+      const free = mix(M.cells({ x: 0, y: t === 'a' ? 0 : s.cfg.depth + 1, w: s.cfg.cols, h: s.cfg.depth }).filter(c => !unitAt(s, c)), rnd).slice(0, s.cfg.skillCells && Math.max(s.cfg.skillCells, CTC.SKILLS.length));
       const bag = mix(CTC.SKILLS.slice(), rnd); while (bag.length < free.length) bag.push(weighted(s.cfg.skillWeights, rnd));
-      free.forEach((cell, i) => s.loot.push({ team: t, cell, item: bag[i] }));
+      free.forEach((cell, i) => { s.loot.push({ team: t, cell, item: bag[i] }); s.deal[t][bag[i]] = (s.deal[t][bag[i]] || 0) + 1; });
     }
   }
   // Máy chọn n ô: mọi ô chưa bị bắn của đối phương có cơ hội như nhau, không phân biệt nhà hay cây cối. Không trùng ô.
@@ -213,7 +214,7 @@
       if (s.units.some(u => u.team === s.setupTeam && !u.cell)) no('Còn người chưa có chỗ.');
       s.setupDone[s.setupTeam] = true;
       if (s.setupTeam === 'a') s.setupTeam = 'b';
-      else { if (s.units.some(u => !u.cell)) no('Còn người chưa có chỗ.'); hideSkills(s, c.rng); s.phase = 'battle'; log(s, null, 'Trận đấu bắt đầu.'); }
+      else { if (s.units.some(u => !u.cell)) no('Còn người chưa có chỗ.'); hideSkills(s, c.rng); s.phase = 'battle'; s.arms = true; log(s, null, 'Trận đấu bắt đầu.'); }
     },
     ask(s, a, c) { need(s, 'battle', 'idle'); ask(s, c); },
     pick(s, a) {
@@ -233,6 +234,7 @@
       need(s, 'battle', 'question'); const q = s.q;
       if (q.left === null) q.left = Math.max(a.min || 0, q.endsAt - c.now); else { q.endsAt = c.now + q.left; q.left = null; }
     },
+    arms(s, a) { need(s, 'battle'); s.arms = !!a.on; },
     hide(s, a) { if (s.q) s.q.hidden = !!a.on; },
     skip(s) { need(s, 'battle', 'question'); log(s, null, 'Bỏ qua câu hỏi.'); s.q = null; s.step = 'idle'; },
     next(s) {
@@ -253,10 +255,12 @@
   };
 
   // Bản gửi cho màn chiếu: không có vị trí quân còn sống, ô giấu kỹ năng, đáp án khi chưa công bố
+  // Mỗi loại đạn giấu bao nhiêu ô trên đất từng đội, còn lại bao nhiêu. Chỉ có số lượng, không lộ vị trí
+  R.stock = s => s.stock || Object.fromEntries(['a', 'b'].map(t => { const left = {}; for (const o of s.loot) if (o.team === t) left[o.item] = (left[o.item] || 0) + 1; const all = (s.deal || {})[t] || left; return [t, Object.fromEntries(CTC.SKILLS.map(k => [k, [left[k] || 0, Math.max(all[k] || 0, left[k] || 0)]]))]; }));
   R.publicView = s => {
     const p = structuredClone(s);
     if (s.phase !== 'over') p.units.forEach(u => { if (u.alive) { u.cell = null; u.bid = null; } });
-    p.loot = [];
+    p.stock = R.stock(s); p.loot = [];
     if (p.q && p.step !== 'reveal') delete p.q.correctAnswer;
     delete p.used;
     return p;

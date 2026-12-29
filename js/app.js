@@ -122,13 +122,13 @@
     $('b-eye').hidden = setup; $('b-eye').setAttribute('aria-pressed', eye); $('b-snd').setAttribute('aria-pressed', soundOn);
     if (PROJ && setup) html('cover', ['a', 'b'].map(t => `<div class="${t}">${face(1)}<h2>${T(t)}</h2><p>${S.setupDone[t] ? 'Đã giấu quân xong' : S.setupTeam === t ? 'Đang giấu quân' : 'Chuẩn bị giấu quân'}</p></div>`).join('') + '<p>Trận đấu sắp bắt đầu</p>');
     if (!setup) {
-      const q = S.q, l = S.last, m = busy ? [l.team, 'Câu ' + S.qn + turns(S), T(l.team) + ' đang bắn'] : S.phase === 'over' ? [S.winner, 'Kết thúc', S.winner ? T(S.winner) + ' thắng' : 'Hòa'] : S.attack ? [S.attack.team, 'Câu ' + S.qn + turns(S), T(S.attack.team) + ' được bắn'] : q && S.step === 'question' ? [q.turn, 'Câu ' + q.n + turns(S), T(q.turn) + ' trả lời'] : q ? [q.winner, 'Câu ' + q.n + turns(S), q.winner ? T(q.winner) + ' đúng' : 'Cả hai đều sai'] : R.lastTurn(S) ? [null, 'Hết ' + S.cfg.turns + ' lượt', 'Sắp tính điểm'] : [null, 'Câu ' + (S.qn + 1) + turns(S), 'Sắp bắt đầu'];
+      const q = S.q, l = S.last, m = busy ? [l.team, 'Câu ' + S.qn + turns(S), T(l.team) + ' đang bắn'] : S.phase === 'over' ? [S.winner, 'Kết thúc', S.winner ? T(S.winner) + ' thắng' : 'Hòa'] : S.attack ? [S.attack.team, 'Câu ' + S.qn + turns(S), T(S.attack.team) + ' được bắn'] : q && S.step === 'question' ? [q.turn, 'Câu ' + q.n + turns(S), T(q.turn) + ' trả lời'] : q ? [q.winner, 'Câu ' + q.n + turns(S), q.winner ? T(q.winner) + ' đúng' : 'Cả hai đều sai'] : R.lastTurn(S) ? [null, 'Hết ' + S.cfg.turns + ' câu', 'Sắp tính điểm'] : [null, 'Câu ' + (S.qn + 1) + turns(S), 'Sắp bắt đầu'];
       html('score', team(s, 'a') + `<div class="mid"><p class="${m[0] ? 'on' : ''}"><b>${m[1]}</b>${m[2]}</p></div>` + team(s, 'b'));
       for (const t of ['a', 'b']) html('kit-' + t, `<h3>Kho kỹ năng ${tl(t)}</h3><ul class="inv">${Object.keys(W).map(k => `<li class="${s.inv[t][k] ? '' : 'none'}">${icon(k)}<span>${W[k].name}<small>${W[k].note}</small></span><b>${s.inv[t][k] < 0 ? 'Vô hạn' : s.inv[t][k]}</b></li>`).join('')}</ul>`);
       html('loglist', s.log.map(x => `<li class="${x.team || ''}"><b>${x.n ? 'Câu ' + x.n : ''}</b><span>${esc(x.text)}</span></li>`).join(''));
     } else html('secret', `Màn riêng của MC, đừng chiếu màn này. Đang giấu quân cho ${tl(S.setupTeam)}: chọn một người, rồi bấm vào đúng ô nhà.`);
     if (PROJ && !S.attack) board.cross(null);
-    dock(s, busy); question(); victory(busy);
+    dock(s, busy); question(); victory(busy); guns(busy);
     $('map').classList.toggle('aim', !PROJ && !busy && (setup || !!S.attack));
   }
   function dock(s, busy) {
@@ -170,10 +170,19 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     if (c !== lastTick && c <= 5 && c > 0 && q.left === null && !q.hidden && (PROJ || Date.now() - projAt > 5000)) { sound.on = soundOn; sound.tick(); } lastTick = c;
     if (!PROJ && n <= 0 && q.left === null) act('timeout');
   }
+  // Bảng các loại đạn của trận: hiện lúc bắt đầu, MC mở lại lúc nào cũng được, màn chiếu hiện theo
+  function guns(busy) {
+    const on = S.phase === 'battle' && S.arms && !busy; $('b-arms').hidden = S.phase !== 'battle'; $('guns').hidden = !on; if (!on) return;
+    const st = R.stock(S), chip = (t, k) => { const [n, all] = st[t][k] || [0, 0]; return `<span class="${t} ${n ? '' : 'out'}"><small>Đất ${t.toUpperCase()}</small><b>${n === all ? n : n + '/' + all}</b></span>`; };
+    html('guns', `<div class="top"><h2>Các loại đạn trong trận</h2>${PROJ ? '' : '<button type="button" class="x" data-act="arms" aria-label="Đóng bảng các loại đạn"></button>'}</div>
+<p>Mỗi loại đều có mặt ở cả hai bên. Con số là số ô đang giấu loại đó trên đất mỗi đội, bắn trúng ô giấu là được lấy về dùng.</p>
+<ul>${Object.keys(W).map((k, i) => `<li><i style="background-position:${i % 7 / 6 * 100}% ${(i / 7 | 0) * 100}%"></i><b>${W[k].name}</b><em>${W[k].note}</em><p>${CTC.SKILLS.includes(k) ? chip('a', k) + chip('b', k) : '<span class="free">Bắn không giới hạn</span>'}</p></li>`).join('')}</ul>
+<p class="law"><b>Luật thắng</b> Đội nào hết người trước thì thua.${S.cfg.turns ? ` Sau ${S.cfg.turns} câu hỏi, đội còn nhiều người sống sót hơn thì thắng.` : ''}</p>${PROJ ? '' : `<div class="mc"><button type="button" class="go" id="g-ok" data-act="arms">${S.qn ? 'Đóng' : 'Vào trận'}</button></div>`}`);
+  }
   function victory(busy) {
     $('win').hidden = S.phase !== 'over' || busy || winHidden; if (S.phase !== 'over') return;
     const w = S.winner; $('win').className = 'pop win ' + (w || 'none');
-    html('win', `${w ? `<svg class="hero" viewBox="0 0 16 16" aria-hidden="true"><use href="#lead"/></svg>` : ''}<h2>${w ? T(w) + ' chiến thắng' : 'Hai đội hòa nhau'}</h2><p>${esc(S.reason)}</p><table><thead><tr><th></th><th>Đội A</th><th>Đội B</th></tr></thead><tbody>${[['Quân còn sống', t => R.alive(S, t).length + '/' + S.units.filter(u => u.team === t).length], ['Nhà còn lại', t => R.homes(S, t) + '/' + S.buildings.filter(b => b.team === t).length], ['Lượt đã bắn', t => S.shots[t]]].map(([l, f]) => `<tr><th>${l}</th><td>${f('a')}</td><td>${f('b')}</td></tr>`).join('')}</tbody></table>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="w-new" data-do="new">Chơi lại</button><button type="button" id="w-map" data-do="hidewin">Xem bản đồ</button></div>'}`);
+    html('win', `${w ? `<svg class="hero" viewBox="0 0 16 16" aria-hidden="true"><use href="#lead"/></svg>` : ''}<h2>${w ? T(w) + ' chiến thắng' : 'Hai đội hòa nhau'}</h2><p>${esc(S.reason)}</p>${w ? `<div class="alive"><h3>Những người sống sót chiến thắng</h3><ul>${S.units.filter(u => u.team === w && u.alive).map(u => `<li>${face(u.type === 'leader')}<b>${esc(u.name)}</b></li>`).join('')}</ul></div>` : ''}<table><thead><tr><th></th><th>Đội A</th><th>Đội B</th></tr></thead><tbody>${[['Quân còn sống', t => R.alive(S, t).length + '/' + S.units.filter(u => u.team === t).length], ['Nhà còn lại', t => R.homes(S, t) + '/' + S.buildings.filter(b => b.team === t).length], ['Lượt đã bắn', t => S.shots[t]]].map(([l, f]) => `<tr><th>${l}</th><td>${f('a')}</td><td>${f('b')}</td></tr>`).join('')}</tbody></table>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="w-new" data-do="new">Chơi lại</button><button type="button" id="w-map" data-do="hidewin">Xem bản đồ</button></div>'}`);
   }
 
   /* ---------- Bấm và kéo bản đồ ---------- */
@@ -212,7 +221,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.unit) { const u = S.units.find(x => x.id === d.unit); if (sel === d.unit && u.cell) act('lift', { unit: d.unit }); sel = d.unit; render(); }
     else if (d.pick) act('pick', { i: +d.pick }); else if (d.weapon) act('weapon', { id: d.weapon });
-    else if (d.act) { if (d.act === 'clear' || d.act === 'scatter' || d.act === 'ready' || d.act === 'back') sel = null; act(d.act); }
+    else if (d.act) { if (d.act === 'clear' || d.act === 'scatter' || d.act === 'ready' || d.act === 'back') sel = null; act(d.act, d.act === 'arms' ? { on: false } : undefined); }
     else if (d.do === 'hideq') act('hide', { on: true }); else if (d.do === 'showq') act('hide', { on: false });
     else if (d.do === 'skipfilm') skipFilm(); else if (d.do === 'hidewin') { winHidden = true; render(); } else if (d.do === 'result') { winHidden = false; render(); } else if (d.do === 'new') newGame();
   });
@@ -246,7 +255,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     f.onpaste = e => { const l = e.clipboardData.getData('text').split(/[\r\n\t]+/).map(R.nick).filter(Boolean), i = all.indexOf(e.target); if (l.length < 2 || i < 0) return; e.preventDefault(); l.forEach((v, k) => { if (all[i + k]) all[i + k].value = v; }); f.oninput(); };
     f.onsubmit = e => { e.preventDefault(); if (isBusy()) { f.querySelector('.err').textContent = 'Đang bắn, chờ xong rồi bấm lại nhé.'; return; } f.oninput(); if (act('names', { names: read() })) shut(); };
   }
-  $('b-names').onclick = askNames;
+  $('b-names').onclick = askNames; $('b-arms').onclick = () => { if (!$('bank').hidden) $('q-back').click(); act('arms', { on: !S.arms }); };
   $('b-new').onclick = () => ask('Chơi lại từ đầu?', 'Trận này sẽ mất. Hai đội giấu quân lại, kỹ năng được chia lại. Câu hỏi và cài đặt giữ nguyên.', 'Chơi lại', () => { if (!$('bank').hidden) $('q-back').click(); newGame(); });
   $('b-game').onclick = () => {
     const slot = store.get('slot', null);
@@ -270,7 +279,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   }
 
   const FIELDS = [
-    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { alternate: 'Luân phiên, đội vừa bắn nhường', a: 'Luôn là đội A' }], ['death', 'Khi nào quân bị loại', { cell: 'Trúng ô đang đứng', building: 'Nhà sập' }], ['turns', 'Số lượt tối đa (0: không giới hạn)', 0, 500], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['film', 'Chiếu phim khi có người bị loại'], ['leader', 'Khi hạ thủ lĩnh', { bonus: 'Thưởng Thảm họa hạt nhân', win: 'Thắng ngay' }], ['skillCells', 'Số ô giấu kỹ năng mỗi đội', 0, 60],
+    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { alternate: 'Luân phiên, đội vừa bắn nhường', a: 'Luôn là đội A' }], ['death', 'Khi nào quân bị loại', { cell: 'Trúng ô đang đứng', building: 'Nhà sập' }], ['turns', 'Số câu hỏi tối đa (0: không giới hạn)', 0, 500], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['film', 'Chiếu phim khi có người bị loại'], ['leader', 'Khi hạ thủ lĩnh', { bonus: 'Thưởng thêm Thảm họa hạt nhân', win: 'Thắng ngay' }], ['skillCells', 'Số ô giấu kỹ năng mỗi đội', CTC.SKILLS.length, 60],
     ['h', 'Bản đồ'], ['cols', 'Số cột', 12, 40], ['depth', 'Số hàng mỗi đội', 4, 10], ['randomMap', 'Xếp nhà ngẫu nhiên'],
     ['h', 'Vũ khí lúc đầu (−1 là vô hạn)'], ...Object.keys(W).map(k => ['start.' + k, W[k].name + ' (' + W[k].note + ')', -1, 99]),
     ['h', 'Độ dễ gặp của kỹ năng (mỗi loại luôn có ít nhất một)'], ...CTC.SKILLS.map(k => ['skillWeights.' + k, W[k].name + ' (' + W[k].note + ')', 0, 100])];

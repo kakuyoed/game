@@ -23,8 +23,8 @@
     doom:   { name: 'Kết thúc mọi thứ', note: '12 vùng 2×2 ngẫu nhiên', type: 'scatter', n: 12, w: 2, h: 2, art: 'meteor' },   // 12 thiên thạch
     cannon: { name: 'Thảm họa hạt nhân', note: '4 vùng 3×3 tự chọn', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };
-  CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'm33', 'p66', 'rain', 'arrow', 'doom'];   // giấu trong các ô
-  CTC.BONUS = 'cannon';                                                 // thưởng khi hạ thủ lĩnh
+  CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'm33', 'p66', 'rain', 'arrow', 'doom', 'cannon'];   // giấu trong các ô, mỗi bên đất có đủ mọi loại
+  CTC.BONUS = 'cannon';                                                 // thưởng thêm khi hạ thủ lĩnh
 
   // cap: số người tối đa trong một công trình (mỗi ô luôn chỉ chứa một người)
   CTC.KINDS = {
@@ -48,7 +48,7 @@
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
     film: true,            // chiếu phim ngắn khi có người bị loại
     skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất một
-    skillWeights: { r4: 0, r6: 4, r8: 10, s4: 2, s6: 8, s8: 12, p33: 10, m33: 14, p66: 12, rain: 12, arrow: 10, doom: 8 },   // cho các suất còn lại
+    skillWeights: { r4: 0, r6: 4, r8: 10, s4: 2, s6: 8, s8: 12, p33: 10, m33: 14, p66: 12, rain: 12, arrow: 10, doom: 8, cannon: 0 },   // cho các suất còn lại
     start: { shot: -1, r4: 1, r6: 1, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, arrow: 0, doom: 0, cannon: 0 },   // -1: vô hạn
   };
 
