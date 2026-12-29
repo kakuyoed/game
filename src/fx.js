@@ -97,13 +97,12 @@ void main(){vec2 d=(uv0-shock.xy)*vec2(asp,1.),off=vec2(0);float l=length(d)+1e-
  c=(1.-exp(-F.rgb*1.15))+c*(1.-F.a)+bl*(1.-.5*F.a)+vec3(1.,.93,.78)*exp(-q*q*6.)*shock.w*.22;vec2 v=uv0-.5;c*=1.-vig*dot(v,v);o=vec4(c+(vn(gl_FragCoord.xy*1.37)-.5)/255.,1.);}`, { s: tex(), f: tex(), b: tex(), hot: tex(), noise: { value: N2 }, asp: { value: 1 }, time: { value: 0 }, vig: { value: .38 }, shock: { value: this.shock } });
   }
   size(w, h) { this.W = w; this.H = h; this.S.setSize(w, h); const k = [1, .72, .5][this.q] * Math.min(.5, 1000 / w), a = Math.max(2, Math.round(w * k)), b = Math.max(2, Math.round(h * k)); this.F.setSize(a, b); this.B.forEach((x, i) => x.setSize(Math.max(2, a >> i + 1), Math.max(2, b >> i + 1))); this.fire.u.steps.value = [20, 15, 11][this.q]; }
-  slower() { if (this.q < 2) { this.q++; this.size(this.W, this.H); return true; } return false; }
   pass(m, to) { this.quad.material = m; this.R.setRenderTarget(to); this.R.render(this.w, this.cam); }
-  draw(world, cam, list, t) {
+  draw(world, cam, list, t, rect) {
     const R = this.R, f = this.fire, u = f.u; R.setRenderTarget(this.S); R.render(world, cam); f.fill(list, cam); u.depth.value = this.S.depthTexture; u.res.value.set(this.F.width, this.F.height); u.nf.value.set(cam.near, cam.far, 0); u.time.value = t; const c = R.getClearColor(new T.Color()), a = R.getClearAlpha(); R.setClearColor(0, 0); R.setRenderTarget(this.F); R.render(f.w, cam); R.setClearColor(c, a);
     this.bright.uniforms.s.value = this.S.texture; this.bright.uniforms.f.value = this.F.texture; this.pass(this.bright, this.B[0]); const px = (m, x) => { m.uniforms.t.value = x.texture; m.uniforms.px.value.set(.5 / x.width, .5 / x.height); }; for (let i = 1; i < 6; i++) { px(this.down, this.B[i - 1]); this.pass(this.down, this.B[i]); }
     R.autoClear = false; for (let i = 5; i > 0; i--) { px(this.up, this.B[i]); this.pass(this.up, this.B[i - 1]); } R.autoClear = true;
-    const l = this.last.uniforms; l.s.value = this.S.texture; l.f.value = this.F.texture; l.b.value = this.B[0].texture; l.hot.value = this.B[2].texture; l.asp.value = cam.aspect; l.time.value = t; this.pass(this.last, null);
+    const l = this.last.uniforms; l.s.value = this.S.texture; l.f.value = this.F.texture; l.b.value = this.B[0].texture; l.hot.value = this.B[2].texture; l.asp.value = cam.aspect; l.time.value = t; R.setViewport(...rect); R.setScissor(...rect); R.setScissorTest(true); this.pass(this.last, null); R.setScissorTest(false);
   }
   dispose() { this.S.depthTexture.dispose(); [this.S, this.F, ...this.B].forEach(x => x.dispose()); }
 }

@@ -1,6 +1,6 @@
 /* Tiếng của đoạn phim, tạo bằng WebAudio, đặt lịch một lần theo đúng mốc cắt cảnh */
-export function score(ac, out, C, kind) {
-  const T0 = ac.currentTime + .02, bus = ac.createGain(), all = []; bus.connect(out); const buf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+export function score(ac, out, C, kind, delay = 0, vol = 1) {
+  const T0 = ac.currentTime + .02 + delay, bus = ac.createGain(), all = []; bus.gain.value = vol; bus.connect(out); const buf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const env = (g, at, pts) => { g.gain.setValueAtTime(.0001, T0 + at); for (const [t, v] of pts) g.gain.linearRampToValueAtTime(Math.max(.0001, v), T0 + at + t); };
   const noise = (at, len, f0, f1, pts, type = 'lowpass', q = .7) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, T0 + at); f.frequency.exponentialRampToValueAtTime(f1, T0 + at + len); env(g, at, pts); s.connect(f).connect(g).connect(bus); s.start(T0 + at, Math.random() * 2); s.stop(T0 + at + len); all.push(s); };
   const tone = (at, len, f0, f1, pts, type = 'sine') => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, T0 + at); o.frequency.exponentialRampToValueAtTime(f1, T0 + at + len); env(g, at, pts); o.connect(g).connect(bus); o.start(T0 + at); o.stop(T0 + at + len); all.push(o); };

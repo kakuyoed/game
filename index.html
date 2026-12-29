@@ -3,7 +3,7 @@
 <meta name="claude:search" content="Game chiến thuật theo lượt cho hai đội trên bản đồ lưới 32 × 13. Trả lời đúng câu hỏi để giành quyền bắn, phá nhà đối phương và tìm thủ lĩnh đang trốn. MC điều khiển ở một cửa sổ, cửa sổ thứ hai để chiếu cho khán giả. Bản đồ xanh đỏ nhìn từ trên xuống, tên lửa bay và nổ. Giống bắn tàu chiến kết hợp đố vui.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Condensed:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="scene.css"></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="sol" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.6" fill="#fff"/><path d="M2.6 13.4a5.6 5.6 0 0 1 10.8 0A7.6 7.6 0 0 1 2.6 13.4z" fill="var(--t)"/><circle cx="8" cy="8" r="3.3" fill="#f0bd93"/><path d="M3.6 7.4a4.4 4.4 0 0 1 8.8 0z" fill="#4d5b3a"/><path d="M6.6 9h.1M9.3 9h.1" stroke="#222" stroke-width="1" stroke-linecap="round"/></symbol>
 <symbol id="lead" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.8" fill="#ffd21f"/><path d="M2.4 13.4a5.8 5.8 0 0 1 11.2 0A7.8 7.8 0 0 1 2.4 13.4z" fill="var(--t)"/><circle cx="8" cy="8.6" r="3.3" fill="#f0bd93"/><path d="M3.8 7.6 3.2 2.6l2.7 2L8 1.4l2.1 3.2 2.7-2-.6 5z" fill="#14181f"/><path d="M6.6 9.4h.1M9.3 9.4h.1" stroke="#222" stroke-width="1" stroke-linecap="round"/></symbol></svg>
@@ -25,6 +25,7 @@
 </main>
 
 <main class="cover" id="cover" hidden></main>
+<div class="film" id="film" hidden><div id="screen"></div><button type="button" id="f-skip" class="mc-only">Bỏ qua phim</button></div>
 <button type="button" id="b-full" hidden>Bật tiếng và phóng toàn màn hình</button>
 
 <main class="bank" id="bank" hidden><section><div class="top"><h2>Ngân hàng câu hỏi</h2><div class="mc"><button type="button" id="q-back">Về trận đấu</button><button type="button" id="q-imp">Nhập JSON</button><button type="button" id="q-exp">Xuất JSON</button><button type="button" class="go" id="q-new">Thêm câu hỏi</button></div></div>
@@ -38,5 +39,5 @@
 
 <dialog id="dlg"></dialog>
 
-<script src="js/config.js"></script><script src="js/map.js"></script><script src="js/rules.js"></script><script src="js/questions.js"></script><script src="js/fx.js"></script><script src="js/board.js"></script><script src="js/link.js"></script><script src="js/app.js"></script>
+<script src="js/config.js"></script><script src="js/map.js"></script><script src="js/rules.js"></script><script src="js/questions.js"></script><script src="js/fx.js"></script><script src="js/board.js"></script><script src="js/scene.js"></script><script src="js/link.js"></script><script src="js/app.js"></script>
 </body></html>

@@ -540,11 +540,12 @@
       cx.globalAlpha = 1; cx.textAlign = 'center';   // số máu luôn nằm trên lửa và khói
       if (!pend.size) for (const [x, y, t] of tags) { cx.fillStyle = '#14181f'; cx.beginPath(); cx.roundRect(x, y, 24, 11, 3); cx.fill(); cx.font = '700 8px "Be Vietnam Pro",sans-serif'; cx.fillStyle = '#fff'; cx.fillText(t, x + 12, y + 8.5); }
       cx = ground2; parts = parts.filter(p => p.age < p.life);
+      if (still) { raf = 0; return; }
       if (heli || busy || fx || gas.length || dusk > .01 || falls.length || rockets.length || parts.length || (burn.length && !calm) || shake > .2) raf = requestAnimationFrame(frame);
       else { raf = 0; sky2.setTransform(1, 0, 0, 1, 0, 0); sky2.clearRect(0, 0, tv.width, tv.height); host.style.transform = ''; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); }
     }
 
-    this.busy = () => !!busy;
+    let still = false; this.busy = () => !!busy; this.pause = on => { still = on; if (!on && S) this.update(S, opt); };   // lúc chiếu phim thì bản đồ nghỉ
     this.falling = () => falls.length;
     this.stop = () => { if (busy) busy.end(); rockets = []; heli = null; parts = []; gas = []; if (fx && fx.wipe) fx.wipe(); burn = []; falls = []; };
     this.update = (s, o) => {
@@ -557,7 +558,7 @@
         if (!svg.querySelector('defs')) svg.insertAdjacentHTML('afterbegin', DEFS);
         set('land', ground(s)); if (!calm) s.buildings.forEach(tile);
       }
-      paint(); aim(); if ((burn.length || fx) && !calm && !raf) { prev = performance.now(); raf = requestAnimationFrame(frame); }
+      paint(); aim(); if ((burn.length || fx) && !calm && !raf && !still) { prev = performance.now(); raf = requestAnimationFrame(frame); }
     };
     // Phát hoạt cảnh của s.last. Khi mọi viên đã chạm đất thì gọi done().
     const ULT = ['rain', 'p66', 'arrow', 'doom', 'cannon'];   // siêu phẩm: có màn giới thiệu trước khi bắn
@@ -626,7 +627,7 @@
       if (!this.on || !ac || ac.state !== 'running') return;
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
     };
-    this.unlock = start; this.launch = big => noise(big ? 1.3 : .7, 700, 3200, big ? .22 : .12); this.boom = big => { noise(big ? 1.5 : .7, big ? 900 : 1500, 60, big ? .7 : .4); tone(big ? 46 : 70, big ? .9 : .4, .5, 0, 'sine'); };
+    this.unlock = start; this.line = () => this.on && ac && ac.state === 'running' ? { ac, out } : null; this.launch = big => noise(big ? 1.3 : .7, 700, 3200, big ? .22 : .12); this.boom = big => { noise(big ? 1.5 : .7, big ? 900 : 1500, 60, big ? .7 : .4); tone(big ? 46 : 70, big ? .9 : .4, .5, 0, 'sine'); };
     this.nuke = () => { noise(.25, 6000, 900, .6); noise(3.6, 700, 35, 1); tone(38, 2.6, .7, 0, 'sine'); tone(27, 3.2, .6, .15, 'sine'); };
     // Tiếng kêu: giọng răng cưa đi qua ba dải cộng hưởng của nguyên âm "a", cao vọt lên rồi tụt xuống
     this.scream = (lead, when = 0) => {

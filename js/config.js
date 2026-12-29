@@ -46,6 +46,7 @@
     turns: 30,             // số câu hỏi tối đa của một trận, hết thì so số quân còn sống | 0: không giới hạn
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
+    film: true,            // chiếu phim ngắn khi có người bị loại
     skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất một
     skillWeights: { r4: 0, r6: 4, r8: 10, s4: 2, s6: 8, s8: 12, p33: 10, m33: 14, p66: 12, rain: 12, arrow: 10, doom: 8 },   // cho các suất còn lại
     start: { shot: -1, r4: 1, r6: 1, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, arrow: 0, doom: 0, cannon: 0 },   // -1: vô hạn

@@ -19,7 +19,8 @@
 
   /* ---------- Trạng thái và đồng bộ ---------- */
   const link = new CTC.Link((m, reply) => {
-    if (PROJ && 'cross' in m) { board.cross(S && S.attack && !board.busy() ? m.cross : null); return; }
+    if (PROJ && 'cross' in m) { board.cross(S && S.attack && !isBusy() ? m.cross : null); return; }
+    if ('film' in m) { if (PROJ && m.film === 'skip') { skipped = m.seq; if (film && film.seq === m.seq) film.end(); } else if (!PROJ && m.film === 'end' && film && film.far && film.seq === m.seq) film.end(); return; }
     if (PROJ) { if (m.state && m.rev > rev) { rev = m.rev; accept(m.state); } else if (m.state && !S) { rev = m.rev; accept(m.state); } }
     else if (m.hello && S) { projAt = Date.now(); reply({ state: R.publicView(S), rev }); dot(); }
   });
@@ -49,15 +50,34 @@
     skills: () => !PROJ && S.phase !== 'setup' && (eye || S.phase === 'over'),
     show: u => PROJ ? S.phase === 'over' : S.phase === 'setup' ? u.team === S.setupTeam : S.phase === 'over' || eye,
   });
+  /* ---------- Phim lúc có người bị loại ----------
+     Có màn chiếu thì chỉ màn chiếu phát phim, cửa sổ MC giữ nút bỏ qua. Người chết ở mấy nhà thì khung chia bấy nhiêu ô. */
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let film = null, show = null, skipped = 0;
+  const isBusy = () => board.busy() || !!film;
+  const screen = () => show || (show = new CTC.Show($('screen')));
+  const up = body => { link.send(body); if (window.opener) try { window.opener.postMessage({ tag: 'cong-thanh-chien', body }, '*'); } catch (e) { /* cửa sổ MC đã đóng */ } };
+  const stopFilm = () => { if (!film) return; const f = film; film = null; clearTimeout(f.timer); if (show) show.stop(); if (!f.far) { $('film').hidden = true; board.pause(false); } };
+  function playFilm(l, done) {
+    const by = new Map(); for (const id of l.killed) { const u = S.units.find(x => x.id === id); if (u) by.set(u.bid || id, [...(by.get(u.bid || id) || []), { name: u.name, leader: u.type === 'leader' }]); }
+    if (!by.size || S.cfg.film === false || calm || !CTC.Show || skipped === l.seq) { done(); return; }
+    const foe = l.team === 'a' ? 'b' : 'a', f = film = { seq: l.seq, far: !PROJ && Date.now() - projAt < 5000, names: [...by.values()].flat().map(u => u.name) };
+    f.end = () => { if (film !== f) return; stopFilm(); if (PROJ) up({ film: 'end', seq: f.seq }); done(); };
+    if (f.far) { f.timer = setTimeout(f.end, 30000); return; }   // phòng khi màn chiếu bị đóng giữa chừng
+    $('film').hidden = false; board.pause(true); document.querySelectorAll('.loot').forEach(e => e.remove());
+    f.timer = setTimeout(() => { if (film !== f) return; try { screen().play({ team: foe, left: R.alive(S, foe).length, groups: [...by.values()] }, f.end, sound.line()); f.timer = setTimeout(f.end, 28000); } catch (e) { console.warn('Không chiếu được phim:', e.message); f.end(); } }, 40);
+  }
+  const skipFilm = () => { if (PROJ || !film) return; skipped = film.seq; if (film.far) link.send({ film: 'skip', seq: film.seq }); film.end(); };
+  $('f-skip').onclick = skipFilm;
+  let primed = false; const prime = () => { if (primed || calm || !CTC.Show || S.cfg.film === false) return; primed = true; setTimeout(() => { if (isBusy() || !PROJ && Date.now() - projAt < 5000) { primed = false; return; } try { const h = $('film'); h.style.visibility = 'hidden'; h.hidden = false; screen().prime(); h.hidden = true; h.style.visibility = ''; } catch (e) { $('film').hidden = true; CTC.Show = null; } }, 900); };   // nạp sẵn đồ họa ngay khi vào trận
   function accept(n) {   // nhận trạng thái mới, phát hoạt cảnh nếu vừa có phát bắn
-    const old = S; S = n; if (S.phase === 'over') $('say').hidden = true;
+    stopFilm(); const old = S; S = n; if (S.phase === 'over') $('say').hidden = true;
     sound.on = soundOn && (PROJ || Date.now() - projAt > 5000);   // có màn chiếu thì chỉ màn chiếu phát tiếng
     if (old && n.q && old.q && n.q.n === old.q.n) { if (n.q.out.length > old.q.out.length) sound.bad(); else if (n.q.winner && !old.q.winner) sound.good(); }
     if (old && old.seed === n.seed && n.last && n.last.seq === (old.last ? old.last.seq : 0) + 1) {
       view = old; $('say').hidden = true;
-      board.cross(null); board.play(S, opts(), () => { view = null; report(S.last); if (S.phase === 'over') sound.win(); render(); });
+      board.cross(null); board.play(S, opts(), () => { view = null; if (S !== n) { render(); return; } playFilm(S.last, () => { if (S.phase === 'over') sound.win(); else report(S.last); render(); }); render(); });
     } else if (!board.busy() || !old || old.seed !== n.seed) { board.stop(); view = null; document.querySelectorAll('.loot').forEach(e => e.remove()); }
-    render();
+    render(); if (S.phase === 'battle') prime();
   }
   function report(l) {
     const p = [], one = u => S.units.find(x => x.id === u);
@@ -68,7 +88,7 @@
   function commit(n) { rev = Math.max(rev + 1, Date.now()); accept(n); if (!store.set('auto', S)) say('Trình duyệt không cho lưu trận. Hãy dùng Xuất trận.', true); link.send({ state: R.publicView(S), rev }); }
   function act(type, a) {
     if (PROJ) return false;
-    if (board.busy() && type !== 'timeout') return false;
+    if (isBusy() && type !== 'timeout') return false;
     try { commit(R.reduce(S, { type, ...a }, { bank, now: Date.now(), rng: Math.random })); if ($('say').className === 'err') $('say').hidden = true; return true; } catch (e) { say(e.message, true); return false; }
   }
   const fresh = () => { board.stop(); sel = null; winHidden = false; commit(R.reduce(R.create(cfg, Math.floor(Math.random() * 1e9)), { type: 'names', names: store.get('names', null) }, { bank, now: Date.now(), rng: Math.random })); };
@@ -84,8 +104,8 @@
   function render() {
     if (!S) return;
     document.body.classList.toggle('proj', PROJ);
-    const s = view || S, setup = S.phase === 'setup', busy = board.busy();
-    if (!busy) board.update(S, opts());
+    const s = view || S, setup = S.phase === 'setup', busy = isBusy();
+    if (!board.busy()) board.update(S, opts());
     $('cover').hidden = !(PROJ && setup); $('battle').hidden = (PROJ && setup) || !$('bank').hidden;
     $('score').hidden = setup; $('secret').hidden = !setup;
     $('b-eye').hidden = setup; $('b-eye').setAttribute('aria-pressed', eye); $('b-snd').setAttribute('aria-pressed', soundOn);
@@ -107,7 +127,8 @@
       const mine = S.units.filter(u => u.team === S.setupTeam), left = mine.filter(u => !u.cell).length;
       if (!mine.some(u => u.id === sel)) sel = (mine.find(u => !u.cell) || {}).id || null;
       h = `<div class="roster">${mine.map(u => `<button type="button" id="u-${u.id}" class="${u.team}2" data-unit="${u.id}" aria-pressed="${sel === u.id}">${face(u.type === 'leader')}<b>${esc(u.name)}</b><em>${cellOf(u)}</em></button>`).join('')}</div><div class="mc">${S.setupTeam === 'b' ? '<button type="button" id="d-back" data-act="back">Lại đội A</button>' : ''}<button type="button" id="d-clear" data-act="clear">Xóa hết</button><button type="button" id="d-scatter" data-act="scatter">Xếp ngẫu nhiên</button><button type="button" id="d-ready" class="go" data-act="ready">${left ? 'Còn ' + left + ' người' : S.setupTeam === 'a' ? 'Xong đội A' : 'Bắt đầu trận'}</button></div>`;
-    } else if (busy) h = `<p class="last"><b>${T(S.last.team)}</b> đang dùng ${W[S.last.weapon].name}</p>`;
+    } else if (film) h = `<p class="last"><b>Đang chiếu phim</b> ${film.names.map(esc).join(', ')} bị loại</p>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="d-skip" data-do="skipfilm">Bỏ qua phim</button></div>'}`;
+    else if (busy) h = `<p class="last"><b>${T(S.last.team)}</b> đang dùng ${W[S.last.weapon].name}</p>`;
     else if (S.attack) {
       const a = S.attack, w = W[a.weapon], auto = R.auto(w), multi = w.type === 'multi';
       const n = multi ? a.spots.length : a.cells.length, max = w.type === 'area' ? w.w * w.h : w.n;
@@ -151,13 +172,13 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   map.addEventListener('pointerdown', e => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, l: map.scrollLeft, t: map.scrollTop, moved: false }; });
   map.addEventListener('pointermove', e => {
     if (drag && e.pointerType === 'mouse') { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6 && zoom > 1) drag.moved = true; if (drag.moved) { map.classList.add('drag'); map.scrollLeft = drag.l - dx; map.scrollTop = drag.t - dy; return; } }
-    if (!PROJ && S && e.pointerType === 'mouse') cross(board.busy() ? null : board.cell(e));
-    if (!PROJ && S && S.attack && !board.busy() && e.pointerType === 'mouse') { const c = board.cell(e); if (String(c) !== String(hover)) { hover = c; board.update(S, opts()); } }
+    if (!PROJ && S && e.pointerType === 'mouse') cross(isBusy() ? null : board.cell(e));
+    if (!PROJ && S && S.attack && !isBusy() && e.pointerType === 'mouse') { const c = board.cell(e); if (String(c) !== String(hover)) { hover = c; board.update(S, opts()); } }
   });
   addEventListener('pointerup', () => { map.classList.remove('drag'); setTimeout(() => { drag = null; }); });
   map.addEventListener('pointerleave', () => { if (!PROJ) cross(null); if (hover) { hover = null; if (S && !board.busy()) board.update(S, opts()); } });
   map.addEventListener('click', e => {
-    if (PROJ || !S || board.busy() || (drag && drag.moved)) return; const c = board.cell(e); if (!c) return; cross(c);
+    if (PROJ || !S || isBusy() || (drag && drag.moved)) return; const c = board.cell(e); if (!c) return; cross(c);
     if (S.phase === 'setup') {
       const u = R.unitAt(S, c); if (u && u.team === S.setupTeam && u.id !== sel) { sel = u.id; render(); return; }
       if (!sel) { say('Hãy chọn một người ở thanh dưới trước.', true); return; }
@@ -182,7 +203,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     else if (d.pick) act('pick', { i: +d.pick }); else if (d.weapon) act('weapon', { id: d.weapon });
     else if (d.act) { if (d.act === 'clear' || d.act === 'scatter' || d.act === 'ready' || d.act === 'back') sel = null; act(d.act); }
     else if (d.do === 'hideq') act('hide', { on: true }); else if (d.do === 'showq') act('hide', { on: false });
-    else if (d.do === 'hidewin') { winHidden = true; render(); } else if (d.do === 'result') { winHidden = false; render(); } else if (d.do === 'new') newGame();
+    else if (d.do === 'skipfilm') skipFilm(); else if (d.do === 'hidewin') { winHidden = true; render(); } else if (d.do === 'result') { winHidden = false; render(); } else if (d.do === 'new') newGame();
   });
   document.addEventListener('keydown', e => {
     if (PROJ || !S || !S.q || S.q.hidden || $('dlg').open || !$('bank').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -212,7 +233,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
     const f = dlg.querySelector('form'), all = [...f.querySelectorAll('input')], read = () => ({ a: all.filter(e => e.dataset.t === 'a').map(e => e.value), b: all.filter(e => e.dataset.t === 'b').map(e => e.value) });
     f.oninput = () => store.set('names', read());
     f.onpaste = e => { const l = e.clipboardData.getData('text').split(/[\r\n\t]+/).map(R.nick).filter(Boolean), i = all.indexOf(e.target); if (l.length < 2 || i < 0) return; e.preventDefault(); l.forEach((v, k) => { if (all[i + k]) all[i + k].value = v; }); f.oninput(); };
-    f.onsubmit = e => { e.preventDefault(); if (board.busy()) { f.querySelector('.err').textContent = 'Đang bắn, chờ xong rồi bấm lại nhé.'; return; } f.oninput(); if (act('names', { names: read() })) shut(); };
+    f.onsubmit = e => { e.preventDefault(); if (isBusy()) { f.querySelector('.err').textContent = 'Đang bắn, chờ xong rồi bấm lại nhé.'; return; } f.oninput(); if (act('names', { names: read() })) shut(); };
   }
   $('b-names').onclick = askNames;
   $('b-new').onclick = () => ask('Chơi lại từ đầu?', 'Trận này sẽ mất. Hai đội giấu quân lại, kỹ năng được chia lại. Câu hỏi và cài đặt giữ nguyên.', 'Chơi lại', () => { if (!$('bank').hidden) $('q-back').click(); newGame(); });
@@ -238,7 +259,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   }
 
   const FIELDS = [
-    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { alternate: 'Luân phiên, đội vừa bắn nhường', a: 'Luôn là đội A' }], ['death', 'Khi nào quân bị loại', { cell: 'Trúng ô đang đứng', building: 'Nhà sập' }], ['turns', 'Số lượt tối đa (0: không giới hạn)', 0, 500], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['leader', 'Khi hạ thủ lĩnh', { bonus: 'Thưởng Thảm họa hạt nhân', win: 'Thắng ngay' }], ['skillCells', 'Số ô giấu kỹ năng mỗi đội', 0, 60],
+    ['h', 'Luật chơi'], ['first', 'Đội trả lời trước', { alternate: 'Luân phiên, đội vừa bắn nhường', a: 'Luôn là đội A' }], ['death', 'Khi nào quân bị loại', { cell: 'Trúng ô đang đứng', building: 'Nhà sập' }], ['turns', 'Số lượt tối đa (0: không giới hạn)', 0, 500], ['hpPerCell', 'Máu mỗi ô nhà', 1, 5], ['shuffle', 'Trộn thứ tự câu hỏi'], ['film', 'Chiếu phim khi có người bị loại'], ['leader', 'Khi hạ thủ lĩnh', { bonus: 'Thưởng Thảm họa hạt nhân', win: 'Thắng ngay' }], ['skillCells', 'Số ô giấu kỹ năng mỗi đội', 0, 60],
     ['h', 'Bản đồ'], ['cols', 'Số cột', 12, 40], ['depth', 'Số hàng mỗi đội', 4, 10], ['randomMap', 'Xếp nhà ngẫu nhiên'],
     ['h', 'Vũ khí lúc đầu (−1 là vô hạn)'], ...Object.keys(W).map(k => ['start.' + k, W[k].name + ' (' + W[k].note + ')', -1, 99]),
     ['h', 'Độ dễ gặp của kỹ năng (mỗi loại luôn có ít nhất một)'], ...CTC.SKILLS.map(k => ['skillWeights.' + k, W[k].name + ' (' + W[k].note + ')', 0, 100])];
@@ -275,7 +296,7 @@ ${PROJ ? '' : rev ? `<div class="mc"><button type="button" class="go" id="q-next
   $('q-imp').onclick = () => pasteBox('Nhập câu hỏi', 'Mỗi câu cần question, 4 answers và correctAnswer từ 0 đến 3. Có thể thêm timeLimit và category.', '<p><label><input type="checkbox" id="rep"> Xóa hết câu cũ, chỉ giữ câu mới nhập</label></p>', t => { bank = Q.merge(bank, t, $('rep').checked); saveBank(); shut(); edit(bank[bank.length - 1].id); });
 
   /* ---------- Khởi động ---------- */
-  function beProj() { PROJ = true; board.stop(); S = null; rev = 0; document.body.classList.add('proj'); $('bank').hidden = true; $('battle').hidden = true; $('cover').hidden = false; html('cover', `<div class="a">${face(1)}<h2>Đội A</h2></div><div class="b">${face(1)}<h2>Đội B</h2></div><p>Đang chờ màn điều khiển của MC</p>`); $('b-full').hidden = false; hello(); }
+  function beProj() { PROJ = true; stopFilm(); board.stop(); stopFilm(); S = null; rev = 0; document.body.classList.add('proj'); $('bank').hidden = true; $('battle').hidden = true; $('cover').hidden = false; html('cover', `<div class="a">${face(1)}<h2>Đội A</h2></div><div class="b">${face(1)}<h2>Đội B</h2></div><p>Đang chờ màn điều khiển của MC</p>`); $('b-full').hidden = false; hello(); }
   $('b-full').onclick = () => { sound.unlock(); $('b-full').hidden = true; const r = document.documentElement.requestFullscreen; if (r) r.call(document.documentElement).catch(() => {}); };
   setInterval(() => { if (PROJ) hello(); else dot(); }, 2000); setInterval(clock, 200);
   if (PROJ) beProj();

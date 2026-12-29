@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Demo phim lính bị loại</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Condensed:wght@600;800&display=swap">
-<link rel="stylesheet" href="scene.css">
+<link rel="stylesheet" href="../scene.css">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#14181f;color:#fff;font:16px/1.5 "Be Vietnam Pro",sans-serif;display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px}
 #box{position:relative;width:min(100%,calc((100dvh - 290px)*16/9));min-width:min(100%,560px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000 center/cover}
 #film{width:100%;height:100%}#film:not(.on){visibility:hidden}
 #msg{position:absolute;inset:0;width:100%;border:0;color:#fff;cursor:pointer;display:grid;place-items:center;text-align:center;padding:16px;background:#0008;font:800 clamp(22px,3vw,40px)/1.15 "Saira Condensed","Arial Narrow",sans-serif}
 #skip{position:absolute;right:2.5%;bottom:11%;min-height:44px;padding:6px 18px;border:0;border-radius:8px;background:#000a;color:#fff;font:600 15px "Be Vietnam Pro",sans-serif;cursor:pointer}
-.row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;width:min(100%,1180px)}
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;width:min(100%,1180px)}
 .row button{position:relative;display:flex;flex-direction:column;padding:0;border:0;border-radius:10px;overflow:hidden;background:#232a35;color:#fff;text-align:left;font:inherit;cursor:pointer}
 .row button[aria-pressed=true]{box-shadow:0 0 0 3px #ffd21f}.row img{display:block;width:100%;height:auto;aspect-ratio:16/8;object-fit:cover}
 .row b{display:block;font:800 22px/1.1 "Saira Condensed","Arial Narrow",sans-serif;padding:9px 12px 0}.row span{display:block;font-size:14px;line-height:1.35;color:#c3cbd8;padding:2px 12px 11px}
@@ -20,7 +20,7 @@ small{color:#9aa4b3;font-size:12px;text-align:center}:focus-visible{outline:3px 
 </style></head><body>
 <div id="box"><div id="film"></div><button type="button" id="msg">Chọn một phim để xem</button><button type="button" id="skip" hidden>Bỏ qua</button></div>
 <div class="row" id="row"></div>
-<form id="f"><label>Tên người bị loại (cách nhau dấu phẩy)<input type="text" id="n" maxlength="80"></label>
+<form id="f"><label><span id="nl"></span><input type="text" id="n" maxlength="140"></label>
 <label>Đội<select id="t"><option value="b">Đội B</option><option value="a">Đội A</option></select></label><button>Xem phim này</button></form>
 <small>Đồ họa: three.js (MIT)</small>
 <script src="../js/scene.js"></script>
@@ -28,17 +28,20 @@ small{color:#9aa4b3;font-size:12px;text-align:center}:focus-visible{outline:3px 
 const $ = i => document.getElementById(i), L = [
   ['solo', 'Một mình', 'Đang ngồi nhớ nhà thì bom rơi', 'b', ['Khoa']], ['duo', 'Hai người chung nhà', 'Đang đánh bài, ôm nhau khóc', 'a', ['Minh', 'Bích Ngọc']],
   ['trio', 'Ba người', 'Đang nấu mì, lấy nắp nồi che đầu', 'a', ['Bảo', 'Sơn', 'Vy']],
-  ['king', 'Thủ lĩnh', 'Rưng rưng giơ tay chào lần cuối', 'b', ['Long']], ['squad', 'Cả nhóm', 'La làng, chạy tán loạn', 'a', ['An', 'Tuấn', 'Hải', 'Phúc']]];
+  ['king', 'Thủ lĩnh', 'Rưng rưng giơ tay chào lần cuối', 'b', ['Long']], ['squad', 'Cả nhóm', 'La làng, chạy tán loạn', 'a', ['An', 'Tuấn', 'Hải', 'Phúc']],
+  ['multi', 'Nhiều nhà cùng lúc', 'Mỗi nhà một ô, chạy chung một khung', 'b', ['Long', 'Hải, Nam', 'Tâm', 'Quân, Việt, Hòa']]];
 let s, au, cur, busy = false;
-const pick = i => { cur = L[i]; $('n').value = cur[4].join(', '); $('t').value = cur[3]; [...$('row').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
+const pick = i => { cur = L[i]; $('n').value = cur[4].join(cur[0] === 'multi' ? ' / ' : ', '); $('nl').textContent = cur[0] === 'multi' ? 'Tên người bị loại (mỗi nhà cách nhau dấu /)' : 'Tên người bị loại (cách nhau dấu phẩy)'; $('t').value = cur[3]; [...$('row').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); };
 const stop = m => { if (s) s.stop(); $('film').classList.remove('on'); $('skip').hidden = true; $('box').style.backgroundImage = `url(${cur[0]}.jpg)`; $('msg').textContent = m; $('msg').hidden = false; };
+const go = o => { s = s || new CTC.Show($('film')); s.play(o, () => stop('Hết phim. Bấm để xem lại hoặc chọn phim khác'), au); $('film').classList.add('on'); $('msg').hidden = true; $('skip').hidden = false; };
 const run = async () => {
   if (busy) return; busy = true; const c = cur; stop('Đang dựng phim…');
   if (!au) { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ac = new A(), out = ac.createDynamicsCompressor(), g = ac.createGain(); g.gain.value = .8; out.connect(g).connect(ac.destination); au = { ac, out }; } } if (au) au.ac.resume();
   await new Promise(r => setTimeout(r, 60));
   try {
+    if (c[0] === 'multi') { const g = $('n').value.split('/').map(h => h.split(',').map(x => x.trim().slice(0, 16)).filter(Boolean).slice(0, 7)).filter(h => h.length).slice(0, 7); if (!g.length) g.push(['Long']); const all = g.flat().length; go({ team: $('t').value, left: Math.max(0, 7 - all), groups: g.map((h, i) => h.map((name, k) => ({ name, leader: !i && !k }))) }); busy = false; return; }
     const min = c[4].length, v = $('n').value.split(',').map(x => x.trim().slice(0, 16)).filter(Boolean), n = c[0] === 'squad' ? Math.min(7, Math.max(4, v.length)) : min, u = Array.from({ length: n }, (_, i) => ({ name: v[i] || c[4][i], leader: c[0] === 'king' }));
-    s = s || new CTC.Scene($('film')); s.setup({ film: c[0], team: $('t').value, units: u, left: 7 - n }); s.warm(); $('film').classList.add('on'); $('msg').hidden = true; $('skip').hidden = false; s.play(() => stop('Hết phim. Bấm để xem lại hoặc chọn phim khác'), au);
+    go({ film: c[0], team: $('t').value, groups: [u], left: 7 - n });
   } catch (e) { console.error(e); stop('Trình duyệt này không chạy được đồ họa 3D. Bạn mở bằng Chrome hoặc Edge nhé.'); }
   busy = false;
 };

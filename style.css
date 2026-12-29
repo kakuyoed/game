@@ -162,3 +162,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}#fans{display:grid;gap
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.names legend{font:800 24px/1.2 var(--head);color:var(--t);padding:0}.names .a{--t:var(--a)}.names .b{--t:var(--b)}
 .names label{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:center}.names input{width:100%;min-height:42px;padding:6px 10px;border:1.5px solid #7d8593;border-radius:6px;background:#fff}.names input::placeholder{color:#667085}
 .names .err:empty{display:none}
+
+/* Màn phim */
+.film{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--ink)}#screen{width:100%;height:min(100dvh,75vw)}
+#f-skip{position:absolute;right:16px;bottom:16px;min-height:46px;border:0;border-radius:9px;padding:8px 20px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 0 0 2px #fff}

@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --test",
-    "build": "esbuild src/scene.js --bundle --minify --format=iife --outfile=js/scene.js --log-level=warning"
+    "build": "esbuild src/index.js --bundle --minify --format=iife --outfile=js/scene.js --log-level=warning"
   },
   "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
 }

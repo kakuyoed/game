@@ -16,14 +16,17 @@ Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là m�
 | `js/rules.js` | Toàn bộ luật chơi, không dính giao diện |
 | `js/questions.js` | Câu hỏi mẫu, kiểm tra và nhập JSON |
 | `js/board.js` | Vẽ bản đồ, đạn, vụ nổ, âm thanh |
+| `js/scene.js` | Phim lúc lính bị loại, dựng từ `src/` |
 | `js/link.js` | Nối cửa sổ MC với màn chiếu |
 | `js/app.js` | Giao diện và thao tác |
 
 Kiểm thử luật chơi: `node --test`
 
-## Đoạn phim lính bị loại (đang demo, chưa gắn vào trận)
+## Phim lúc lính bị loại
 
-Mở `demo/index.html` để xem. Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền với bàn cờ:
+Sau mỗi phát bắn có người chết, game chiếu một đoạn phim. Người chết ở mấy nhà thì khung chia thành bấy nhiêu ô, mỗi ô một phim, chạy cùng lúc. Có màn chiếu thì phim chỉ phát trên màn chiếu, cửa sổ MC có nút **Bỏ qua phim**. Tắt phim trong Cài đặt. Xem riêng từng phim ở `demo/index.html`.
+
+Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền với bàn cờ:
 
 | Phim | Khi nào dùng | Bối cảnh |
 |---|---|---|
@@ -33,4 +36,4 @@ Mở `demo/index.html` để xem. Có 5 phim chibi, mỗi phim khoảng 12 giây
 | `king` Thủ lĩnh | Thủ lĩnh | Bình minh, bên bàn bản đồ, giơ tay chào |
 | `squad` Cả nhóm | Từ 4 người | Ban ngày, chạy tán loạn khỏi nhà |
 
-Mã nguồn ở `src/`: `scene.js` (trình phát), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`. Đồ họa dùng three.js (giấy phép MIT).
+Mã nguồn ở `src/`: `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`. Đồ họa dùng three.js (giấy phép MIT).
