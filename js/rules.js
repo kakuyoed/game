@@ -54,11 +54,11 @@
   R.lastTurn = s => s.cfg.turns > 0 && s.qn >= s.cfg.turns;   // đã chơi đủ số lượt
   function ask(s, ctx) {
     s.arms = false;
-    if (R.lastTurn(s)) return byScore(s, 'Hết ' + s.cfg.turns + ' câu hỏi');
+    if (R.lastTurn(s)) return survive(s, 'Hết ' + s.cfg.turns + ' câu hỏi');
     const left = ctx.bank.filter(q => !s.used.includes(q.id));
     if (!left.length) {
       if (!s.used.length) no('Ngân hàng câu hỏi đang trống. Hãy thêm câu hỏi trước.');
-      return byScore(s, 'Hết câu hỏi');
+      return survive(s, 'Hết câu hỏi');
     }
     const q = left[s.cfg.shuffle ? Math.floor(ctx.rng() * left.length) : 0];
     s.qn++; s.used.push(q.id);
@@ -152,13 +152,10 @@
 
   function end(s, winner, reason) {
     s.phase = 'over'; s.step = 'idle'; s.winner = winner; s.reason = reason; s.q = s.attack = null;
-    log(s, winner, winner ? T(winner) + ' chiến thắng.' : 'Trận đấu hòa.');
+    log(s, winner, winner ? T(winner) + ' chiến thắng.' : 'Những người sống sót chiến thắng: ' + s.units.filter(u => u.alive).map(u => u.name).join(', ') + '.');
   }
-  function byScore(s, why) {
-    const n = t => [R.alive(s, t).length, R.totalHp(s, t)], a = n('a'), b = n('b');
-    const d = a[0] - b[0] || a[1] - b[1];
-    end(s, d > 0 ? 'a' : d < 0 ? 'b' : null, why + `. Đội A còn ${a[0]} người, đội B còn ${b[0]} người.` + (a[0] !== b[0] ? '' : d ? ' Số người bằng nhau nên tính thêm nhà còn lại.' : ''));
-  }
+  // Hết câu hỏi: ai còn sống thì người đó thắng, không phân biệt đội. winner để trống nghĩa là vậy
+  function survive(s, why) { const n = R.alive(s, 'a').length + R.alive(s, 'b').length; end(s, null, `${why}, ${n} người còn sống sót.`); }
 
   /* ---------- Kỹ năng ---------- */
   function weighted(o, rnd) {

@@ -165,11 +165,11 @@ test('Bom rải thảm trúng 32 ô ngẫu nhiên khắp đất địch, Kết t
   s.scars = M.cells({ x: 0, y: 7, w: 32, h: 5 }); s.buildings.forEach(b => { if (b.team === 'b' && b.y + b.h - 1 < 12) M.cells(b).forEach(q => { b.hit[M.key(q)] = 1; }); });   // không phí mũi tên vào ô đã nát
   const b2 = R.reduce(s, { type: 'weapon', id: 'arrow' }, c), l2 = R.reduce(b2, { type: 'fire' }, c).last; assert.ok(l2.cells.length && l2.cells.every(q => R.targetable(b2, q)));
 });
-test('hết 30 câu hỏi thì dừng và so quân còn sống', () => {
-  let { s, c } = start(); assert.equal(s.cfg.turns, 30);
-  for (let i = 0; i < 30; i++) { assert.ok(!R.lastTurn(s)); s = R.reduce(R.reduce(s, { type: 'ask' }, c), { type: 'skip' }, c); }
-  assert.ok(R.lastTurn(s)); s.units.find(u => u.team === 'b').alive = false; s = R.reduce(s, { type: 'ask' }, c);
-  assert.equal(s.phase, 'over'); assert.equal(s.winner, 'a'); assert.match(s.reason, /Hết 30 câu hỏi\. Đội A còn 7 người, đội B còn 6 người/); assert.equal(s.qn, 30);
+test('hết 30 câu hỏi: ai còn sống là thắng, không phân biệt đội', () => {
+  for (const [a, b] of [[7, 7], [7, 1], [2, 5]]) { let { s, c } = start(); assert.equal(s.cfg.turns, 30);
+    for (let i = 0; i < 30; i++) { assert.ok(!R.lastTurn(s)); s = R.reduce(R.reduce(s, { type: 'ask' }, c), { type: 'skip' }, c); }
+    for (const [t, n] of [['a', a], ['b', b]]) s.units.filter(u => u.team === t).slice(n).forEach(u => { u.alive = false; });
+    s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.phase, 'over'); assert.equal(s.winner, null); assert.equal(s.qn, 30); assert.equal(s.reason, `Hết 30 câu hỏi, ${a + b} người còn sống sót.`); assert.ok(s.units.filter(u => u.alive).every(u => s.log[0].text.includes(u.name))); }
 });
 
 test('đặt tên người chơi: nhận tên đã nhập, ô trống dùng tên có sẵn, cắt tên quá dài', () => {
@@ -179,9 +179,6 @@ test('đặt tên người chơi: nhận tên đã nhập, ô trống dùng tên
 test('bảng loại đạn: mỗi bên có đủ mọi loại, màn chiếu chỉ nhận số lượng, nhặt rồi thì bớt đi', () => {
   for (let i = 0; i < 100; i++) { const { s } = start({ skillCells: i % 2 ? 25 : 5 }, i), p = R.publicView(s).stock; assert.deepEqual(p, R.stock(s)); for (const t of ['a', 'b']) for (const k of CTC.SKILLS) assert.ok(p[t][k][0] >= 1 && p[t][k][0] === p[t][k][1], k); assert.ok(p.a.cannon[0] === 1); }
   let { s, c } = start(); s = toAttack(s, c); const o = s.loot.find(q => q.team === 'b' && q.item === 'cannon'), q = shoot(s, c, [o.cell]); assert.equal(q.inv.a.cannon, 1); assert.deepEqual(R.stock(q).b.cannon, [0, 1]); assert.deepEqual(R.stock(R.publicView(q)).b.cannon, [0, 1]);
-});
-test('bằng số người sau 30 câu thì tính nhà còn lại, bằng nữa thì hòa', () => {
-  for (const hurt of [0, 1]) { let { s, c } = start({ turns: 1 }); s = R.reduce(R.reduce(s, { type: 'ask' }, c), { type: 'skip' }, c); if (hurt) { const b = s.buildings.find(x => x.team === 'a'); b.hit[M.key([b.x, b.y])] = 1; } s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.winner, hurt ? 'b' : null); }
 });
 test('mỗi trận hỏi 30 câu khác nhau trong 40 câu, thứ tự ngẫu nhiên', () => {
   assert.equal(bank.length, 40); const orders = new Set(), seen = new Set();

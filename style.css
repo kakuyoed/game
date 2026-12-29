@@ -85,7 +85,7 @@ button:hover,.btn:hover{filter:brightness(.93)}
 .ans button:disabled{cursor:default;filter:none;color:inherit}
 .ans .pick{background:var(--hot);border-color:#d6a900}.ans .bad,.ans .bad:disabled{color:var(--soft);border-color:transparent}.ans .ok,.ans .ok:disabled{background:#1f9d57;color:#fff;border-color:#13733d}.mc button:disabled{opacity:.45;cursor:default}
 .pop .mc{justify-content:flex-end}
-.pop.win{background:linear-gradient(140deg,var(--b),var(--bd));color:#fff;align-items:center;text-align:center;--t:var(--bd)}.pop.win.a{background:linear-gradient(140deg,var(--a),var(--ad));--t:var(--ad)}.pop.win.none{opacity:1;background:var(--ink)}.pop.win .mc{justify-content:center}
+.pop.win{background:linear-gradient(140deg,var(--b),var(--bd));color:#fff;align-items:center;text-align:center;--t:var(--bd)}.pop.win.a{background:linear-gradient(140deg,var(--a),var(--ad));--t:var(--ad)}.pop.win.both{background:var(--ink);width:min(1300px,96%)}.pop.win .mc{justify-content:center}
 /* Bảng các loại đạn */
 .pop.guns{z-index:3;width:min(1500px,97%);gap:10px;padding:clamp(12px,1.3vw,24px)}.guns .top{display:flex;align-items:center;justify-content:space-between}.guns h2{font-size:clamp(28px,2.7vw,52px);line-height:1.05}.guns>p{font-size:clamp(14px,1.05vw,20px)}
 .guns ul{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.guns li{display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;text-align:center;background:#eef2f8;border-radius:12px;padding:6px 6px 8px;line-height:1.2}
@@ -93,6 +93,7 @@ button:hover,.btn:hover{filter:brightness(.93)}
 .guns li p{display:flex;gap:5px;width:100%}.guns li span{flex:1;display:flex;align-items:baseline;justify-content:center;gap:5px;border-radius:7px;color:#fff;background:var(--a);padding:3px 2px;white-space:nowrap}.guns li span.b{background:var(--b)}.guns li span.out{background:#7c8698}.guns li span.free{background:var(--ink);font-size:clamp(12px,.85vw,16px);font-weight:600;padding:5px 2px}.guns li small{font-size:clamp(11px,.8vw,15px)}.guns li p b{font:800 clamp(17px,1.3vw,26px)/1.1 var(--head)}
 .guns .law{background:var(--hot);border-radius:9px;padding:7px 14px}.guns .law b{margin-right:6px}
 @media(max-width:900px){.guns ul{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.guns i{width:96px}.guns li small{font-size:13px}}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%}.sides .alive{border-radius:14px;padding:14px 16px 18px;background:linear-gradient(140deg,var(--a),var(--ad));--t:var(--ad)}.sides .alive.b{background:linear-gradient(140deg,var(--b),var(--bd));--t:var(--bd)}.sides .alive h3{font-size:clamp(26px,2.4vw,46px)}.sides .alive li{font-size:clamp(22px,2vw,40px);max-width:100%}.sides .face{width:clamp(52px,5.4vw,104px)}@media(max-width:600px){.sides{grid-template-columns:1fr}}.alive h3 span{font-weight:600;opacity:.85}
 .alive h3{font-size:22px}.alive ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin-top:6px}.alive li{display:grid;justify-items:center;font:800 24px/1.1 var(--head)}.alive .face{width:clamp(44px,4vw,76px)}
 .hero{width:clamp(90px,9vw,170px);flex:none}.pop.win h2{font-size:clamp(44px,5.4vw,104px)}.win p{font-size:18px}
 .win table{border-collapse:collapse;width:min(100%,560px)}.win th{text-align:left;font-weight:600;padding:6px 8px 6px 0}.win td{text-align:left;font:800 34px/1.2 var(--head)}.win tbody tr{border-top:1px solid #fff6}
@@ -176,3 +177,4 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}#fans{display:grid;gap
 #screen{width:100%;height:min(100dvh,75vw)}
 #f-skip{position:absolute;right:16px;bottom:16px;min-height:46px;border:0;border-radius:9px;padding:8px 20px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 0 0 2px #fff}
 .why{background:#eef2f8;border-radius:10px;padding:10px 16px;font-size:clamp(16px,1.35vw,28px);line-height:1.4}
+.pop.win.both .mc .go{background:var(--y,#ffd21f);color:#16181d}
