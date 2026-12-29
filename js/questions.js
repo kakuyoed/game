@@ -43,9 +43,9 @@
   // Bộ câu hỏi Happy Hour: [chủ đề, câu hỏi, 4 đáp án, vị trí đáp án đúng, giải thích hiện khi mở đáp án]
   const RAW = [
     ["Địa lý", "Quốc gia nào có nhiều kim tự tháp hơn Ai Cập?", ["Mexico", "Sudan", "Peru", "Ethiopia"], 1, "Sudan có nhiều kim tự tháp cổ thuộc vương quốc Kush hơn Ai Cập."],
-    ["Địa lý", "Quốc gia nào có một thị trấn mà mặt trời không mọc trong nhiều tuần vào mùa đông?", ["Iceland", "Canada", "Na Uy", "Thụy Điển"], 2, "Tại Longyearbyen thuộc quần đảo Svalbard, hiện tượng đêm vùng cực khiến mặt trời không mọc trong một khoảng thời gian dài."],
+    ["Địa lý", "Thị trấn Longyearbyen, nơi mặt trời không mọc suốt nhiều tuần mùa đông, thuộc quốc gia nào?", ["Iceland", "Canada", "Na Uy", "Thụy Điển"], 2, "Tại Longyearbyen thuộc quần đảo Svalbard, hiện tượng đêm vùng cực khiến mặt trời không mọc trong một khoảng thời gian dài."],
     ["Địa lý", "Quốc gia nào có hình dạng gần giống chiếc ủng trên bản đồ?", ["Tây Ban Nha", "Hy Lạp", "Bồ Đào Nha", "Ý"], 3, "Hình dáng lãnh thổ nước Ý thường được ví như một chiếc ủng."],
-    ["Địa lý", "Ở quốc gia nào, trẻ em có thể gửi thư đến văn phòng ông già Noel?", ["Phần Lan", "Đan Mạch", "Thụy Sĩ", "Đức"], 0, "Văn phòng ông già Noel tại Rovaniemi tiếp nhận thư từ trẻ em trên khắp thế giới."],
+    ["Địa lý", "Ở quốc gia nào, trẻ em có thể gửi thư đến văn phòng ông già Noel tại Rovaniemi?", ["Phần Lan", "Đan Mạch", "Thụy Sĩ", "Đức"], 0, "Văn phòng ông già Noel tại Rovaniemi tiếp nhận thư từ trẻ em trên khắp thế giới."],
     ["Địa lý", "Quốc gia nào có nhiều hồ tự nhiên nhất thế giới?", ["Nga", "Canada", "Mỹ", "Phần Lan"], 1, "Canada sở hữu số lượng hồ tự nhiên rất lớn, chiếm tỷ lệ đáng kể trong tổng số hồ trên thế giới."],
     ["Đời sống", "Khi pha màu đỏ với màu vàng trong hội họa, ta thu được màu gì?", ["Tím", "Xanh lá", "Cam", "Nâu"], 2, "Đây là kết quả khi pha hai màu đỏ và vàng."],
     ["Địa lý", "Thủ đô của Australia là thành phố nào?", ["Sydney", "Melbourne", "Brisbane", "Canberra"], 3, "Đây là thủ đô của Australia, không phải Sydney hay Melbourne."],
@@ -86,6 +86,10 @@
   Q.sample = () => RAW.map(([category, question, answers, correctAnswer, note], i) => ({ id: i + 1, question, answers: answers.slice(), correctAnswer, timeLimit: 20, category, note }));
   // Ngân hàng đã lưu từ bản cũ: bỏ câu mẫu cũ, giữ câu người dùng tự thêm, xếp sau bộ mới
   Q.upgrade = bank => { const old = new Set(OLD.map(r => r[1])), out = Q.sample(); for (const q of Array.isArray(bank) ? bank : []) if (!old.has(q.question)) out.push({ ...q, id: Q.nextId(out) }); return out; };
+
+  // Hai câu sửa lại cho rõ, đổi cả trong ngân hàng đã lưu
+  const FIX = { 'Quốc gia nào có một thị trấn mà mặt trời không mọc trong nhiều tuần vào mùa đông?': 'Thị trấn Longyearbyen, nơi mặt trời không mọc suốt nhiều tuần mùa đông, thuộc quốc gia nào?', 'Ở quốc gia nào, trẻ em có thể gửi thư đến văn phòng ông già Noel?': 'Ở quốc gia nào, trẻ em có thể gửi thư đến văn phòng ông già Noel tại Rovaniemi?' };
+  Q.fix = bank => bank.map(q => FIX[q.question] ? { ...q, question: FIX[q.question] } : q);
 
   Q.check = q => {
     if (!q || typeof q !== 'object') throw new Error('không phải một câu hỏi');
