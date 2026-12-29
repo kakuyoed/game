@@ -24,6 +24,7 @@
     cannon: { name: 'Thảm họa hạt nhân', note: '4 vùng 3×3 tự chọn', type: 'multi', n: 4, w: 3, h: 3, art: 'nuke' },
   };
   CTC.SKILLS = ['r4', 'r6', 'r8', 's4', 's6', 's8', 'p33', 'm33', 'p66', 'rain', 'arrow', 'doom', 'cannon'];   // giấu trong các ô, mỗi bên đất có đủ mọi loại
+  CTC.LEAST = k => ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : 2;   // mỗi bên đất có ít nhất bấy nhiêu ô giấu loại này
   CTC.BONUS = 'cannon';                                                 // thưởng thêm khi hạ thủ lĩnh
 
   // cap: số người tối đa trong một công trình (mỗi ô luôn chỉ chứa một người)
@@ -47,7 +48,7 @@
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
     film: true,            // chiếu phim ngắn khi có người bị loại
-    skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất một
+    skillCells: 25,        // số ô giấu kỹ năng trên đất mỗi đội (trong nhà lẫn đất trống), mỗi loại có ít nhất CTC.LEAST ô
     skillWeights: { r4: 10, r6: 4, r8: 0, s4: 6, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, arrow: 0, doom: 0, cannon: 0 },   // cho các suất còn lại; toàn đạn nhẹ để trận kéo dài gần đủ 30 câu
     start: { shot: -1, r4: 0, r6: 0, r8: 0, s4: 1, s6: 0, s8: 0, p33: 0, m33: 0, p66: 0, rain: 0, arrow: 0, doom: 0, cannon: 0 },   // -1: vô hạn
   };

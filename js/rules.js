@@ -166,10 +166,11 @@
   function mix(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // Chạy sau khi hai đội giấu quân xong: rải kỹ năng vào các ô bất kỳ, trừ ô có người đứng
   function hideSkills(s, rnd) {
-    s.loot = []; s.deal = { a: {}, b: {} };
+    s.loot = []; s.deal = { a: {}, b: {} }; const base = CTC.SKILLS.flatMap(k => Array(CTC.LEAST(k)).fill(k));
     for (const t of ['a', 'b']) {
-      const free = mix(M.cells({ x: 0, y: t === 'a' ? 0 : s.cfg.depth + 1, w: s.cfg.cols, h: s.cfg.depth }).filter(c => !unitAt(s, c)), rnd).slice(0, s.cfg.skillCells && Math.max(s.cfg.skillCells, CTC.SKILLS.length));
-      const bag = mix(CTC.SKILLS.slice(), rnd); while (bag.length < free.length) bag.push(weighted(s.cfg.skillWeights, rnd));
+      const free = mix(M.cells({ x: 0, y: t === 'a' ? 0 : s.cfg.depth + 1, w: s.cfg.cols, h: s.cfg.depth }).filter(c => !unitAt(s, c)), rnd).slice(0, s.cfg.skillCells && Math.max(s.cfg.skillCells, base.length));
+      const bag = base.slice(), w = { ...s.cfg.skillWeights };
+      while (bag.length < free.length) { const k = weighted(w, rnd); bag.push(k); w[k] = 0; if (!Object.values(w).some(v => v > 0)) Object.assign(w, s.cfg.skillWeights); }   // suất dư chia đều, không dồn vào một loại
       free.forEach((cell, i) => { s.loot.push({ team: t, cell, item: bag[i] }); s.deal[t][bag[i]] = (s.deal[t][bag[i]] || 0) + 1; });
     }
   }
