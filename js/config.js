@@ -45,11 +45,16 @@
     barr:   { name: 'Doanh trại',  w: 2, h: 2, cap: 3, count: 3 },
     fort:   { name: 'Pháo đài',    w: 3, h: 2, cap: 4, count: 2 },
     castle: { name: 'Thành chính', w: 4, h: 2, cap: 5, count: 1 },
+    temple: { name: 'Đền thờ',     w: 2, h: 2, cap: 3, count: 1 },
+    market: { name: 'Chợ',         w: 3, h: 1, cap: 2, count: 1 },
+    forge:  { name: 'Lò rèn',      w: 2, h: 1, cap: 2, count: 1 },
+    barn:   { name: 'Kho thóc',    w: 2, h: 1, cap: 2, count: 1 },
+    tower:  { name: 'Chòi canh',   w: 1, h: 1, cap: 1, count: 1 },
   };
 
   CTC.DEFAULTS = {
     cols: 32,              // số cột
-    depth: 6,              // số hàng đất của mỗi đội
+    depth: 7,              // số hàng đất của mỗi đội
     randomMap: false,      // true: xếp nhà ngẫu nhiên mỗi trận
     hpPerCell: 1,          // số lần trúng để hỏng một ô
     death: 'cell',         // 'cell': trúng ô đang đứng là chết | 'building': nhà sập mới chết

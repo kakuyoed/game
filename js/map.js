@@ -21,16 +21,17 @@
   };
   M.at = (s, c) => s.buildings.find(b => c[0] >= b.x && c[0] < b.x + b.w && c[1] >= b.y && c[1] < b.y + b.h) || null;
 
-  // Bản đồ vẽ sẵn 32 × 6: [loại, cột, hàng]
+  // Bản đồ vẽ sẵn 32 × 7: [loại, cột, hàng]
   const STOCK = [['castle', 14, 0], ['fort', 4, 1], ['fort', 25, 1], ['barr', 8, 4], ['barr', 19, 3], ['barr', 28, 4],
     ['big', 1, 5], ['big', 8, 0], ['big', 22, 5], ['big', 14, 3],
     ['long', 1, 3], ['long', 10, 2], ['long', 12, 5], ['long', 21, 0], ['long', 30, 2],
     ['small', 1, 0], ['small', 5, 4], ['small', 17, 5], ['small', 22, 2], ['small', 25, 4], ['small', 29, 0],
-    ['small', 19, 1], ['small', 7, 3], ['small', 27, 5], ['small', 12, 0]];
+    ['small', 19, 1], ['small', 7, 3], ['small', 27, 5], ['small', 12, 0],
+    ['temple', 18, 5], ['market', 14, 6], ['forge', 10, 6], ['barn', 26, 6], ['tower', 2, 6]];
 
   function random(cfg, rnd) {
-    const scale = cfg.cols * cfg.depth / 192, list = [], used = new Set();
-    for (const kind of ['castle', 'fort', 'barr', 'big', 'long', 'small']) {
+    const scale = cfg.cols * cfg.depth / 224, list = [], used = new Set();
+    for (const kind of ['castle', 'fort', 'barr', 'temple', 'big', 'market', 'long', 'forge', 'barn', 'small', 'tower']) {
       const k = CTC.KINDS[kind], n = Math.max(1, Math.round(k.count * scale));
       for (let i = 0; i < n; i++) for (let t = 0; t < 300; t++) {
         const b = { x: Math.floor(rnd() * (cfg.cols - k.w + 1)), y: Math.floor(rnd() * (cfg.depth - k.h + 1)), w: k.w, h: k.h };
@@ -43,7 +44,7 @@
   }
 
   M.build = (cfg, seed) => {
-    const stock = cfg.cols === 32 && cfg.depth === 6 && !cfg.randomMap;
+    const stock = cfg.cols === 32 && cfg.depth === 7 && !cfg.randomMap;
     const list = stock ? STOCK : random(cfg, M.rng(seed)), out = [];
     for (const team of ['a', 'b']) list.forEach(([kind, x, y], i) => {
       const k = CTC.KINDS[kind];
