@@ -181,6 +181,6 @@ test('mỗi trận hỏi 30 câu khác nhau trong 40 câu, thứ tự ngẫu nhi
   for (let i = 0; i < 60; i++) { let { s, c } = start({}, i); const ids = []; for (let k = 0; k < 30; k++) { s = R.reduce(s, { type: 'ask' }, c); ids.push(s.q.id); s = R.reduce(s, { type: 'skip' }, c); } assert.equal(new Set(ids).size, 30); orders.add(ids.join()); ids.forEach(x => seen.add(x)); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.phase, 'over'); }
   assert.equal(orders.size, 60); assert.equal(seen.size, 40);
 });
-test('đầu trận mỗi đội có 1 đạn 4 ô ngẫu nhiên và 1 đạn 4 ô tự chọn, mỗi loại giấu ít nhất 2 ô, siêu phẩm 1 ô', () => {
-  const { s } = start({ start: DEFAULTS.start }); for (const t of ['a', 'b']) { assert.deepEqual(Object.entries(s.inv[t]).filter(e => e[1] > 0), [['r4', 1], ['s4', 1]]); for (const k of CTC.SKILLS) { assert.equal(s.deal[t][k], ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : ['r4', 'r6', 's4'].includes(k) ? 3 : 2, k); } assert.equal(s.loot.filter(o => o.team === t).length, 25); }
+test('đầu trận mỗi đội có 1 đạn 4 ô ngẫu nhiên, 1 đạn 6 ô ngẫu nhiên và 1 đạn 4 ô tự chọn, mỗi loại giấu ít nhất 2 ô, siêu phẩm 1 ô', () => {
+  const { s } = start({ start: DEFAULTS.start }); for (const t of ['a', 'b']) { assert.deepEqual(Object.entries(s.inv[t]).filter(e => e[1] > 0), [['r4', 1], ['r6', 1], ['s4', 1]]); for (const k of CTC.SKILLS) { assert.equal(s.deal[t][k], ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : ['r4', 'r6', 's4'].includes(k) ? 3 : 2, k); } assert.equal(s.loot.filter(o => o.team === t).length, 25); }
 });
