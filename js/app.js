@@ -70,7 +70,7 @@
   function playFilm(l, done, cell) {
     const by = cast(l), far = remote;
     if (!by.length || S.cfg.film === false || skipped === l.seq || far && ended === l.seq || !far && (calm || !CTC.Show)) { if (PROJ) up({ film: 'end', seq: l.seq }); done(false); return; }
-    const f = film = { seq: l.seq, far, names: by.flat().map(u => u.name) };
+    const f = film = { seq: l.seq, far };
     f.end = () => { if (film !== f) return; stopFilm(true); if (PROJ) up({ film: 'end', seq: f.seq }); done(true); render(); };
     lootRun('pause'); render();
     if (f.far) { f.timer = setTimeout(f.end, 30000); return; }   // phòng khi màn chiếu bị đóng giữa chừng
@@ -138,7 +138,7 @@
       const mine = S.units.filter(u => u.team === S.setupTeam), left = mine.filter(u => !u.cell).length;
       if (!mine.some(u => u.id === sel)) sel = (mine.find(u => !u.cell) || {}).id || null;
       h = `<div class="roster">${mine.map(u => `<button type="button" id="u-${u.id}" class="${u.team}2" data-unit="${u.id}" aria-pressed="${sel === u.id}">${face(u.type === 'leader')}<b>${esc(u.name)}</b><em>${cellOf(u)}</em></button>`).join('')}</div><div class="mc">${S.setupTeam === 'b' ? '<button type="button" id="d-back" data-act="back">Lại đội A</button>' : ''}<button type="button" id="d-clear" data-act="clear">Xóa hết</button><button type="button" id="d-scatter" data-act="scatter">Xếp ngẫu nhiên</button><button type="button" id="d-ready" class="go" data-act="ready">${left ? 'Còn ' + left + ' người' : S.setupTeam === 'a' ? 'Xong đội A' : 'Bắt đầu trận'}</button></div>`;
-    } else if (film) h = `<p class="last"><b>Đang chiếu phim</b> ${film.names.map(esc).join(', ')} bị loại</p>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="d-skip" data-do="skipfilm">Bỏ qua phim</button></div>'}`;
+    } else if (film) h = `<p class="last"><b>Đang chiếu phim</b> Ai vừa trúng đạn? Coi hết phim sẽ rõ</p>${PROJ ? '' : '<div class="mc"><button type="button" class="go" id="d-skip" data-do="skipfilm">Bỏ qua phim</button></div>'}`;
     else if (busy) h = `<p class="last"><b>${T(S.last.team)}</b> đang dùng ${W[S.last.weapon].name}</p>`;
     else if (S.attack) {
       const a = S.attack, w = W[a.weapon], auto = R.auto(w), multi = w.type === 'multi';
