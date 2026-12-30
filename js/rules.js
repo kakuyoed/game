@@ -85,7 +85,7 @@
     }
     const q = left[s.cfg.shuffle ? Math.floor(ctx.rng() * left.length) : 0];
     s.qn++; s.used.push(q.id);
-    const turn = s.cfg.first === 'alternate' && s.last ? other(s.last.team) : 'a';   // đội vừa bắn phải nhường đội kia trả lời trước
+    const turn = s.cfg.first === 'alternate' && s.qn % 2 === 0 ? 'b' : 'a';   // câu lẻ đội A, câu chẵn đội B, ai cướp lượt cũng không đổi thứ tự
     s.q = { ...structuredClone(q), n: s.qn, turn, pick: null, out: [], winner: null, endsAt: ctx.now + q.timeLimit * 1000, left: null, hidden: false };
     s.step = 'question';
   }

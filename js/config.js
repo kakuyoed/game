@@ -58,7 +58,7 @@
     randomMap: false,      // true: xếp nhà ngẫu nhiên mỗi trận
     hpPerCell: 1,          // số lần trúng để hỏng một ô
     death: 'cell',         // 'cell': trúng ô đang đứng là chết | 'building': nhà sập mới chết
-    first: 'alternate',    // 'alternate': đội vừa bắn xong thì nhường đội kia trả lời trước | 'a': đội A luôn trả lời trước
+    first: 'alternate',    // 'alternate': câu lẻ đội A trả lời trước, câu chẵn đội B | 'a': đội A luôn trả lời trước
     turns: 30,             // số câu hỏi tối đa của một trận, hết thì ai còn sống là thắng | 0: không giới hạn
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay

@@ -79,12 +79,14 @@ test('3×3 ngẫu nhiên: bốn vùng 9 ô không chồng nhau, rải khắp đ�
   for (let i = 0; i < 300; i++) { const l = R.reduce(s, { type: 'fire' }, c).last; assert.equal(l.groups.length, 4); assert.equal(l.cells.length, 36); assert.ok(l.cells.every(x => M.teamAt(s.cfg, x) === 'b')); l.cells.forEach(x => seen.add(M.key(x))); }
   assert.equal(seen.size, 224);
 });
-test('luân phiên: đội vừa bắn phải nhường đội kia trả lời trước; ai cũng đúng thì bắn xen kẽ', () => {
-  let { s, c } = start(); const who = [];
-  for (let i = 0; i < 6; i++) { s = toAttack(s, c); who.push(s.attack.team); s = shoot(s, c, [[i, s.attack.team === 'a' ? 9 : 3]]); }
-  assert.equal(who.join(''), 'ababab');
-  s = R.reduce(s, { type: 'ask' }, c); const ok = s.q.correctAnswer; s = R.reduce(R.reduce(s, { type: 'pick', i: (ok + 1) % 4 }, c), { type: 'answer' }, c); s = R.reduce(R.reduce(s, { type: 'pick', i: ok }, c), { type: 'answer' }, c); s = R.reduce(s, { type: 'next' }, c);
-  assert.equal(s.attack.team, 'b'); s = shoot(s, c, [[20, 3]]); assert.equal(R.reduce(s, { type: 'ask' }, c).q.turn, 'a');
+test('luân phiên theo câu: câu lẻ A, câu chẵn B trả lời trước, dù ai bắn, bị cướp lượt hay cả hai cùng sai', () => {
+  let { s, c } = start(); const who = [], go = t => { s = R.reduce(s, { type: t }, c); }, pick = i => { s = R.reduce(s, { type: 'pick', i }, c); go('answer'); };
+  ['đúng', 'cướp', 'cướp', 'sai', 'đúng', 'sai', 'cướp', 'đúng'].forEach((k, i) => {
+    go('ask'); const ok = s.q.correctAnswer, t = i % 2 ? 'b' : 'a', o = t === 'a' ? 'b' : 'a'; assert.equal(s.q.turn, t);
+    if (k !== 'đúng') { pick((ok + 1) % 4); assert.equal(s.q.turn, o); } pick(k === 'sai' ? (ok + 2) % 4 : ok); go('next');
+    if (k === 'sai') { assert.equal(s.attack, null); who.push('-'); return; }
+    assert.equal(s.attack.team, k === 'cướp' ? o : t); who.push(s.attack.team); s = shoot(s, c, [[i, s.attack.team === 'a' ? 10 : 3]]); });
+  assert.equal(who.join(''), 'aab-a-bb');
 });
 test('3×3 và pháo bốn phát nằm trọn trong đất địch, không quá 4 vị trí', () => {
   let { s, c } = start(); s = toAttack(s, c); s.inv.a.p33 = s.inv.a.cannon = 1; s = R.reduce(s, { type: 'weapon', id: 'p33' }, c);
