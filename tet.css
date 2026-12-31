@@ -1,0 +1,42 @@
+/* Giao diện Tết: sơn mài đỏ thẫm, vàng kim, giấy điều. Chỉ có tác dụng khi body có lớp tet */
+.tet{--ink:#3d0a10;--hot:#ffcf33;--line:#ecd9b4;--soft:#6e5148;--paper:#fffaf0;--tile:#fbeed3;--lac:#5a0d14;--thu:"Charm","Saira Condensed",cursive}
+.tet header{background:linear-gradient(90deg,#3d0a10,#6b1119 50%,#3d0a10);border-bottom:2px solid #e8b04a}
+.tet header h1{font:700 30px/1 var(--thu);color:var(--hot);white-space:nowrap;padding-left:32px;background:var(--hmai) 0 50%/26px no-repeat}
+.tet header button{color:#ffe9c4}.tet #b-eye[aria-pressed=true]{color:var(--ink)}
+.tet .battle{background:var(--song) 0 0/84px,radial-gradient(ellipse at 50% 40%,#7a1620,#3a070c 78%)}
+.tet .score{border-bottom:3px solid #e8b04a;box-shadow:0 4px 16px #0007;position:relative;z-index:1}
+.tet .team{position:relative;isolation:isolate}.tet .team::before{content:"";position:absolute;z-index:-1;top:0;height:62%;right:0;width:min(52%,430px);background:var(--dao) 100% -6px/290px no-repeat;-webkit-mask:linear-gradient(#000 62%,#0000);mask:linear-gradient(#000 62%,#0000)}.tet .team.b::before{right:auto;left:0;background-image:var(--mai);transform:scaleX(-1)}
+.tet .kit{background:#2a060ab8;box-shadow:inset 0 0 0 1.500px #e8b04a}.tet .kit.own{background:none;box-shadow:none}
+.tet .mid p{background:radial-gradient(ellipse at 50% 0,#8d1a22,#4a0c13)}.tet .mid p b{color:var(--hot)}.tet .mid .on{background:linear-gradient(#ffe07a,#f7b91c)}.tet .mid .on b{color:var(--ink)}.tet .mid button{background:linear-gradient(#ffe07a,#f7b91c);box-shadow:inset 0 0 0 2px #fff6}.tet .mid .on+button{background:#fff6e2}
+.tet .ax{fill:#ffe2b0}.tet .ax.row{fill:var(--hot)}
+/* Bảng giấy điều viền vàng */
+.tet .pop:not(.win),.tet .dock,.tet dialog,.tet .sheet{background:var(--paper)}
+.tet .pop{border:3px solid #d99a1e;box-shadow:0 0 0 5px #a3161b,0 0 0 7px #ffd97a,0 0 0 200vmax #22050a99,0 24px 60px #000a}
+.tet .dock{border:2px solid #d99a1e;box-shadow:0 0 0 3px #a3161b,0 10px 34px #000a}
+.tet dialog{border:3px solid #d99a1e}.tet dialog h2,.tet .sheet h3{font-family:var(--thu);color:#a3161b}.tet .sheet.a h3{color:var(--a)}.tet .sheet.b h3{color:var(--b)}
+.tet .arms button,.tet .ans button,.tet .why,.tet .tries button,.tet .guns li,.tet .x{background:var(--tile)}.tet .ans button{border-bottom-color:#e2c48a}.tet .arms button[aria-pressed=true],.tet .tries [aria-pressed=true],.tet .ans .pick{background:var(--hot)}.tet .ans .pick{border-color:#c98e00}.tet .ans :is(.ok,.ok:disabled){background:#1f8a4d}
+.tet .pop.ask{background:linear-gradient(var(--paper),#fffaf0e0),var(--paper)}.tet .pop.ask::before{content:"";flex:none;height:20px;margin:calc(-1*clamp(16px,1.7vw,30px)) calc(-1*clamp(16px,1.7vw,30px)) 0;background:var(--hmai) 0 50%/22px 18px space no-repeat,linear-gradient(#b3181d,#8a1016);background-repeat:space,no-repeat}
+.tet .guns h2,.tet .gift h2,.tet .spin h2{font-family:var(--thu);font-weight:700;color:#b3181d;line-height:1.2}
+.tet #say{border-color:var(--hot);background:#5a0d14}
+/* Lì xì */
+.tet .pop.gift{background:var(--dao) 100% 0/min(21%,210px) no-repeat,var(--paper)}.tet .gift .lid{transform-origin:50% 12%}.tet .gift .stage{width:min(36dvh,320px)}.tet .gift .box{height:100%}
+/* Vòng quay */
+.tet .pop.spin{background:var(--mai) 100% 0/min(14%,190px) no-repeat,var(--paper)}.tet .dish{border-color:#c4151a;box-shadow:inset 0 0 0 4px #ffd97a,0 0 0 5px #ffd97a,0 0 0 8px #7a0c12,0 10px 30px #0006}.tet .hub{inset:42%;background:var(--hmai) 50%/86% no-repeat,#c4151a;border-color:#ffd97a}.tet .wheel::before{content:"";position:absolute;z-index:1;inset:.2%;border-radius:50%;pointer-events:none;border:calc(var(--w)*.016) dotted #fff3b8;filter:drop-shadow(0 0 5px #ffb52e)}.tet .disc b{font-weight:800}
+/* Kết thúc */
+.tet .pop.win.both{background:var(--mai) 100% 0/min(17%,230px) no-repeat,var(--song) 0 0/90px,radial-gradient(ellipse at 50% 0,#c21d22,#5c0a10 80%)}.tet .pop.win:not(.both){background:var(--dao) 100% 0/min(30%,260px) no-repeat,linear-gradient(140deg,var(--t2,var(--b)),var(--bd))}.tet .pop.win.a:not(.both){--t2:var(--a);background:var(--dao) 100% 0/min(30%,260px) no-repeat,linear-gradient(140deg,var(--a),var(--ad))}.tet .pop.win.b{background:var(--mai) 100% 0/min(30%,260px) no-repeat,linear-gradient(140deg,var(--b),var(--bd))}
+.greet,.win .greet{font:700 clamp(28px,3.300vw,66px)/1.25 var(--thu);color:var(--hot);text-shadow:0 2px 0 #7a0c12,0 0 .5em #ffb52e66}.tet .sides .alive{box-shadow:0 0 0 2px #ffd97a}
+/* Màn chờ trên máy chiếu */
+.tet .cover{position:relative;overflow:hidden;background:var(--lac)}.tet .cover .greet{position:absolute;z-index:2;left:0;right:0;top:4.500vh;margin:0;padding:0;background:none;grid-column:auto;font-size:clamp(40px,6.200vw,124px);line-height:1.15;font-family:var(--thu)}.tet .cover .greet small{display:block;font:600 .42em/1.300 var(--head);color:#fff}
+.tet .cover>.last{background:var(--song) 0 0/84px,#5a0d14;border-top:4px solid #e8b04a;color:var(--hot);z-index:1}.tet .cover div{padding-top:24vh}.cover .chibi{height:36vh;width:auto;overflow:visible}.tet .cover .a{background:linear-gradient(#2f6ff0,#0e3486)}.tet .cover .b{background:linear-gradient(#e8322c,#7d0f12)}
+.canh{position:absolute;z-index:1;top:0;width:min(34vw,660px);aspect-ratio:300/196;background:var(--mai) 0 0/100% no-repeat;right:0;pointer-events:none}.canh.l{right:auto;left:0;background-image:var(--dao);transform:scaleX(-1)}
+.den{position:absolute;z-index:1;top:-1vh;width:clamp(46px,6vw,120px);aspect-ratio:100/180;background:var(--lan) 0 0/100% no-repeat;pointer-events:none;transform-origin:50% 0;filter:drop-shadow(0 0 18px #ff8a2a80)}
+.den.d1{left:39.5%;top:33vh}.den.d2{right:39.5%;top:33vh}.den.d3{left:calc(50% - clamp(56px,6.500vw,130px)/2);top:38vh;width:clamp(56px,6.500vw,130px)}.den.d3::before,.den.d1::before,.den.d2::before{content:"";position:absolute;left:calc(50% - 1.500px);bottom:99%;height:6vh;width:3px;background:linear-gradient(#e8b04a00,#e8b04a)}
+.roi{position:absolute;z-index:2;top:-4%;width:20px;aspect-ratio:1;background:var(--hdao) 50%/100% no-repeat;pointer-events:none}.roi:nth-of-type(2n){background-image:var(--hmai)}
+@media(prefers-reduced-motion:no-preference){.den{animation:den 3.400s ease-in-out infinite alternate}.den.d2{animation-delay:-1.200s}.den.d3{animation-delay:-2.100s}@keyframes den{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.roi{animation:roi 11s linear infinite}@keyframes roi{to{transform:translate(12vw,112vh) rotate(680deg)}}
+.tet .wheel::before{animation:bong 1s steps(2) infinite}@keyframes bong{to{transform:rotate(3.600deg);opacity:.75}}.tet .gift .lid{animation:nap .4s 1.350s both ease-in}@keyframes nap{to{transform:translateY(-3px) scaleY(-.75)}}}
+@media(max-width:1150px){.tet .team::before{opacity:.45}}
+@media(max-width:760px){.tet .team::before{display:none}}
+@media(prefers-reduced-motion:no-preference){.cover .hop{animation:hp .6s infinite cubic-bezier(.3,0,.5,1) alternate;transform-origin:50px 117px}.cover .b .hop{animation-delay:-.3s}}
+.tet .cover .greet{font-size:clamp(38px,5.4vw,108px)}.canh{width:min(29vw,560px)}
+@media(max-height:800px){.tet .pop.win{gap:7px;padding-block:12px}.win .greet{font-size:clamp(24px,4.4vh,34px);line-height:1.1}.tet .pop.win h2{font-size:clamp(38px,8.5vh,66px)}}

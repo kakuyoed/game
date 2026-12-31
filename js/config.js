@@ -62,6 +62,7 @@
     turns: 30,             // số câu hỏi tối đa của một trận, hết thì ai còn sống là thắng | 0: không giới hạn
     shuffle: true,         // trộn thứ tự câu hỏi
     leader: 'bonus',       // 'bonus': hạ thủ lĩnh được thưởng pháo, chơi tiếp | 'win': thắng ngay
+    tet: true,             // trang trí Tết: hoa mai, hoa đào, múa lân, lì xì, nhạc xuân
     wheel: true,           // vòng quay sau câu CTC.WHEEL.at
     drama: true,           // dừng vài giây cho hồi hộp trước khi báo đúng sai
     life: true,            // người dân, lính gác đi lại trên bản đồ

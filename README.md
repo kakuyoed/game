@@ -39,3 +39,7 @@ Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền
 Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `gloss.js` (sơn bóng, đinh tán, mặt nổi của đạn), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`; nếu đổi hình đạn thì chạy thêm `node tools/dan.js` (cần playwright) để chụp lại `img/dan.webp` và `js/sprites.js`. Đồ họa dùng three.js (giấy phép MIT).
 
 `js/life.js` vẽ người đi lại (chỉ trang trí), `js/party.js` lo nhạc nền, pháo hoa và chibi. Nút "Xem thử" cho coi từng hiệu ứng.
+
+## Trang trí Tết
+
+Hình nằm ở `js/tet.js`, màu và giao diện ở `tet.css`. Bật tắt trong Cài đặt, mục "Trang trí Tết" (`tet` trong `js/config.js`). Lời chúc và tên năm sửa ở đầu `js/tet.js`.

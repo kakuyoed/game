@@ -131,29 +131,32 @@
   }
 
   /* ---------- Nền đất, sông, cây ---------- */
-  const DEFS = '<defs>' + ['a', 'b'].map(t => `<linearGradient id="${t}1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--${t})"/><stop offset="1" stop-color="var(--${t}m)"/></linearGradient><linearGradient id="${t}2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--${t})"/><stop offset="1" stop-color="var(--${t}d)"/></linearGradient>`).join('')
+  const TET = CTC.tet, DEFS = '<defs>' + (TET ? TET.defs : '') + ['a', 'b'].map(t => `<linearGradient id="${t}1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--${t})"/><stop offset="1" stop-color="var(--${t}m)"/></linearGradient><linearGradient id="${t}2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--${t})"/><stop offset="1" stop-color="var(--${t}d)"/></linearGradient>`).join('')
     + '<linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6fa8dc"/><stop offset="1" stop-color="#a9d3ea"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f6c3a2"/><stop offset="1" stop-color="#e58a78"/></linearGradient><linearGradient id="riv" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0c86b4"/><stop offset=".5" stop-color="#17b3d3"/><stop offset="1" stop-color="#0c86b4"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffb02e" stop-opacity=".9"/><stop offset="1" stop-color="#ff6a13" stop-opacity="0"/></radialGradient></defs>';
   function ground(s) {
     const n = s.cfg.cols, d = s.cfg.depth, rows = M.rows(s.cfg), W = n * C, H = rows * C, m = d * C, r = M.rng(s.seed ^ 77), rr = (a, b) => a + r() * (b - a);
-    let o = rc(0, 0, W, m + 10, 'url(#gA)') + rc(0, m + 10, W, m + 10, 'url(#gB)');
+    const tet = TET && TET.on(s); let o = rc(0, 0, W, m + 10, 'url(#gA)') + rc(0, m + 10, W, m + 10, 'url(#gB)');
     const free = []; for (let y = 0; y < d; y++) for (let x = 0; x < n; x++) if (!M.at(s, [x, y])) free.push([x, y]);
     for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
     free.slice(0, n / 2).forEach(([x, y]) => { const a = rr(20, 38), b = rr(10, 15); for (const [Y, f] of [[y, '#3c7fb8'], [rows - 1 - y, '#c65f4c']]) o += `<ellipse cx="${Math.min(W - a, Math.max(a, x * C + 10))}" cy="${Math.min(H - b, Math.max(b, Y * C + 10))}" rx="${f1(a)}" ry="${f1(b)}" fill="${f}" fill-opacity=".16"/>`; });
     for (const y0 of [m * .6, H - m * .6]) { let p = `M0 ${f1(y0)}`; for (let x = 0; x < W; x += 80) p += `q40 ${x % 160 ? 13 : -13} ${Math.min(80, W - x)} 0`; o += pa(p, 'none', 'stroke="#fff1d0" stroke-opacity=".5" stroke-width="8"') + pa(p, 'none', 'stroke="#a9835a" stroke-opacity=".35" stroke-width="1" stroke-dasharray="4 5"'); }
+    if (tet) o += TET.petals(W, H, m, M.rng(s.seed ^ 303));
     const band = (a, f) => { let p = `M0 ${m + a}`, q = ''; for (let i = 0; i < n; i++) { p += `q10 ${i % 2 ? 2.6 : -1.6} 20 0`; q += `q-10 ${i % 2 ? 2.6 : -1.6} -20 0`; } return pa(p + `V${m + 20 - a}` + q + 'z', f); };
     o += band(-1, '#f3dfa9') + band(2, 'url(#riv)');
     const wv = ['', '']; for (let i = 0; i < n * 1.4; i++) wv[i % 2] += pa(`M${f1(rr(4, W - 20))} ${f1(rr(m + 5.5, m + 16))}q3-2.4 6 0t6 0`, 'none', `stroke="#d6fbff" stroke-opacity="${f1(rr(.4, .9))}" stroke-width="1" stroke-linecap="round"`);
     o += `<g class="wave">${wv[0]}</g><g class="wave w2">${wv[1]}</g>`;
-    for (const k of [.27, .8]) { const a = W * k, y = m; o += '<g class="boat">' + pa(`M${a} ${y + 11}q14 6 28 0l-4-3.5h-20z`, '#7a4a2a') + pa(`M${a + 3} ${y + 10.5}q11 3 22 0l-3-2h-16z`, '#c58a52') + pa(`M${a + 14} ${y + 9}V${y + 1}l7 7z`, '#fff') + '</g>'; }
-    free.slice(-Math.round(free.length * .3)).forEach(([x, y]) => {
+    for (const k of [.27, .8]) { const a = W * k, y = m; o += tet ? TET.boat(a, y) : '<g class="boat">' + pa(`M${a} ${y + 11}q14 6 28 0l-4-3.5h-20z`, '#7a4a2a') + pa(`M${a + 3} ${y + 10.5}q11 3 22 0l-3-2h-16z`, '#c58a52') + pa(`M${a + 14} ${y + 9}V${y + 1}l7 7z`, '#fff') + '</g>'; }
+    free.slice(-Math.round(free.length * .3)).forEach(([x, y], n0) => {
       const ps = Array.from({ length: 1 + Math.floor(r() * 3) }, () => [rr(5, 14), rr(5, 13), rr(3.2, 5)]), f = ['#2f7a4b', '#3b8a4a', '#4d8f3c'][Math.floor(r() * 3)];
+      if (tet && n0 % 5 < 3) { const q = M.rng(n0 * 17 + 3); for (const [Y, t] of [[y, 'a'], [rows - 1 - y, 'b']]) o += TET.tree(x * C + 10, Y * C + 9.6, 5.6 + q() * 1.2, t, q); return; }
       for (const Y of [y, rows - 1 - y]) for (const [a, b, z] of ps) { const p = x * C + a, q = Y * C + b;
         o += `<ellipse cx="${f1(p + 2.4)}" cy="${f1(q + 2.8)}" rx="${f1(z)}" ry="${f1(z * .85)}" fill="${SH}" fill-opacity=".3"/>` + ci(p, q, z * .85, f) + ci(p - z * .42, q + z * .3, z * .53, f) + ci(p + z * .45, q + z * .25, z * .5, f) + ci(p - z * .28, q - z * .3, z * .45, '#8fc765', 'fill-opacity=".85"'); }
     });
     // Vật nhỏ trên đất trống: ruộng, vườn hoa, đống rơm, giếng, bao cát, đá, ao. Không có gì giống nhà, để khỏi lầm là chỗ trốn
     free.slice(Math.ceil(n / 2), Math.ceil(n / 2) + Math.round(free.length * .24)).forEach(([x, y], i) => { const a0 = [rr(4, 9), rr(4, 9), r()], a1 = Array.from({ length: 9 }, () => [rr(3, 17), rr(3, 17), r()]);
-      for (const Y of [y, rows - 1 - y]) { const X = x * C, Z = Y * C, k = i % 8;
-        if (k < 3) { const c = [['#7fb54a', '#4f8a34'], ['#e0bb4f', '#b98a2c'], ['#8fc765', '#5d9a45']][k]; o += rc(X + 1.5, Z + 1.5, 17, 17, '#7d5f3a', 'rx="2" fill-opacity=".8"'); for (let j = 0; j < 5; j++) o += rc(X + 2.6, Z + 2.9 + j * 3, 14.8, 2, c[0], 'rx="1"') + pa(`M${X + 3.4} ${f1(Z + 3.9 + j * 3)}h13.4`, 'none', `stroke="${c[1]}" stroke-width=".9" stroke-dasharray="1 1.2"`); }
+      for (const Y of [y, rows - 1 - y]) { const X = x * C, Z = Y * C, k = i % 8, tp = tet && TET.prop(X, Z, i, Y === y ? 'a' : 'b');
+        if (tp) o += tp;
+        else if (k < 3) { const c = [['#7fb54a', '#4f8a34'], ['#e0bb4f', '#b98a2c'], ['#8fc765', '#5d9a45']][k]; o += rc(X + 1.5, Z + 1.5, 17, 17, '#7d5f3a', 'rx="2" fill-opacity=".8"'); for (let j = 0; j < 5; j++) o += rc(X + 2.6, Z + 2.9 + j * 3, 14.8, 2, c[0], 'rx="1"') + pa(`M${X + 3.4} ${f1(Z + 3.9 + j * 3)}h13.4`, 'none', `stroke="${c[1]}" stroke-width=".9" stroke-dasharray="1 1.2"`); }
         else if (k === 3) o += a1.map(([a, b, c]) => ci(X + a, Z + b, 1.9, '#5d9a45') + ci(X + a, Z + b, 1.15, ['#ff7ab0', '#ffd21f', '#fff', '#c58bff'][c * 4 | 0])).join('');
         else if (k === 4) o += [[6, 7], [13, 12]].map(([a, b]) => ci(X + a + 1.2, Z + b + 1.4, 3.8, SH, 'fill-opacity=".3"') + ci(X + a, Z + b, 3.8, '#b98a2c') + ci(X + a - .4, Z + b - .5, 3, '#efcf72') + ci(X + a - .8, Z + b - 1, 1.3, '#fff0b8')).join('');
         else if (k === 5) o += ci(X + 11, Z + 11.4, 5.4, SH, 'fill-opacity=".32"') + ci(X + 10, Z + 10, 5.4, '#8b8371') + ci(X + 10, Z + 10, 5, 'none', 'stroke="#e6ddc8" stroke-width="1.6" stroke-dasharray="2 .7"') + ci(X + 10, Z + 10, 3.2, '#1a7da3') + ci(X + 9, Z + 9, 1, '#bdf2ff') + rc(X + 3.4, Z + 9.2, 13.2, 1.5, '#7a5430');
@@ -163,8 +166,9 @@
     // Tường thành dọc hai bờ, cầu gỗ có tháp canh, đồn đá giữa sông
     const brs = M.bridges(s);
     for (const [y, t] of [[m - 2.6, 'a'], [m + 18.4, 'b']]) { let x0 = 0; for (const e of [...brs].sort((a, b) => a - b).map(x => x * C).concat(W + 12)) { const x1 = Math.min(W, e + 1.5); if (x1 > x0) o += rc(x0, y + 2, x1 - x0, 4.2, SH, 'fill-opacity=".3"') + rc(x0, y, x1 - x0, 4.2, '#7d745f') + rc(x0, y, x1 - x0, 3.4, '#d9d1bd') + pa(`M${x0} ${f1(y + 1.1)}H${x1}`, 'none', 'stroke="#8b8371" stroke-width="1.5" stroke-dasharray="2.4 2"'); x0 = e + 18.5; } for (let x = 2; x < n; x += 4) if (!brs.some(q => Math.abs(q - x) < 2 || Math.abs(q + 1 - x) < 2)) o += turret(x * C, y + 1.8, 4.2, t); }
+    if (tet) o += TET.river(W, m, brs, M.rng(s.seed ^ 909));
     for (const q of brs) { const x = q * C + 4; o += rc(x + 2.5, m - 2, 12, 26, SH, 'fill-opacity=".35"') + rc(x, m - 4, 12, 28, '#a9773f') + Array.from({ length: 14 }, (_, i) => rc(x, m - 4 + i * 2, 12, .6, '#7a5128')).join('') + rc(x - 1, m - 4, 1.8, 28, '#6b4524') + rc(x + 11.2, m - 4, 1.8, 28, '#6b4524') + turret(x - 2.4, m - 1, 4.6, 'a') + turret(x + 14.4, m - 1, 4.6, 'a') + turret(x - 2.4, m + 21, 4.6, 'b') + turret(x + 14.4, m + 21, 4.6, 'b'); }
-    if (n >= 24) { const x = W * .43, y = m + 10; o += `<ellipse cx="${x}" cy="${y + 1}" rx="33" ry="8.6" fill="#f3dfa9"/><ellipse cx="${x}" cy="${y + .4}" rx="30" ry="7" fill="#8fb56a"/>` + rc(x - 20, y - 4, 42, 10, SH, 'rx="2" fill-opacity=".35"') + rc(x - 21, y - 5.500, 42, 10, '#6f675a', 'rx="2"') + rc(x - 20.4, y - 5.200, 40.8, 8.8, '#cfc8b6', 'rx="2" stroke="#8b8371" stroke-width="1.4" stroke-dasharray="2.4 1.6"') + [-20, 20].map(a => ci(x + a + 1.4, y + .8, 5.8, SH, 'fill-opacity=".35"') + ci(x + a, y - .6, 5.8, '#746c5a') + ci(x + a, y - .8, 5, '#e6ddc8') + ci(x + a, y - .8, 2.6, '#5f5645')).join('') + ci(x, y - .8, 6.4, '#746c5a') + ci(x, y - 1, 5.6, '#efe8d6') + ci(x, y - 1, 3.4, '#ffd21f') + gun(x - 10, y, 'a', .62) + gun(x + 10, y - 1, 'b', .62) + pa(`M${x} ${y - 1}v-10`, 'none', 'stroke="#2b2420" stroke-width="1"') + '<g class="flag">' + pa(`M${x + .4} ${y - 11}q3-1.600 5.500 0t5.500 0v5q-3 1.600-5.500 0t-5.500 0z`, '#ffd21f', 'stroke="#14181f" stroke-width=".6"') + '</g>'; }
+    if (n >= 24) { const x = W * .43, y = m + 10; o += `<ellipse cx="${x}" cy="${y + 1}" rx="33" ry="8.6" fill="#f3dfa9"/><ellipse cx="${x}" cy="${y + .4}" rx="30" ry="7" fill="#8fb56a"/>` + rc(x - 20, y - 4, 42, 10, SH, 'rx="2" fill-opacity=".35"') + rc(x - 21, y - 5.500, 42, 10, '#6f675a', 'rx="2"') + rc(x - 20.4, y - 5.200, 40.8, 8.8, '#cfc8b6', 'rx="2" stroke="#8b8371" stroke-width="1.4" stroke-dasharray="2.4 1.6"') + [-20, 20].map(a => ci(x + a + 1.4, y + .8, 5.8, SH, 'fill-opacity=".35"') + ci(x + a, y - .6, 5.8, '#746c5a') + ci(x + a, y - .8, 5, '#e6ddc8') + ci(x + a, y - .8, 2.6, '#5f5645')).join('') + ci(x, y - .8, 6.4, '#746c5a') + ci(x, y - 1, 5.6, '#efe8d6') + ci(x, y - 1, 3.4, '#ffd21f') + gun(x - 10, y, 'a', .62) + gun(x + 10, y - 1, 'b', .62) + (tet ? TET.pole(x, y - 1) : pa(`M${x} ${y - 1}v-10`, 'none', 'stroke="#2b2420" stroke-width="1"') + '<g class="flag">' + pa(`M${x + .4} ${y - 11}q3-1.600 5.500 0t5.500 0v5q-3 1.600-5.500 0t-5.500 0z`, '#ffd21f', 'stroke="#14181f" stroke-width=".6"') + '</g>'); }
     let g = ''; for (let x = 0; x <= n; x++) g += `M${x * C} 0V${H}`; for (let y = 0; y <= rows; y++) g += `M0 ${y * C}H${W}`;
     o += pa(g, 'none', 'stroke="#0f2236" stroke-opacity=".36" stroke-width=".7"');
     for (let x = 0; x < n; x++) o += `<text x="${x * C + 10}" y="-3.5" class="ax">${x + 1}</text>`;
@@ -196,7 +200,7 @@
           const hot = S.last && S.last.razed.includes(b.id); M.cells(b).forEach((c, i) => { const k = M.key(c); if (!bodies.has(k) && (hot || i % 2 === 0)) burn.push([c[0] * C + 10, c[1] * C + 12, hot ? .8 : 0, b.id]); });
           continue;
         }
-        h += house(b);
+        h += house(b) + (TET && TET.on(S) ? TET.trim(b) : '');
         for (const k in b.hit) { const c = k.split(',').map(Number); h += hurt(c); if (!bodies.has(k)) burn.push([c[0] * C + 10, c[1] * C + 14, 1]); }
         if (hp < max) { const x = b.x * C - 1, y = Math.max(-1, b.y * C - 6); tags.push([x, y, hp + '/' + max]); h += rc(x, y, 24, 11, '#14181f', 'rx="3"') + `<text x="${x + 12}" y="${y + 8.5}" class="hp">${hp}/${max}</text>`; }
       }
@@ -633,7 +637,7 @@
     this.stop = () => { if (busy) busy.end(); tasks.forEach(q => clearTimeout(q.id)); tasks.clear(); level(); rockets = []; heli = null; parts = []; gas = []; if (fx && fx.wipe) fx.wipe(); burn = []; falls = []; };
     this.update = (s, o) => {
       S = s; opt = o || opt;
-      const key = s.seed + '|' + s.cfg.cols + '|' + s.cfg.depth + '|' + s.cfg.randomMap;
+      const key = s.seed + '|' + s.cfg.cols + '|' + s.cfg.depth + '|' + s.cfg.randomMap + '|' + s.cfg.tet;
       if (key !== land) {
         land = key; W = s.cfg.cols * C; H = M.rows(s.cfg) * C;
         svg.setAttribute('viewBox', `${-PX} ${-PY} ${W + PX} ${H + PY}`); svg.style.aspectRatio = (W + PX) / (H + PY);
