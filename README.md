@@ -44,4 +44,4 @@ Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `sh
 
 Hình nằm ở `js/tet.js`, màu và giao diện ở `tet.css`. Bật tắt trong Cài đặt, mục "Trang trí Tết" (`tet` trong `js/config.js`). Lời chúc và tên năm sửa ở đầu `js/tet.js`.
 
-Đạn bản Tết: hình 3D ở `src/phao.js`, chụp bằng `node tools/dan.js tet` ra `img/phao.webp` và `js/phao.js`. Pháo hoa trên bản đồ ở `js/phaohoa.js`, trong phim ở `src/pyro.js` (sửa xong chạy `npm run build`). Số năm hiện bằng pháo hoa là `num` ở đầu `js/tet.js`.
+Đạn bản Tết: hình 3D ở `src/phao.js`, chụp bằng `node tools/dan.js tet` ra `img/phao.webp` và `js/phao.js`. Pháo hoa trên bản đồ ở `js/phaohoa.js`, trong phim ở `src/pyro.js` (sửa xong chạy `npm run build`). Số năm hiện bằng pháo hoa là `num` ở đầu `js/tet.js`. Tên đạn mùa Tết là `NAMES` trong `js/tet.js`.

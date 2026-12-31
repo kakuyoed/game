@@ -6,6 +6,10 @@
   const rc = (x, y, w, h, f, e = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${f}" ${e}/>`, pa = (d, f, e = '') => `<path d="${d}" fill="${f}" ${e}/>`;
   const T = CTC.tet = { hello: 'Chúc mừng năm mới', year: 'Xuân Đinh Mùi 2027', num: '2027', on: s => !!s && s.cfg.tet !== false, hue: { a: '#ff9cc4', b: '#ffd21f' } };
 
+  /* Tên đạn mùa Tết. Tắt trang trí thì về tên gốc trong config.js */
+  const NAMES = { shot: 'Pháo tép', r4: 'Pháo đi lạc', r6: 'Gió xuân', r8: 'Bão pháo hoa', s4: 'Pháo khai xuân', s6: 'Pháo đêm ba mươi', s8: 'Lì xì gọi tên', p33: 'Pháo đại cát', m33: 'Trống lân dậy đất', p66: 'Bung nóc đón xuân', rain: 'Trực thăng chúc Tết', arrow: 'Mưa lồng đèn', doom: 'Tiễn năm cũ', cannon: 'Đại pháo giao thừa' }, BASE = {};
+  T.rename = on => { for (const k in NAMES) { const w = CTC.WEAPONS[k]; BASE[k] = BASE[k] || w.name; w.name = on ? NAMES[k] : BASE[k]; } };
+
   /* ---------- Hoa: gốc tọa độ ở giữa, bán kính 10 ---------- */
   const bloom = (p, edge, mid, dots) => { let o = '', q = ''; for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; o += ci(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 4.7, p, `stroke="${edge}" stroke-width=".9"`); } for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; o += ci(Math.cos(a) * 4.7, Math.sin(a) * 4.7, 3.3, p); q += `M0 0L${f1(Math.cos(a + .63) * 4.6)} ${f1(Math.sin(a + .63) * 4.6)}`; } return o + pa(q, 'none', `stroke="${mid}" stroke-width=".9" stroke-linecap="round"`) + ci(0, 0, 2, mid) + (dots ? ci(-.5, -.5, .8, dots) : ''); };
   const MAI = bloom('#ffd83a', '#d99400', '#c4521a', '#fff2a8'), DAO = bloom('#ffb3d1', '#e0608f', '#c2205f', '#ffe3ee');
