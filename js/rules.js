@@ -83,7 +83,10 @@
       if (!s.used.length) no('Ngân hàng câu hỏi đang trống. Hãy thêm câu hỏi trước.');
       return survive(s, 'Hết câu hỏi');
     }
-    const q = left[s.cfg.shuffle ? Math.floor(ctx.rng() * left.length) : 0];
+    // Từ dễ đến khó: chia trận làm 4 chặng, chặng nào bốc câu mức đó, hết thì lấy mức gần nhất. Câu không ghi level thì chặng nào cũng ra được
+    const want = 1 + Math.min(3, Math.floor(s.qn * 4 / (s.cfg.turns || ctx.bank.length))), far = q => q.level ? Math.abs(q.level - want) : 0;
+    const near = Math.min(...left.map(far)), pool = left.filter(q => far(q) === near);
+    const q = pool[s.cfg.shuffle ? Math.floor(ctx.rng() * pool.length) : 0];
     s.qn++; s.used.push(q.id);
     const turn = s.cfg.first === 'alternate' && s.qn % 2 === 0 ? 'b' : 'a';   // câu lẻ đội A, câu chẵn đội B, ai cướp lượt cũng không đổi thứ tự
     s.q = { ...structuredClone(q), n: s.qn, turn, pick: null, out: [], winner: null, endsAt: ctx.now + q.timeLimit * 1000, left: null, hidden: false };

@@ -178,10 +178,16 @@ test('bảng loại đạn: mỗi bên có đủ mọi loại, màn chiếu ch�
   for (let i = 0; i < 100; i++) { const { s } = start({ skillCells: i % 2 ? 25 : 5 }, i), p = R.publicView(s).stock; assert.deepEqual(p, R.stock(s)); for (const t of ['a', 'b']) for (const k of CTC.SKILLS) assert.ok(p[t][k][0] >= 1 && p[t][k][0] === p[t][k][1], k); assert.ok(p.a.cannon[0] === 1); }
   let { s, c } = start(); s = toAttack(s, c); const o = s.loot.find(q => q.team === 'b' && q.item === 'cannon'), q = shoot(s, c, [o.cell]); assert.equal(q.inv.a.cannon, 1); assert.deepEqual(R.stock(q).b.cannon, [0, 1]); assert.deepEqual(R.stock(R.publicView(q)).b.cannon, [0, 1]);
 });
-test('mỗi trận hỏi 30 câu khác nhau trong 40 câu, thứ tự ngẫu nhiên', () => {
-  assert.equal(bank.length, 40); const orders = new Set(), seen = new Set();
-  for (let i = 0; i < 60; i++) { let { s, c } = start({}, i); const ids = []; for (let k = 0; k < 30; k++) { s = R.reduce(s, { type: 'ask' }, c); ids.push(s.q.id); s = R.reduce(s, { type: 'skip' }, c); } assert.equal(new Set(ids).size, 30); orders.add(ids.join()); ids.forEach(x => seen.add(x)); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.phase, 'over'); }
-  assert.equal(orders.size, 60); assert.equal(seen.size, 40);
+test('mỗi trận hỏi 30 câu khác nhau trong 100 câu, thứ tự ngẫu nhiên, từ dễ đến khó', () => {
+  assert.equal(bank.length, 100); assert.equal(new Set(bank.map(q => q.question)).size, 100); for (const l of [1, 2, 3, 4]) assert.equal(bank.filter(q => q.level === l).length, 25); const orders = new Set(), seen = new Set();
+  for (let i = 0; i < 60; i++) { let { s, c } = start({}, i); const ids = [], lv = []; for (let k = 0; k < 30; k++) { s = R.reduce(s, { type: 'ask' }, c); ids.push(s.q.id); lv.push(s.q.level); s = R.reduce(s, { type: 'skip' }, c); } assert.equal(new Set(ids).size, 30); assert.deepEqual(lv, lv.slice().sort()); assert.deepEqual([1, 2, 3, 4].map(l => lv.filter(x => x === l).length), [8, 7, 8, 7]); orders.add(ids.join()); ids.forEach(x => seen.add(x)); s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.phase, 'over'); }
+  assert.equal(orders.size, 60); assert.equal(seen.size, 100);
+});
+test('đổi bộ câu hỏi: bỏ câu mẫu cũ, giữ câu tự thêm, câu không ghi mức vẫn được hỏi', () => {
+  const mine = { id: 41, question: 'Câu tự thêm?', answers: ['1', '2', '3', '4'], correctAnswer: 0, timeLimit: 20, category: 'Chung' }, up = Q.upgrade([{ ...mine, id: 1, question: 'Thủ đô của Australia là thành phố nào?' }, mine]);
+  assert.equal(up.length, 101); assert.deepEqual(up[100], { ...mine, id: 101 }); assert.equal(Q.check(up[0]).level, 1); assert.throws(() => Q.check({ ...mine, level: 9 }));
+  let { s } = start(); const c = { rng: () => .999, now: 0, bank: up }; s = R.reduce(s, { type: 'ask' }, c); assert.equal(s.q.id, 101);
+  let z = start({ turns: 0 }).s; const all = []; for (let i = 0; i < 100; i++) { z = R.reduce(z, { type: 'ask' }, ctx(1)); all.push(z.q.level); z = R.reduce(z, { type: 'skip' }, ctx(1)); if (R.giftDue(z)) { z = R.reduce(R.reduce(z, { type: 'gift' }, ctx(1)), { type: 'take' }, ctx(1)); } } assert.deepEqual(all, all.slice().sort());
 });
 test('đầu trận mỗi đội chỉ có 1 đạn 4 ô tự chọn, mỗi loại giấu ít nhất 2 ô, siêu phẩm 1 ô', () => {
   const { s } = start({ start: DEFAULTS.start }); for (const t of ['a', 'b']) { assert.deepEqual(Object.entries(s.inv[t]).filter(e => e[1] > 0), [['s4', 1]]); for (const k of CTC.SKILLS) { assert.equal(s.deal[t][k], ['p66', 'arrow', 'doom', 'cannon'].includes(k) ? 1 : ['r4', 'r6', 's4'].includes(k) ? 3 : 2, k); } assert.equal(s.loot.filter(o => o.team === t).length, 25); }

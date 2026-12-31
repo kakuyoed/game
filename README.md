@@ -14,7 +14,7 @@ Mở `index.html` bằng Chrome hoặc Edge, không cần cài gì. Đây là m�
 | `js/fx.js` | Lớp WebGL: khói lửa mô phỏng chất lỏng, cầu lửa 3D, sóng xung kích, ánh sáng. Máy không hỗ trợ thì tự tắt |
 | `js/map.js` | Tọa độ và bố trí công trình |
 | `js/rules.js` | Toàn bộ luật chơi, không dính giao diện |
-| `js/questions.js` | Câu hỏi mẫu, kiểm tra và nhập JSON |
+| `js/questions.js` | Bộ 100 câu hỏi Tết chia 4 mức (`level` 1 đến 4), kiểm tra và nhập JSON. Trận đấu hỏi từ dễ đến khó |
 | `js/board.js` | Vẽ bản đồ, đạn, vụ nổ, âm thanh |
 | `js/scene.js` | Phim lúc lính bị loại, dựng từ `src/` |
 | `js/link.js` | Nối cửa sổ MC với màn chiếu |
