@@ -4,6 +4,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { G, INK, pic } from './toon.js';
 import { forge, relief, lamp } from './gloss.js';
 import { TEAM } from './util.js';
+import { PHAO } from './phao.js';
 const P = Math.PI, BODY = [.35, .3, 1], WHITE = '#d3dae2', DARK = '#2b3442';
 // mã vũ khí: [tên, dáng, số quả rơi kèm, mặt]
 export const GUNS = {
@@ -57,7 +58,7 @@ const BUILD = {
 function fat(r, sy, [hot, dark], m) { const s = new T.Mesh(new T.SphereGeometry(r * 1.02, 20, 14, P / 2 - .36, .72, P / 2 - .86, .52), relief(trefoil(), 0, .03)); s.scale.y = sy; const top = r * sy; return [[[G.ball(r, 72, 48), '#bcc6d1', [0, 0, 0], [0, 0, 0], [1, sy, 1], BODY], [G.ball(r * .3, 32, 20), hot, [0, -top + .03, 0], [0, 0, 0], [1, .6, 1]], [G.cyl(r * .42, r * .62, .3, 48, 1), '#5e6a7c', [0, top * .9, 0]], [G.cyl(r * .72, r * .72, .26, 52, 1), dark, [0, top + .22, 0]], [G.tor(r * .72, .025, 6.284, 52), hot, [0, top + .35, 0], [P / 2, 0, 0]], [G.tor(r * .72, .025, 6.284, 52), hot, [0, top + .09, 0], [P / 2, 0, 0]], bell(r * .42, top + .1), ...bolts(r * .63, top * .78, 18, .024), ...fins([[r * .3, top * .55], [r * .98, top * .9], [r * .98, top + .34], [r * .3, top + .2]], 4, dark)], dome(r, sy, 0, m, 1.5, .92, P / 2 + .28), s]; }
 const SEAM = { shell: [.5, -.55], rocket: [.36, -.62, .92], twin: [.42, -.72, .96], cruise: [.42, -.66, .7], heavy: [.58, -.55, .98], bomb: [.34, -.72, .62], nuke: [.62, -.86, .3], mega: [.7, -.95, .3] };
 const store = {};
-/* một quả đạn; id: mã vũ khí, team: đội bắn. Hình dựng một lần rồi dùng chung */
-export function missile(id, team) {
-  const [, art, , face] = GUNS[id] || GUNS.rain, k = id + team; if (!store[k]) { const t = TEAM[team], [parts, ...rest] = BUILD[art]([t.main, t.dark], faceMat(face)), g = new T.Group(), j = JET[art]; g.add(forge(parts, { rock: art === 'meteor' ? 1 : 0, seams: SEAM[art] }), ...rest); if (j) { g.add(lamp(art === 'nuke' ? .2 : .26, art === 'nuke' ? 1.3 : 1.24)); if (art === 'heavy') for (const s of [-1, 1]) { const l = lamp(.1, 1.13); l.position.x = s * .84; g.add(l); } } store[k] = g; } return store[k].clone();
+/* một quả đạn; id: mã vũ khí, team: đội bắn, tet: hình pháo Tết. Hình dựng một lần rồi dùng chung */
+export function missile(id, team, tet = false) {
+  const [, art, , face] = GUNS[id] || GUNS.rain, k = id + team + (tet ? 't' : ''); if (!store[k]) { const t = TEAM[team], [parts, ...rest] = (tet ? PHAO : BUILD)[art]([t.main, t.dark], faceMat(face)), g = new T.Group(), j = JET[art]; g.add(forge(parts, { rock: art === 'meteor' && !tet ? 1 : 0, seams: tet ? [] : SEAM[art] }), ...rest); if (j) { g.add(lamp(art === 'nuke' ? .2 : .26, art === 'nuke' ? 1.3 : 1.24)); if (art === 'heavy' && !tet) for (const s of [-1, 1]) { const l = lamp(.1, 1.13); l.position.x = s * .84; g.add(l); } } store[k] = g; } return store[k].clone();
 }

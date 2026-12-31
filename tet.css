@@ -40,3 +40,4 @@
 @media(prefers-reduced-motion:no-preference){.cover .hop{animation:hp .6s infinite cubic-bezier(.3,0,.5,1) alternate;transform-origin:50px 117px}.cover .b .hop{animation-delay:-.3s}}
 .tet .cover .greet{font-size:clamp(38px,5.4vw,108px)}.canh{width:min(29vw,560px)}
 @media(max-height:800px){.tet .pop.win{gap:7px;padding-block:12px}.win .greet{font-size:clamp(24px,4.4vh,34px);line-height:1.1}.tet .pop.win h2{font-size:clamp(38px,8.5vh,66px)}}
+.tet .guns i,.tet .gift i,.tet .spin i{background-image:url(img/phao.webp)}

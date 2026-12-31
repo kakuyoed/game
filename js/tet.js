@@ -4,7 +4,7 @@
   const CTC = root.CTC, M = CTC.map, C = 20, f1 = n => Math.round(n * 10) / 10, SH = '#0b1a2a';
   const ci = (x, y, r, f, e = '') => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${f}" ${e}/>`, el = (x, y, a, b, f, e = '') => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(a)}" ry="${f1(b)}" fill="${f}" ${e}/>`;
   const rc = (x, y, w, h, f, e = '') => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${f}" ${e}/>`, pa = (d, f, e = '') => `<path d="${d}" fill="${f}" ${e}/>`;
-  const T = CTC.tet = { hello: 'Chúc mừng năm mới', year: 'Xuân Đinh Mùi 2027', on: s => !!s && s.cfg.tet !== false, hue: { a: '#ff9cc4', b: '#ffd21f' } };
+  const T = CTC.tet = { hello: 'Chúc mừng năm mới', year: 'Xuân Đinh Mùi 2027', num: '2027', on: s => !!s && s.cfg.tet !== false, hue: { a: '#ff9cc4', b: '#ffd21f' } };
 
   /* ---------- Hoa: gốc tọa độ ở giữa, bán kính 10 ---------- */
   const bloom = (p, edge, mid, dots) => { let o = '', q = ''; for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; o += ci(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 4.7, p, `stroke="${edge}" stroke-width=".9"`); } for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; o += ci(Math.cos(a) * 4.7, Math.sin(a) * 4.7, 3.3, p); q += `M0 0L${f1(Math.cos(a + .63) * 4.6)} ${f1(Math.sin(a + .63) * 4.6)}`; } return o + pa(q, 'none', `stroke="${mid}" stroke-width=".9" stroke-linecap="round"`) + ci(0, 0, 2, mid) + (dots ? ci(-.5, -.5, .8, dots) : ''); };

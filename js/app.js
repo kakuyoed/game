@@ -168,7 +168,7 @@
   }
   function render() {
     if (!S) return;
-    document.body.classList.toggle('proj', PROJ); document.body.classList.toggle('tet', tet());
+    document.body.classList.toggle('proj', PROJ); document.body.classList.toggle('tet', tet()); CTC.festive = tet();
     const s = view || S, setup = S.phase === 'setup', busy = isBusy();
     if (!board.busy()) board.update(S, opts());
     $('cover').hidden = !(PROJ && setup); $('battle').hidden = (PROJ && setup) || !$('bank').hidden;

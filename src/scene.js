@@ -6,9 +6,10 @@ import { V, clamp, mix, ease, back, span, wob, TEAM } from './util.js';
 import { U, G, pic, sprite, INK, RIM } from './toon.js';
 import { relight, LIT } from './gloss.js';
 import { sky, land, house, room, weather, W, D } from './world.js';
-import { rain, plan, scorch, Post, vol, flame, jet, SOOT, DUST, WHITE } from './fx.js';
+import { rain, plan, scorch, Post, vol, flame, jet, spark, SOOT, DUST, WHITE } from './fx.js';
 import { FILMS, pickFilm, chase, drop } from './films.js';
 import { missile, GUNS, JET } from './missile.js';
+import { pyro } from './pyro.js';
 import { ghost, helmet, crown } from './chibi.js';
 const PI = Math.PI;
 /* Thời gian của vụ nổ: đầu quay chậm, rồi nhanh dần về tốc độ thật */
@@ -23,7 +24,7 @@ export class Scene {
     this.R = gl ? gl.R : renderer(host.querySelector('canvas')); this.cam = new T.PerspectiveCamera(40, 16 / 9, .08, 220); const w = this.world = new T.Scene(); w.fog = new T.Fog(0, 26, 95);
     this.sun = new T.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; Object.assign(this.sun.shadow, { bias: -.0006, normalBias: .025, radius: 2 }); this.sun.shadow.mapSize.set(2048, 2048); this.amb = new T.AmbientLight(0xffffff, 1); this.glow = new T.PointLight(0xffa040, 0, 26, 1.2); w.add(this.sun, this.sun.target, this.amb, this.glow);
     if (this.own) this.post = new Post(this.R); this.rain = rain(); w.add(this.rain, this.arms = new T.Group());
-    w.add(this.scar = scorch());
+    w.add(this.scar = scorch(), this.pyro = pyro());
     const star4 = pic(200, 200, x => { x.translate(100, 100); x.beginPath(); G.star(4, 92, .2).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 10; x.strokeStyle = '#ffb000'; x.stroke(); x.fillStyle = '#fffbe0'; x.fill(); }); this.twinks = Array.from({ length: 4 }, () => { const s = sprite(2.1, star4); w.add(s); return s; }); this.streaks = Array.from({ length: 22 }, (_, i) => { const m = new T.Mesh(new T.BoxGeometry(.016, 1.3, .016), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5, fog: false })); m.k = [(i * 2.39996) % 6.283, 1.3 + (i * .618 % 1) * 2.6, i * .377 % 1]; w.add(m); return m; });
     this.ro = new ResizeObserver(() => { this.size(); if (!this.raf && this.t != null) this.seek(this.t); }); if (this.own) { this.ro.observe(host); this.size(); }
   }
@@ -35,7 +36,7 @@ export class Scene {
     g.add(this.sky = sky(F.sky), this.out = new T.Group(), this.inn = new T.Group()); this.out.add(this.land = land(o.team, F.sky), this.home = house(o.team, F.sky !== 'day', k === 'squad' ? 2.4 : 1.7)); this.inside = k !== 'squad'; if (this.inside) this.inn.add(room(o.team, F.sky)); F.stage(this); g.add(...this.men); this.smoke = plan(F.spots);
     const n = this.men.length, gap = [0, 0, 1.15, .95, .84][n]; this.hats = this.men.map((m, i) => { const l = o.units[i].leader, h = new T.Group(), q = l ? crown(1.15) : helmet(o.team); q.position.y = l ? .02 : .03; h.add(q); h.scale.setScalar(n > 2 ? .6 : .74); h.X = (i - (n - 1) / 2) * gap - (n < 2 ? .52 : n < 3 ? .3 : .3); h.Z = 7.3 + (n > 2 ? (i % 2) * .12 : 0); h.leader = l; g.add(h); return h; }); this.souls = this.men.map((m, i) => { const q = ghost({ v: F.vs[i], leader: o.units[i].leader }); q.X = (i - (n - 1) / 2) * gap + (n < 2 ? .16 : n < 3 ? .22 : .06); q.scale.setScalar(n > 2 ? .68 : .78); g.add(q); return q; });
     // đạn rơi trong phim đúng loại vừa bắn; loại bắn nhiều quả thì có mấy quả rơi kèm
-    const gun = o.gun && GUNS[o.gun.id] ? o.gun : { id: 'rain' }, foe = o.team === 'a' ? 'b' : 'a', mk = () => missile(gun.id, foe); this.art = GUNS[gun.id][1]; this.arms.clear(); this.bomb = mk(); this.bombs = Array.from({ length: o.gun ? GUNS[gun.id][2] : k === 'squad' ? 3 : 0 }, mk); this.arms.add(this.bomb, ...this.bombs);
+    const gun = o.gun && GUNS[o.gun.id] ? o.gun : { id: 'rain' }, foe = o.team === 'a' ? 'b' : 'a', tet = this.tet = o.tet != null ? !!o.tet : !!(globalThis.CTC && CTC.festive), mk = () => missile(gun.id, foe, tet); this.art = GUNS[gun.id][1]; this.arms.clear(); this.bomb = mk(); this.bombs = Array.from({ length: o.gun ? GUNS[gun.id][2] : k === 'squad' ? 3 : 0 }, mk); this.arms.add(this.bomb, ...this.bombs);
     const $ = c => this.host.querySelector(c), esc = x => String(x).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), Tm = 'đội ' + o.team.toUpperCase(), names = o.units.map(u => esc(u.name).replace(/ /g, '&nbsp;')), more = names.length - 4, line = names.slice(0, 4).join(', ') + (more > 0 ? ` và&nbsp;${more}&nbsp;người&nbsp;nữa` : ''); const len = line.replace(/&[^;]+;/g, ' ').length; this.host.style.setProperty('--sc', TEAM[o.team].main); this.chars = [len, names.length]; this.fit();
     $('.s-end').innerHTML = `<b>${line}</b><span>đã oanh liệt hi sinh</span><small>Đ${Tm.slice(1)} ${o.left ? (o.units.some(u => u.leader) ? 'mất thủ lĩnh, ' : '') + 'còn ' + o.left + ' quân' : 'không còn ai'}</small>`; this.gun = $('.s-gun'); this.gun.innerHTML = o.gun ? `${window.CTC && CTC.glyph && CTC.WEAPONS[gun.id] ? `<i><svg viewBox="0 0 24 24">${CTC.glyph(gun.id)}</svg></i>` : ''}<div><span>Đội ${foe.toUpperCase()} bắn</span><b>${esc(gun.name || GUNS[gun.id][0])}</b></div>` : ''; this.host.style.setProperty('--gc', TEAM[foe].main); this.fin = $('.s-end'); this.flash = $('.s-flash'); this.rays = $('.s-rays');
   }
@@ -69,6 +70,8 @@ export class Scene {
     const sk = this.post.shock, x = t - C.hit; sk.w = 0; if (x > 0 && x < 1) { const o = V(0, 1, 0), z = -o.clone().applyMatrix4(cm.matrixWorldInverse).z; o.project(cm); sk.set(o.x / 2 + .5, o.y / 2 + .5, (.6 + 13 * (1 - Math.exp(-x * 2.4))) / z / Math.tan(cm.fov * PI / 360) / 2, 1.15 * Math.pow(1 - x, 1.4)); }
     // ống kính: lấy nét vào nhân vật hoặc quả đạn, phông sau nhòe dần; tia sáng tỏa ra từ vụ nổ
     const L = this.post.lens; L.focus = fall && t < C.hit - .34 ? cm.position.distanceTo(b) + .3 : cm.position.distanceTo(c.l); L.blur = ins ? .55 : fall && t < C.hit - .34 ? 1 : relic ? 1.1 : 0; L.ray.z = 0; if (dead && x < 2.4) { const o = V(0, 1.4 + Math.min(3, x * 2.2), 0).project(cm); L.ray.set(o.x / 2 + .5, o.y / 2 + .5, 1.5 * Math.exp(-x * 1.3) * clamp(x * 6)); } else if (fall && JET[this.art]) { const o = V(0, 1.6, 0).applyQuaternion(this.bomb.quaternion).add(b).project(cm); if (o.z < 1) L.ray.set(o.x / 2 + .5, o.y / 2 + .5, .55); }
+    if (this.tet && dead) for (const q of list) if (q[5] === 1) { const k = [[1, .6, .68], [1, .84, .42], [.97, .93, .95]][Math.floor(q[7] * 7) % 3], w = e > .35 ? 1 : e / .35; for (let i = 0; i < 3; i++) q[12 + i] = mix(q[12 + i], k[i], .85 * w); q[9] *= 1 - .5 * w; }   // khói màu ngày hội
+    this.pyro.visible = this.tet && dead; if (this.pyro.visible) { this.pyro.u.t.value = e; this.pyro.u.px.value = this.post.H; }
     this.post.draw(this.world, cm, list, t, this.rect);
   }
   /* bụi rơi từ trần nhà mỗi lần rung, mây lướt qua quả bom, khói bám theo bom và người bay */
@@ -80,6 +83,7 @@ export class Scene {
       if (j) { const at = (x, L, w) => { const c = V(x, j[0], 0).applyQuaternion(m.quaternion).add(q), z = L * 2.7 * (.92 + .16 * h(Math.floor(t * 30) + i)); o.push(jet(c, V().copy(up).multiplyScalar(z).add(c), w * (.94 + .12 * h(Math.floor(t * 40))), i * 1.7 + x, 1, 1.6)); }; at(0, j[1], j[2]); if (this.art === 'heavy') { at(-.84, .55, .24); at(.84, .55, .24); }
         // khói bám đuôi, đoạn gần lửa còn đỏ
         const L = j[1] * 2.1, N = i ? 7 : 15, f = t * 11 % 1; for (let k = 0; k < N; k++) { const d = L + (k + f) * .42, a = k - Math.floor(t * 11), u = (k + f) / N; o.push(vol(q.x + up.x * (j[0] + d) + (h(a) - .5) * .3 * u - d * .05, q.y + up.y * (j[0] + d), q.z + up.z * (j[0] + d) + (h(a + 7) - .5) * .3 * u - d * .05, .2 + .52 * u, .12 + u * .72, h(a) * 7 + i, { c: WHITE, al: .85 * clamp((k + f) * .7), den: 6, heat: k < 3 ? .8 : 0, glow: 1.3 * Math.exp(-(k + f) * .45) })); } }
+      if (this.tet) for (let k = 0; k < (i ? 10 : 26); k++) { const s = k * 7 + i * 31, a = (h(s) + t * (1.6 + h(s + 1))) % 1, f = V(Math.cos(s) * .5 * a, (j ? j[0] : 1.35) + a * (1.6 + 1.8 * h(s + 2)), Math.sin(s * 1.7) * .5 * a).applyQuaternion(m.quaternion).add(q); o.push(spark(f, V().copy(up).multiplyScalar(-.16 - .1 * a).add(f), .02 + .02 * h(s + 3), 1.7 - a, 2.4 * (1 - a))); }   // ngòi pháo tóe lửa
       if (this.art === 'meteor') for (let k = 0; k < n + 3; k++) { const a = k * 2.4 + i; o.push(flame(q.x + Math.cos(a) * .72, q.y + .5 + (k % 3) * .3, q.z + Math.sin(a) * .4 - .6, .95 + .35 * h(Math.floor(t * 20) + k), k * 1.9 + i + t * 3, .9, 1.3, .7)); }
     }
     if (fall) { for (let i = 0; i < (JET[this.art] ? 0 : 12); i++) { const d = i * .34 + (t * 9 % 1) * .34; o.push(vol(this.bomb.position.x - d * .1, this.bomb.position.y + (JET[this.art] ? 2.3 : 1.3) + d, this.bomb.position.z - d * .12, .16 + d * .1, .3 + d / 4.2 * .5, i - Math.floor(t * 9), { c: WHITE, al: .5, den: 5 })); } for (let i = 0; i < 12; i++) { const a = h(i) * 6.28, r = 2.6 + h(i + 40) * 3.4; o.push(vol(-1.4 + Math.cos(a) * r, 29 - h(i + 9) * 13, .8 - 1.6 * h(i + 70) + Math.sin(a) * r * .8 - 2.4, 1.2 + h(i + 5) * 1.4, .3, i * 1.3, { c: WHITE, al: .85, den: 4, wide: 1.25 })); } }
