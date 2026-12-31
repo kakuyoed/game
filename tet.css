@@ -41,3 +41,7 @@
 .tet .cover .greet{font-size:clamp(38px,5.4vw,108px)}.canh{width:min(29vw,560px)}
 @media(max-height:800px){.tet .pop.win{gap:7px;padding-block:12px}.win .greet{font-size:clamp(24px,4.4vh,34px);line-height:1.1}.tet .pop.win h2{font-size:clamp(38px,8.5vh,66px)}}
 .tet .guns i,.tet .gift i,.tet .spin i{background-image:url(img/phao.webp)}
+/* Phim bản Tết: bảng tên đạn viền vàng, chữ kết có cành mai, khung nhiều ô màu vàng son */
+.tet .s-gun{box-shadow:0 0 0 .5cqh #ffc928,0 0 0 1.1cqh #5a0d14}.tet .s-gun i{background:#fff3d0;color:#a3141c;box-shadow:0 0 0 .5cqh #a3141c;border-radius:50%}.tet .s-gun b{-webkit-text-stroke-color:#5a0d14}
+.tet .s-end{-webkit-text-stroke-color:#5a0d14}.tet .s-end span{display:flex;align-items:center;gap:2cqh}.tet .s-end span::before,.tet .s-end span::after{content:"";width:6.5cqh;aspect-ratio:1;background:var(--hmai) 50%/contain no-repeat}
+.tet .ctc-show.many{background:#a3141c}.tet .ctc-show.many>.ctc-scene{box-shadow:0 0 0 calc(var(--gap) + 1px) #a3141c}.tet .ctc-show.many>.ctc-scene::after{box-shadow:inset 0 0 0 max(2px,calc(var(--gap)*.45)) #ffc928}

@@ -36,7 +36,7 @@ Có 5 phim chibi, mỗi phim khoảng 12 giây, dùng chung màu và nét viền
 | `king` Bên bàn bản đồ | 1 lính bị loại (luân phiên với `solo`) | Bình minh, bên bàn bản đồ, giơ tay chào |
 | `squad` Cả nhóm | Từ 4 người | Ban ngày, chạy tán loạn khỏi nhà |
 
-Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `gloss.js` (sơn bóng, đinh tán, mặt nổi của đạn), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`; nếu đổi hình đạn thì chạy thêm `node tools/dan.js` (cần playwright) để chụp lại `img/dan.webp` và `js/sprites.js`. Đồ họa dùng three.js (giấy phép MIT).
+Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `show.js` (chia ô và phát phim), `scene.js` (một ô phim), `films.js` (kịch bản 5 phim), `xuan.js` (bối cảnh Tết: trời giao thừa, đèn lồng, mai đào, áo dài khăn đóng), `chibi.js` (nhân vật, nét mặt, hồn ma), `world.js` (nhà, đất, bầu trời), `toon.js` (tô màu và viền mực), `gloss.js` (sơn bóng, đinh tán, mặt nổi của đạn), `fx.js` (lửa, khói, tàn lửa, sóng nổ, quầng sáng, mưa; cùng công thức với `js/fx.js` của bàn cờ), `sound.js`. Sửa xong thì chạy `npm install && npm run build` để tạo lại `js/scene.js`; nếu đổi hình đạn thì chạy thêm `node tools/dan.js` (cần playwright) để chụp lại `img/dan.webp` và `js/sprites.js`. Đồ họa dùng three.js (giấy phép MIT).
 
 `js/life.js` vẽ người đi lại (chỉ trang trí), `js/party.js` lo nhạc nền, pháo hoa và chibi. Nút "Xem thử" cho coi từng hiệu ứng.
 
@@ -44,4 +44,4 @@ Mã nguồn ở `src/`: `missile.js` (hình và mặt từng loại đạn), `sh
 
 Hình nằm ở `js/tet.js`, màu và giao diện ở `tet.css`. Bật tắt trong Cài đặt, mục "Trang trí Tết" (`tet` trong `js/config.js`). Lời chúc và tên năm sửa ở đầu `js/tet.js`.
 
-Đạn bản Tết: hình 3D ở `src/phao.js`, chụp bằng `node tools/dan.js tet` ra `img/phao.webp` và `js/phao.js`. Pháo hoa trên bản đồ ở `js/phaohoa.js`, trong phim ở `src/pyro.js` (sửa xong chạy `npm run build`). Số năm hiện bằng pháo hoa là `num` ở đầu `js/tet.js`. Tên đạn mùa Tết là `NAMES` trong `js/tet.js`.
+Đạn bản Tết: hình 3D ở `src/phao.js`, chụp bằng `node tools/dan.js tet` ra `img/phao.webp` và `js/phao.js`. Pháo hoa trên bản đồ ở `js/phaohoa.js`, trong phim ở `src/pyro.js` (sửa xong chạy `npm run build`). Số năm hiện bằng pháo hoa là `num` ở đầu `js/tet.js`. Tiếng pháo Tết dựng ở `CTC.tetWave` trong `js/blast.js`. Tên đạn mùa Tết là `NAMES` trong `js/tet.js`.

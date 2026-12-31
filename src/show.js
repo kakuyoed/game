@@ -37,7 +37,7 @@ export class Show {
   prepare(o) { this.stop(); const job = this.job = { o, it: this.make(o) }, go = () => { if (this.job !== job || job.done) return; try { job.done = job.it.next().done; } catch (e) { this.job = null; return; } if (!job.done) job.id = setTimeout(() => requestAnimationFrame(go), 24); }; job.id = setTimeout(go, 30); }
   play(o, done, sound, begin) {   // đồng hồ chỉ chạy từ khung hình đầu tiên, nên máy dựng lâu cũng không mất đoạn đầu
     const j = this.job; if (j && j.o === o) { clearTimeout(j.id); if (!j.done) for (const _ of j.it); this.job = null; this.halt(); } else { this.setup(o); this.warm(); } let s = 0, p = 0, slow = 0; const go = () => {
-      if (!s) { this.seek(0); this.sync(); if (begin) begin(); s = performance.now(); if (sound) this.hush = this.on.slice(0, 4).map((x, i, l) => score(sound.ac, sound.out, x.cut, x.F.key, this.at[i], .8 / Math.sqrt(l.length), x.men.length, x.alt, x.art)); this.raf = requestAnimationFrame(go); return; }
+      if (!s) { this.seek(0); this.sync(); if (begin) begin(); s = performance.now(); if (sound) this.hush = this.on.slice(0, 4).map((x, i, l) => score(sound.ac, sound.out, x.cut, x.F.key, this.at[i], .8 / Math.sqrt(l.length), x.men.length, x.alt, x.art, x.tet)); this.raf = requestAnimationFrame(go); return; }
       const t = (performance.now() - s) / 1000; this.seek(t); if (p && t - p > .03) { if (++slow > 14 && this.q < 2) { slow = 0; this.q++; for (const x of this.posts.values()) { x.q = this.q; x.size(x.W, x.H); } } } else slow = Math.max(0, slow - .5); p = t;   // máy yếu thì tự giảm độ mịn của khói
       if (t >= this.len) { this.raf = 0; if (done) done(); } else this.raf = requestAnimationFrame(go); }; this.raf = requestAnimationFrame(go);
   }

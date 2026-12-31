@@ -5,6 +5,7 @@ import { V, clamp, mix, ease, span, back, step, wob, TEAM } from './util.js';
 import { G, INK, bake, pic, card, sprite } from './toon.js';
 import { VIEW } from './missile.js';
 import { crate, lampHang } from './world.js';
+import { lanternHang, chung } from './xuan.js';
 import { vol, flame, spark, WHITE } from './fx.js';
 const P = Math.PI, blink = (t, s) => (t * .5 + s) % 1.4 < .055 ? 1 : 0, far = (t, C) => (C.far || []).reduce((m, q) => m + (t > q ? .045 * Math.exp(-(t - q) * 3) : 0), 0), jit = (t, a) => Math.sin(t * 62) * a, lerp = (a, b, u) => a.map((x, i) => mix(x, b[i], u));
 const sway = (S, t, C) => { const q = C.far[0], k = t > q ? Math.exp(-(t - q) * .8) : 0; S.bulb.rotation.z = Math.sin(t * 5) * (.05 + .5 * k); };
@@ -22,13 +23,13 @@ export const drop = (t, C) => { const u = span(t, C.sky, C.hit); return V(mix(-1
 export const chase = (S, t, C) => { const u = span(t, C.sky, C.hit), b = S.bomb.position, [k, y] = VIEW[S.art] || [1, 0]; return { p: V(b.x + mix(-1.9, 1.5, u) * k, b.y + mix(1.5, 2.3, u) * k, b.z + mix(4.6, 3.7, u) * k), l: V(b.x + mix(.55, -.35, u), b.y - mix(.9, .75, u) + y, b.z), f: 52, sh: .03 + u * .05 }; };
 const SIT = { FL: [.12, .15, .3, -.5], FR: [-.12, .13, .3, -.4] };
 // thủ lĩnh cũng mặc như lính thường, tới cảnh cuối vương miện rơi xuống mới biết
-const men = (S, vs) => S.o.units.slice(0, vs.length).map((u, i) => person({ team: S.o.team, v: vs[i] }));
+const men = (S, vs) => S.o.units.slice(0, vs.length).map((u, i) => person({ team: S.o.team, v: vs[i], tet: S.tet }));
 const shock = (t, up, o = {}) => ({ eye: up > .5 ? 'wide' : 'dot', py: up * .9, mouth: up > .5 ? 'scream' : 'o', m: up > .5 ? .55 + .45 * Math.abs(Math.sin(t * 9)) : .4, brow: .9, lift: up, sweat: up, gloom: up, blush: .6 - .5 * up, ...o });
 export const FILMS = {
   solo: {
     name: 'Một mình', sky: 'night', vs: [0], cut: { face: 3.1, sky: 4.5, hit: 5.8, relic: 8.7, end: 12, far: [1.7] },
     stage(S) {
-      S.men = men(S, this.vs); const c = bake(crate(.5)); c.position.set(-.35, .25, -.62); S.inn.add(c, S.bulb = lampHang()); S.bulb.position.set(-.5, 2.7, -.3); S.ph = photo(); S.men[0].body.add(S.ph); S.dr = sprite([1.3, 1.06], dream()); S.dr.center.set(.12, 0); S.bang = sprite([.34, .42], mark('!', '#ffd21f')); S.inn.add(S.dr, S.bang);
+      S.men = men(S, this.vs); const c = bake(crate(.5)); c.position.set(-.35, .25, -.62); S.inn.add(c, S.bulb = S.tet ? lanternHang() : lampHang()); S.bulb.position.set(-.5, 2.7, -.3); S.ph = photo(); S.men[0].body.add(S.ph); S.dr = sprite([1.3, 1.06], dream()); S.dr.center.set(.12, 0); S.bang = sprite([.34, .42], mark('!', '#ffd21f')); S.inn.add(S.dr, S.bang);
     },
     act(S, t, C) {
       const m = S.men[0], a = ease(span(t, 1.7, 1.95)), up = back(span(t, C.face - .3, C.face + .15)), k = Math.sin(t * 3.2), hop = Math.sin(span(t, 1.7, 2.05) * P) * .16; m.position.set(-.35, .4 + hop + (up > .5 ? Math.abs(jit(t, .012)) : 0), -.55); m.rotation.y = .22; sway(S, t, C);
@@ -56,7 +57,7 @@ export const FILMS = {
   trio: {
     name: 'Ba người', sky: 'dusk', vs: [3, 2, 1], cut: { face: 3.3, sky: 5.1, hit: 6.3, relic: 9.2, end: 12.5, far: [2.4] }, lamp: [0, .4, .5, 1.3],
     stage(S) {
-      S.men = men(S, this.vs); S.inn.add(S.bulb = lampHang()); S.bulb.position.set(-1.3, 2.7, -.2); const b = (x, z, s, r) => { const c = bake(crate(s)); c.position.set(x, s / 2, z); c.rotation.y = r; S.inn.add(c); }; b(-1, -.42, .44, .3); b(1, -.42, .44, -.3); b(0, -1.12, .5, 0);
+      S.men = men(S, this.vs); S.inn.add(S.bulb = S.tet ? lanternHang() : lampHang()); S.bulb.position.set(-1.3, 2.7, -.2); const b = (x, z, s, r) => { const c = bake(crate(s)); c.position.set(x, s / 2, z); c.rotation.y = r; S.inn.add(c); }; b(-1, -.42, .44, .3); b(1, -.42, .44, -.3); b(0, -1.12, .5, 0);
       S.inn.add(bake([...[0, 1, 2, 3, 4, 5, 6].map(i => [new T.DodecahedronGeometry(.085, 0), i % 2 ? '#a9a298' : '#8f887d', [Math.cos(i * .9) * .3, .05, -.12 + Math.sin(i * .9) * .3], [i, i * 2, 0]]), ...[0, 1, 2].map(i => [G.cyl(.035, .035, .5, 8), '#8a5a35', [0, .06, -.12], [P / 2, 0, i * 1.05]])]));
       S.pot = bake([[G.cyl(.29, .25, .26, 26, 1), '#5d6675', [0, .13, 0]], [G.tor(.29, .02), '#8892a3', [0, .26, 0], [P / 2, 0, 0]], [G.cyl(.27, .27, .02, 26), '#f0a23c', [0, .21, 0]], ...[-1, 1].map(s => [G.tor(.055, .016), '#3a414d', [s * .33, .2, 0]]), [G.ball(.06, 12, 8), '#fff6e0', [.1, .22, .05], [0, 0, 0], [1, .4, 1]], [G.ball(.035, 10, 8), '#ffb02e', [.1, .24, .05], [0, 0, 0], [1, .5, 1]], ...[0, 1, 2, 3].map(i => [G.tor(.07, .012), '#ffe08a', [Math.cos(i * 1.7) * .13 - .03, .222, Math.sin(i * 1.7) * .13], [P / 2, 0, i]])], 1, true); S.inn.add(S.pot);
       S.lid = bake([[G.lathe([[0, .085], [.12, .075], [.25, .04], [.33, 0], [.33, -.02], [0, -.02]], 28), '#8e9aad'], [G.ball(.045, 12, 8), '#e2352f', [0, .12, 0]]], 1, true); S.inn.add(S.lid);
@@ -82,7 +83,7 @@ export const FILMS = {
   king: {
     name: 'Bên bàn bản đồ', sky: 'dawn', vs: [2], cut: { face: 3.1, sky: 5.2, hit: 6.5, relic: 9.3, end: 12.8, far: [2.4] },
     stage(S) {
-      S.men = men(S, this.vs); const team = S.o.team, t = TEAM[team], foe = TEAM[team === 'a' ? 'b' : 'a']; S.inn.add(S.bulb = lampHang()); S.bulb.position.set(-1.2, 2.7, .1); const tb = bake([[G.box(1.9, .09, .95), '#c98f56', [0, .5, 0]], ...[-1, 1].flatMap(x => [-1, 1].map(z => [G.box(.13, .48, .13), '#a5673a', [x * .8, .24, z * .36]]))]); tb.position.set(-.2, 0, -.12); S.inn.add(tb);
+      S.men = men(S, this.vs); const team = S.o.team, t = TEAM[team], foe = TEAM[team === 'a' ? 'b' : 'a']; S.inn.add(S.bulb = S.tet ? lanternHang() : lampHang()); S.bulb.position.set(-1.2, 2.7, .1); const tb = bake([[G.box(1.9, .09, .95), '#c98f56', [0, .5, 0]], ...[-1, 1].flatMap(x => [-1, 1].map(z => [G.box(.13, .48, .13), '#a5673a', [x * .8, .24, z * .36]]))]); tb.position.set(-.2, 0, -.12); S.inn.add(tb);
       const mp = card(1.6, .78, pic(1024, 500, (x, w, h) => { x.fillStyle = foe.land; x.fillRect(0, 0, w, h / 2); x.fillStyle = t.land; x.fillRect(0, h / 2, w, h / 2); x.fillStyle = '#f3dfa9'; x.fillRect(0, h / 2 - 44, w, 88); x.fillStyle = '#17b3d3'; x.fillRect(0, h / 2 - 32, w, 64); x.strokeStyle = '#0f223644'; x.lineWidth = 4; for (let i = 0; i <= w; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } for (let i = 0; i <= h; i += 62) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } const H = (a, b, c) => { x.fillStyle = c.main; x.strokeStyle = '#fff3da'; x.lineWidth = 6; x.fillRect(a, b, 56, 50); x.strokeRect(a, b, 56, 50); x.beginPath(); x.moveTo(a, b); x.lineTo(a + 56, b + 50); x.moveTo(a + 56, b); x.lineTo(a, b + 50); x.strokeStyle = c.light; x.stroke(); }; for (const [a, b] of [[70, 30], [330, 90], [580, 24], [840, 110]]) { H(a, b, foe); H(a, h - b - 50, t); } x.strokeStyle = INK; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12); })); mp.rotation.x = -P / 2; mp.position.set(-.2, .552, -.12); S.inn.add(mp);
       const pin = (x, z, c) => [[G.cyl(.014, .014, .22, 6), INK, [x, .66, z]], [G.ext([[0, 0], [.13, .045], [0, .09]], .015), c, [x, .68, z]], [G.cyl(.04, .05, .03, 12), '#a5673a', [x, .565, z]]]; S.inn.add(bake([...pin(-.75, .06, t.main), ...pin(-.3, .1, t.main), ...pin(.3, .04, t.main), ...pin(-.6, -.36, foe.main), ...pin(.15, -.38, foe.main)], .8)); const f = S.fl = flag(team); f.position.set(-1.55, 1.75, -1.6); f.scale.setScalar(1.35); S.inn.add(f); S.stick = bake([[G.cyl(.016, .022, .62, 8), '#a5673a', [0, .22, 0]], [G.ball(.03, 8, 6), '#e2352f', [0, .53, 0]]]); S.men[0].body.add(S.stick); S.bang = sprite([.34, .42], mark('!', '#ffd21f')); S.inn.add(S.bang);
     },
